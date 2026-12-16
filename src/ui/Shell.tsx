@@ -1,11 +1,10 @@
 import { memo, useEffect, useMemo, useState, type FormEvent } from 'react'
-import type { Member } from '../gen/orbits/v1/auth_pb'
 import { PresenceStatus, Typing_Kind } from '../gen/orbits/v1/frame_pb'
 import { Conversation_Kind, type Conversation } from '../gen/orbits/v1/timeline_pb'
 import {
-  acceptInvite, addMembers, createChannel, createGroup, createWorkspace, getState, hasScope, joinChannel, listChannels, logout,
-  openInvites, openSafety, openSearch, removeMember, toggleMembers,
-  enablePush, nameOf, notice, openBrowser, openDm, openSettings, searchMembers, selectConversation, selectWorkspace, sendMessage, setTopic, useStore,
+  acceptInvite, createChannel, createGroup, createWorkspace, getState, hasScope, joinChannel, listChannels, logout,
+  openSafety, openSearch, removeMember, toggleMembers,
+  enablePush, nameOf, notice, openBrowser, openDm, openSettings, selectConversation, selectWorkspace, sendMessage, setTopic, useStore,
   type State, useView,
 } from '../store/client'
 import { Avatar, BackButton, ThemeButton } from './common'
@@ -13,7 +12,8 @@ import { platform } from '../platform'
 import { confirmDialog } from './dialog'
 import { msg, t } from '../i18n'
 import { Composer } from './Composer'
-import { ConversationMenu, InvitePanel } from './Manage'
+import { ConversationMenu } from './Manage'
+import { AddPeopleDialog, MemberPicker } from './AddPeople'
 import { SafetyPanel } from './Safety'
 import { SearchPanel } from './Search'
 import { ConversationLevel, SettingsPanel } from './Settings'
@@ -53,7 +53,6 @@ export function Shell() {
             {conv ? <ConversationView conv={conv} />
               : panel === 'browse' && wsId ? <ChannelBrowser wsId={wsId} />
               : panel === 'settings' ? <SettingsPanel wsId={wsId} />
-              : panel === 'invite' && wsId ? <InvitePanel wsId={wsId} />
               : panel === 'search' ? <SearchPanel wsId={wsId} />
               : panel === 'safety' ? <SafetyPanel />
               : <div className="placeholder"><div>{t('Pick a conversation on the left')}<br /><br /><ThemeButton /></div></div>}
@@ -122,7 +121,6 @@ function Sidebar({ wsId, convId, browsing }: { wsId?: string; convId?: string; b
       <header>
         <b>{ws?.name}</b>
         {s.conn !== 'online' && <span className={`conn ${s.conn}`}>{s.conn === 'connecting' ? t('Connecting…') : t('Offline')}</span>}
-        {hasScope(s, wsId, 'members:invite') && <button className="ghost" onClick={openInvites} title={t('Invite people')}>{t('Invite')}</button>}
         {(hasScope(s, wsId, 'workspace:admin') || s.serverScopes.includes('server:admin')) && (
           <button className="ghost" onClick={() => platform.openUrl(platform.appLink('/admin/'))} title={t('Admin console (new window)')}>{t('Admin')}</button>
         )}
@@ -282,10 +280,10 @@ function MembersPanel({ conv }: { conv: Conversation }) {
   const isDm = conv.kind === Conversation_Kind.DM
   const canRemove = !isDm && hasScope(s, wsId, 'channels:manage')
   const add = !isDm && (
-    adding
-      ? <MemberPicker wsId={wsId} action={t('Add')} exclude={conv.memberIds} onClose={() => setAdding(false)}
-          onDone={ids => { setAdding(false); addMembers(convId, ids).catch(e => notice(errMsg(e))) }} />
-      : <button className="ch" onClick={() => setAdding(true)}><span className="h">+</span><span className="nm">{t('Add members')}</span></button>
+    <>
+      <button className="ch" onClick={() => setAdding(true)}><span className="h">+</span><span className="nm">{t('Add members')}</span></button>
+      {adding && <AddPeopleDialog conv={conv} onClose={() => setAdding(false)} />}
+    </>
   )
   if (conv.memberIds.length === 0) {
     return <aside className="members"><div className="sec">{t('{n} members', { n: conv.memberCount })}</div>{add}</aside>
@@ -353,62 +351,6 @@ function NoWorkspace() {
         </form>
         {error && <div className="err" role="alert">{error}</div>}
         <button className="link" onClick={() => void logout()}>{t('Sign out')}</button>
-      </div>
-    </div>
-  )
-}
-
-/** Member search for starting a DM. */
-/** Member search: pick one or more people, then act (start a DM or group, add to a conversation). */
-function MemberPicker({ wsId, action, e2eeOption, exclude = [], onDone, onClose }: {
-  wsId: string; action: string; e2eeOption?: boolean; exclude?: bigint[]
-  onDone(userIds: bigint[], encrypted: boolean): void; onClose(): void
-}) {
-  const [q, setQ] = useState('')
-  const [enc, setEnc] = useState(false)
-  const [found, setFound] = useState<Member[]>([])
-  const [picked, setPicked] = useState<bigint[]>([])
-  useEffect(() => {
-    let live = true
-    const t = window.setTimeout(() => searchMembers(wsId, q).then(m => { if (live) setFound(m) }).catch(() => {}), 150)
-    return () => { live = false; clearTimeout(t) }
-  }, [q, wsId])
-  const name = (id: bigint) => nameOf(getState(), wsId, id)
-  const canInvite = useStore(s => hasScope(s, wsId, 'members:invite'))
-  const choices = found.filter(m => m.user && !exclude.includes(m.user.id) && !picked.includes(m.user.id))
-  // Only people already in the workspace can be picked: say so instead of showing an empty list.
-  const nobody = !q && choices.length === 0 && picked.length === 0 && found.length > 0
-  const pick = (id: bigint) => { setPicked([...picked, id]); setQ('') }
-  return (
-    <div className="inline-form">
-      {picked.length > 0 && (
-        <div className="chips">
-          {picked.map(id => <button key={String(id)} className="chip" onClick={() => setPicked(picked.filter(x => x !== id))} title={t('Take out')}>{name(id)} ✕</button>)}
-        </div>
-      )}
-      <input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder={t('Find by name or handle')} aria-label={t('Find members')}
-        onKeyDown={e => {
-          if (e.key === 'Escape') onClose()
-          if (e.key === 'Enter') { if (q && choices[0]) pick(choices[0].user!.id); else if (!q && picked.length) onDone(picked, enc) }
-        }} />
-      {e2eeOption && <label className="e2ee-opt"><input type="checkbox" checked={enc} onChange={e => setEnc(e.target.checked)} /> {t('🔒 End-to-end encrypted')}</label>}
-      <div className="picker">
-        {choices.map(m => (
-          <button key={String(m.user!.id)} className="ch" onClick={() => pick(m.user!.id)}>
-            <Avatar id={m.user!.id} ws={wsId} name={name(m.user!.id)} />
-            <span className="nm">{name(m.user!.id)}</span><small>@{m.user!.handle}</small>
-          </button>
-        ))}
-        {nobody && (
-          <div className="empty-hint">
-            {t('Only people in this workspace can be added. Invite them to the workspace first.')}
-            {canInvite && <> <button className="link" onClick={openInvites}>{t('Invite people')}</button></>}
-          </div>
-        )}
-      </div>
-      <div className="row-inline picker-actions">
-        <button className="send" disabled={!picked.length} onClick={() => onDone(picked, enc)}>{action}{picked.length > 1 ? ` ${t('({n} people)', { n: picked.length })}` : ''}</button>
-        <button className="ghost" onClick={onClose}>{t('Cancel')}</button>
       </div>
     </div>
   )

@@ -5,7 +5,6 @@ import {
   createInvite, deleteConversation, getState, hasScope, inviteLink, leaveConversation, listInvites, nameOf, notice,
   openSafety, revokeInvite, updateConversation, useStore,
 } from '../store/client'
-import { BackButton, ThemeButton } from './common'
 import { confirmDialog, promptDialog } from './dialog'
 import { locale, t } from '../i18n'
 
@@ -13,12 +12,12 @@ const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e))
 const DAY = 86_400
 
 /** Invites for the current workspace (members:invite): make one, copy its link, see and revoke live ones. */
-export function InvitePanel({ wsId }: { wsId: string }) {
+/** Invite links of a workspace: make one (shown once) and see or cancel the live ones. */
+export function InviteLinks({ wsId }: { wsId: string }) {
   const [uses, setUses] = useState(0)
   const [days, setDays] = useState(7)
   const [made, setMade] = useState<Invite>()
   const [list, setList] = useState<InviteInfo[]>()
-  const ws = useStore(s => s.workspaces.find(w => String(w.id) === wsId))
   useStore(s => s.members)
 
   const reload = () => listInvites(wsId).then(setList).catch(e => notice(errMsg(e)))
@@ -32,9 +31,7 @@ export function InvitePanel({ wsId }: { wsId: string }) {
   }
 
   return (
-    <>
-      <div className="top"><BackButton /><b>{t('Invite to {workspace}', { workspace: ws?.name ?? '' })}</b><div className="tools"><ThemeButton /></div></div>
-      <div className="settings">
+    <div className="invite-links">
         <section>
           <h3>{t('New invite')}</h3>
           <div className="row-inline">
@@ -71,8 +68,7 @@ export function InvitePanel({ wsId }: { wsId: string }) {
             </div>
           ))}
         </section>
-      </div>
-    </>
+    </div>
   )
 }
 

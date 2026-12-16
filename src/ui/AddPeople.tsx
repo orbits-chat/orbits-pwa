@@ -1,0 +1,142 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import type { Member } from '../gen/orbits/v1/auth_pb'
+import { Conversation_Kind, type Conversation } from '../gen/orbits/v1/timeline_pb'
+import { addMembers, createInvite, getState, hasScope, nameOf, notice, searchMembers, useStore } from '../store/client'
+import { Avatar } from './common'
+import { InviteLinks } from './Manage'
+import { t } from '../i18n'
+
+const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e))
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
+const MAX_EMAILS = 20 // the server's limit per invite
+
+/** Member search: pick one or more people, then act (start a DM or group, add to a conversation). */
+export function MemberPicker({ wsId, action, e2eeOption, exclude = [], onDone, onClose, onInvite }: {
+  wsId: string; action: string; e2eeOption?: boolean; exclude?: bigint[]
+  onDone(userIds: bigint[], encrypted: boolean): void; onClose(): void
+  onInvite?(): void // offered when nobody else in the workspace can be picked
+}) {
+  const [q, setQ] = useState('')
+  const [enc, setEnc] = useState(false)
+  const [found, setFound] = useState<Member[]>([])
+  const [picked, setPicked] = useState<bigint[]>([])
+  useEffect(() => {
+    let live = true
+    const t = window.setTimeout(() => searchMembers(wsId, q).then(m => { if (live) setFound(m) }).catch(() => {}), 150)
+    return () => { live = false; clearTimeout(t) }
+  }, [q, wsId])
+  const name = (id: bigint) => nameOf(getState(), wsId, id)
+  const choices = found.filter(m => m.user && !exclude.includes(m.user.id) && !picked.includes(m.user.id))
+  // Only people already in the workspace can be picked: say so instead of showing an empty list.
+  const nobody = !q && choices.length === 0 && picked.length === 0 && found.length > 0
+  const pick = (id: bigint) => { setPicked([...picked, id]); setQ('') }
+  return (
+    <div className="inline-form">
+      {picked.length > 0 && (
+        <div className="chips">
+          {picked.map(id => <button key={String(id)} className="chip" onClick={() => setPicked(picked.filter(x => x !== id))} title={t('Take out')}>{name(id)} ✕</button>)}
+        </div>
+      )}
+      <input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder={t('Find by name or handle')} aria-label={t('Find members')}
+        onKeyDown={e => {
+          if (e.key === 'Escape') onClose()
+          if (e.key === 'Enter') { if (q && choices[0]) pick(choices[0].user!.id); else if (!q && picked.length) onDone(picked, enc) }
+        }} />
+      {e2eeOption && <label className="e2ee-opt"><input type="checkbox" checked={enc} onChange={e => setEnc(e.target.checked)} /> {t('🔒 End-to-end encrypted')}</label>}
+      <div className="picker">
+        {choices.map(m => (
+          <button key={String(m.user!.id)} className="ch" onClick={() => pick(m.user!.id)}>
+            <Avatar id={m.user!.id} ws={wsId} name={name(m.user!.id)} />
+            <span className="nm">{name(m.user!.id)}</span><small>@{m.user!.handle}</small>
+          </button>
+        ))}
+        {nobody && (
+          <div className="empty-hint">
+            {t('Only people in this workspace can be added. Invite them to the workspace first.')}
+            {onInvite && <> <button className="link" onClick={onInvite}>{t('Invite people')}</button></>}
+          </div>
+        )}
+      </div>
+      <div className="row-inline picker-actions">
+        <button className="send" disabled={!picked.length} onClick={() => onDone(picked, enc)}>{action}{picked.length > 1 ? ` ${t('({n} people)', { n: picked.length })}` : ''}</button>
+        <button className="ghost" onClick={onClose}>{t('Cancel')}</button>
+      </div>
+    </div>
+  )
+}
+
+type Tab = 'members' | 'email' | 'link'
+
+/** "Add members" from a conversation's member list: people already in the workspace, or new people by email or link. */
+export function AddPeopleDialog({ conv, onClose }: { conv: Conversation; onClose(): void }) {
+  const wsId = String(conv.workspaceId)
+  const canInvite = useStore(s => hasScope(s, wsId, 'members:invite'))
+  const canAdd = conv.kind !== Conversation_Kind.DM
+  const tabs = ([['members', t('Workspace members'), canAdd], ['email', t('Invite by email'), canInvite], ['link', t('Invite link'), canInvite]] as const)
+    .filter(x => x[2])
+  const [tab, setTab] = useState<Tab>(tabs[0]?.[0] ?? 'members')
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    document.addEventListener('keydown', k)
+    return () => document.removeEventListener('keydown', k)
+  }, [onClose])
+
+  return (
+    <div className="dialog-back" onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}>
+      <div className="dialog wide" role="dialog" aria-modal="true" aria-labelledby="add-people-title">
+        <div className="dialog-head">
+          <h2 id="add-people-title">{t('Add members')}</h2>
+          <button className="ghost" onClick={onClose} aria-label={t('Close')}>✕</button>
+        </div>
+        {tabs.length > 1 && (
+          <div className="tabs" role="tablist">
+            {tabs.map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>)}
+          </div>
+        )}
+        {tab === 'members' && (
+          <MemberPicker wsId={wsId} action={t('Add')} exclude={conv.memberIds} onClose={onClose}
+            onInvite={canInvite ? () => setTab('email') : undefined}
+            onDone={ids => { onClose(); addMembers(String(conv.id), ids).catch(e => notice(errMsg(e))) }} />
+        )}
+        {tab === 'email' && <EmailInvite wsId={wsId} onSent={onClose} />}
+        {tab === 'link' && <InviteLinks wsId={wsId} />}
+      </div>
+    </div>
+  )
+}
+
+function EmailInvite({ wsId, onSent }: { wsId: string; onSent(): void }) {
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string>()
+  const emails = [...new Set(text.split(/[\s,;]+/).map(s => s.trim().toLowerCase()).filter(Boolean))]
+  const bad = emails.filter(e => !EMAIL.test(e))
+
+  async function send(e: FormEvent) {
+    e.preventDefault()
+    if (!emails.length || bad.length || emails.length > MAX_EMAILS) return
+    setBusy(true); setError(undefined)
+    try {
+      await createInvite(wsId, emails.length, 7 * 86_400, emails) // one use per person, valid for a week
+      notice(t('Invites sent to {n} people', { n: emails.length }))
+      onSent()
+    } catch (err) { setError(errMsg(err)) } finally { setBusy(false) }
+  }
+
+  return (
+    <form className="email-invite" onSubmit={send}>
+      <label>{t('Email addresses')}
+        <textarea autoFocus rows={3} value={text} onChange={e => setText(e.target.value)} placeholder="name@example.com, …" />
+      </label>
+      <p className="muted small">{t('Each person gets a link to join the workspace, valid for 7 days. Add them to this conversation once they have joined.')}</p>
+      {bad.length > 0 && <div className="err" role="alert">{t('Not an email address: {list}', { list: bad.join(', ') })}</div>}
+      {emails.length > MAX_EMAILS && <div className="err" role="alert">{t('At most {n} addresses at a time', { n: MAX_EMAILS })}</div>}
+      {error && <div className="err" role="alert">{error}</div>}
+      <div className="dialog-actions">
+        <button className="send" disabled={busy || !emails.length || bad.length > 0 || emails.length > MAX_EMAILS}>
+          {emails.length > 1 ? t('Send {n} invites', { n: emails.length }) : t('Send invite')}
+        </button>
+      </div>
+    </form>
+  )
+}

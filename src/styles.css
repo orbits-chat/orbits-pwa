@@ -359,3 +359,13 @@ button.link { display: inline; padding: 0; }
 .dialog input:focus { border-color: var(--brand); }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
 .dialog-actions .send { margin-left: 0; }
+.dialog.wide { width: min(520px, 100%); max-height: calc(100dvh - 32px); overflow: auto; }
+.dialog-head { display: flex; align-items: center; justify-content: space-between; }
+.dialog .tabs { margin-left: 0; }
+.dialog .inline-form, .dialog .picker-actions { padding: 0; margin: 0; }
+.dialog textarea { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg2); outline: 0; resize: vertical; font: inherit; color: inherit; }
+.dialog textarea:focus { border-color: var(--brand); }
+.email-invite { display: flex; flex-direction: column; gap: 10px; }
+.invite-links { display: flex; flex-direction: column; gap: 4px; }
+.invite-links h3 { font-size: 13px; color: var(--tx2); margin: 6px 0 10px; text-transform: uppercase; letter-spacing: .05em; }
+.invite-links section { display: flex; flex-direction: column; gap: 8px; }

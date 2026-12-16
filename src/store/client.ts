@@ -76,7 +76,7 @@ export interface State {
   outbox: OutboxItem[]
   thread?: { convId: string; rootSeq: bigint }
   threadEvents: Map<string, Map<string, Event>> // `${conv}:${root}` -> GetThread events by seq
-  panel?: 'browse' | 'settings' | 'invite' | 'search' | 'safety' // main area shows one of these instead of a conversation
+  panel?: 'browse' | 'settings' | 'search' | 'safety' // main area shows one of these instead of a conversation
   pendingInvite?: string // from an invite link (?invite=CODE): prefilled at signup, accepted when signed in
   jump?: Jump // showing a past message (search hit, notification)
   membersOpen: boolean // small screens: the members panel as an overlay
@@ -1209,8 +1209,6 @@ export function closeMain() { set({ convId: undefined, panel: undefined, thread:
 export function toggleMembers() { set({ membersOpen: !state.membersOpen }) }
 
 export function openSettings() { set({ panel: 'settings', convId: undefined, thread: undefined }) }
-export function openInvites() { set({ panel: 'invite', convId: undefined, thread: undefined }) }
-
 // ================= profile, account, devices (CG 3)
 
 /** This workspace's profile: name, title, avatar (an image upload of yours; 0n clears it). */
@@ -1327,8 +1325,9 @@ export function leaveJump() { set({ jump: undefined }) }
 
 // ================= invites and conversation membership
 
-export async function createInvite(wsId: string, maxUses: number, expiresInSeconds: number): Promise<Invite> {
-  return rest('POST', `/v1/workspaces/${wsId}/invites`, InviteSchema, { schema: CreateInviteSchema, value: { maxUses, expiresInSeconds } })
+/** With [emails], the server also mails the link to each address. */
+export async function createInvite(wsId: string, maxUses: number, expiresInSeconds: number, emails: string[] = []): Promise<Invite> {
+  return rest('POST', `/v1/workspaces/${wsId}/invites`, InviteSchema, { schema: CreateInviteSchema, value: { maxUses, expiresInSeconds, emails } })
 }
 
 export async function listInvites(wsId: string): Promise<InviteInfo[]> {
