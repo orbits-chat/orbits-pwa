@@ -84,6 +84,8 @@ export default defineConfig(({ mode }) => {
       proxy: {
         '/v1': { target, ws: true },
         '/oauth': target,
+        '/reset-password': target,
+        '/i18n': target,
       },
     },
   }

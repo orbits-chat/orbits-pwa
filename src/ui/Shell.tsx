@@ -9,7 +9,7 @@ import {
 } from '../store/client'
 import { Avatar, BackButton, ThemeButton } from './common'
 import { platform } from '../platform'
-import { confirmDialog } from './dialog'
+import { confirmDialog, promptDialog } from './dialog'
 import { msg, t } from '../i18n'
 import { Composer } from './Composer'
 import { ConversationMenu } from './Manage'
@@ -20,6 +20,7 @@ import { ConversationLevel, SettingsPanel } from './Settings'
 import { ThreadPanel, Timeline } from './Timeline'
 
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e))
+const canCreateWorkspace = (s: State) => s.account?.openWorkspaceCreation === true || s.serverScopes.includes('server:admin')
 
 export function convName(s: State, c: Conversation): string {
   if (c.kind === Conversation_Kind.CHANNEL || c.name) return c.name
@@ -69,6 +70,15 @@ function Rail() {
   const workspaces = useStore(s => s.workspaces)
   const wsId = useStore(s => s.wsId)
   const convs = useStore(s => s.convs)
+  const canCreate = useStore(canCreateWorkspace)
+  const [creating, setCreating] = useState(false)
+  async function addWorkspace() {
+    setCreating(true)
+    try {
+      const name = await promptDialog({ title: t('Create workspace'), label: t('New workspace name'), confirm: t('Create') })
+      if (name) await createWorkspace(name)
+    } catch (e) { notice(errMsg(e)) } finally { setCreating(false) }
+  }
   const unreadByWs = useMemo(() => {
     const m = new Map<string, number>()
     for (const c of convs.values()) m.set(String(c.workspaceId), (m.get(String(c.workspaceId)) ?? 0) + c.unreadCount)
@@ -86,6 +96,7 @@ function Rail() {
           </button>
         )
       })}
+      {canCreate && <button className="ws add" title={t('Create workspace')} aria-label={t('Create workspace')} disabled={creating} onClick={addWorkspace}>+</button>}
     </nav>
   )
 }
@@ -325,7 +336,7 @@ function MembersPanel({ conv }: { conv: Conversation }) {
 }
 
 function NoWorkspace() {
-  const isAdmin = useStore(s => s.serverScopes.includes('server:admin'))
+  const canCreate = useStore(canCreateWorkspace)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
   async function run(e: FormEvent<HTMLFormElement>, fn: (v: string) => Promise<void>) {
@@ -339,9 +350,9 @@ function NoWorkspace() {
     <div className="center">
       <div className="card">
         <h1>{t('You are in no workspace')}</h1>
-        {isAdmin && (
+        {canCreate && (
           <form onSubmit={e => run(e, createWorkspace)} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <label>{t('New workspace name')}<input name="v" required /></label>
+            <label>{t('New workspace name')}<input name="v" maxLength={80} required /></label>
             <button className="primary" disabled={busy}>{t('Create')}</button>
           </form>
         )}
