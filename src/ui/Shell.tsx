@@ -374,7 +374,10 @@ function MemberPicker({ wsId, action, e2eeOption, exclude = [], onDone, onClose 
     return () => { live = false; clearTimeout(t) }
   }, [q, wsId])
   const name = (id: bigint) => nameOf(getState(), wsId, id)
+  const canInvite = useStore(s => hasScope(s, wsId, 'members:invite'))
   const choices = found.filter(m => m.user && !exclude.includes(m.user.id) && !picked.includes(m.user.id))
+  // Only people already in the workspace can be picked: say so instead of showing an empty list.
+  const nobody = !q && choices.length === 0 && picked.length === 0 && found.length > 0
   const pick = (id: bigint) => { setPicked([...picked, id]); setQ('') }
   return (
     <div className="inline-form">
@@ -396,6 +399,12 @@ function MemberPicker({ wsId, action, e2eeOption, exclude = [], onDone, onClose 
             <span className="nm">{name(m.user!.id)}</span><small>@{m.user!.handle}</small>
           </button>
         ))}
+        {nobody && (
+          <div className="empty-hint">
+            {t('Only people in this workspace can be added. Invite them to the workspace first.')}
+            {canInvite && <> <button className="link" onClick={openInvites}>{t('Invite people')}</button></>}
+          </div>
+        )}
       </div>
       <div className="row-inline picker-actions">
         <button className="send" disabled={!picked.length} onClick={() => onDone(picked, enc)}>{action}{picked.length > 1 ? ` ${t('({n} people)', { n: picked.length })}` : ''}</button>

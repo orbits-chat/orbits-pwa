@@ -128,6 +128,7 @@
  "Notify me of reactions to my messages": "自分のメッセージへのリアクションを通知",
  "Offline": "オフライン",
  "Online": "オンライン",
+ "Only people in this workspace can be added. Invite them to the workspace first.": "このワークスペースのメンバーだけを追加できます。先にワークスペースに招待してください。",
  "Open": "開く",
  "Open original": "元のファイルを開く",
  "Pass on this link or code. The code is shown only now.": "このリンクかコードを渡してください。コードは今だけ表示されます。",
