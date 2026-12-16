@@ -4,7 +4,7 @@ name: orbits-pwa
 services:
   orbits:
     build: ../../orbits
-    image: orbits-pwa-server:dev
+    image: ${ORBITS_TEST_SERVER_IMAGE:-orbits-pwa-server:dev}
     ports: ["28080:8080"]
     env_file: [.env.orbits]
     environment:

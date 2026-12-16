@@ -29,9 +29,12 @@ jobs:
       - run: npm test
       - run: npm run build
 
-  # The whole app in Chrome against a real server: dev/e2e.mjs on the image (Dockerfile) and the dev stack.
+  # The whole app in Chrome against the released server and the locally built PWA image.
   e2e:
     runs-on: ubuntu-latest
+    env:
+      COMPOSE_PROFILES: web
+      ORBITS_TEST_SERVER_IMAGE: ghcr.io/orbits-chat/orbits:0.1.1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -53,8 +56,6 @@ jobs:
         run: npm run gen && test -z "$(git status --porcelain -- src/gen)"
       - name: Server, object store and the PWA image
         working-directory: orbits-pwa
-        env:
-          COMPOSE_PROFILES: web
         run: |
           secret() { head -c 48 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c "${1:-32}"; }
           cat > dev/.env.orbits <<ENV
@@ -64,12 +65,15 @@ jobs:
           ORBITS_PUBLIC_URL=http://localhost:28090
           ORBITS_S3_PUBLIC_ENDPOINT=http://localhost:28333
           ENV
-          npm run server:up
+          compose() { docker compose --env-file dev/.env.orbits -f dev/compose.yaml "$@"; }
+          compose pull orbits
+          compose build web
+          compose up -d --no-build
           for _ in $(seq 1 90); do curl -sf localhost:28090/health && break; sleep 2; done
+          curl -fsS localhost:28090/health
       - name: Browser suite
         working-directory: orbits-pwa
         env:
-          COMPOSE_PROFILES: web
           APP: http://localhost:28090
           CHROME: /usr/bin/google-chrome
           SHOTS: ${{ runner.temp }}
@@ -80,7 +84,6 @@ jobs:
       - name: Desktop suite
         working-directory: orbits-pwa
         env:
-          COMPOSE_PROFILES: web
           APP: http://localhost:28090
         run: xvfb-run -a npm run e2e:desktop
       - name: AppImage
