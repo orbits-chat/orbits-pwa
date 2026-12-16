@@ -5,6 +5,7 @@ import { _electron as electron } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { execSync } from 'node:child_process'
 import { mkdtempSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -32,7 +33,7 @@ const bob = await json('POST', '/v1/auth/signup', null, { handle: 'bob', display
 
 const userData = mkdtempSync(join(tmpdir(), 'orbits-desktop-'))
 const launch = () => electron.launch({
-  executablePath: process.env.ORBITS_ELECTRON ?? join(desktopDir, 'node_modules/electron/dist/electron'),
+  executablePath: process.env.ORBITS_ELECTRON ?? createRequire(new URL('../desktop/package.json', import.meta.url))('electron'),
   args: [...(process.env.ORBITS_ELECTRON ? [] : [desktopDir]), '--no-sandbox'],
   env: { ...process.env, ORBITS_DESKTOP_TEST: '1', ORBITS_DESKTOP_USER_DATA: userData, LANG: 'ko_KR.UTF-8' },
 })
