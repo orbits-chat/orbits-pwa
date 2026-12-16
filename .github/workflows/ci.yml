@@ -39,7 +39,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: orbits-chat/orbits
-          ref: v0.1.0
+          ref: v0.1.1
           path: orbits
       - uses: actions/setup-node@v4
         with:
@@ -80,6 +80,7 @@ jobs:
       - name: Desktop suite
         working-directory: orbits-pwa
         env:
+          COMPOSE_PROFILES: web
           APP: http://localhost:28090
         run: xvfb-run -a npm run e2e:desktop
       - name: AppImage
@@ -91,7 +92,10 @@ jobs:
           path: orbits-pwa/desktop/dist/*.AppImage
       - if: failure()
         working-directory: orbits-pwa
-        run: docker compose --env-file dev/.env.orbits -f dev/compose.yaml logs --tail 200
+        run: |
+          if [ -f dev/.env.orbits ]; then
+            docker compose --env-file dev/.env.orbits -f dev/compose.yaml logs --tail 200
+          fi
 
   image:
     needs: [check, e2e]
