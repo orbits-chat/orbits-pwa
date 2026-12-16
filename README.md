@@ -44,7 +44,7 @@ image and the public `orbits-chat/orbits` server; images to
 The server sends no CORS headers, so the PWA must be served from the API's origin (GUIDE 2):
 
 ```nginx
-location ~ ^/(v1|oauth|admin|reset-password|health) {
+location ~ ^/(v1|oauth|admin|reset-password|i18n|health)(/|$) {
     proxy_pass http://orbits:8080;
     proxy_http_version 1.1;
     proxy_set_header Upgrade $http_upgrade;     # WebSocket on /v1/ws

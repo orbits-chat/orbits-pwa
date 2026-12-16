@@ -39,7 +39,7 @@ the server's OAuth consent page (`/oauth/authorize`) reuse the web session (belo
 
 ```
 https://chat.example.com/
-  /v1/*  /oauth/*  /admin/*  /reset-password  /health  → orbits server (WebSocket upgrade on /v1/ws)
+  /v1/*  /oauth/*  /admin/*  /reset-password  /i18n/*  /health  → orbits server (WebSocket upgrade on /v1/ws)
   everything else                                     → the PWA's static files (index.html fallback)
 ```
 
