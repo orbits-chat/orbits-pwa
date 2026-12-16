@@ -35,9 +35,10 @@ COMPOSE_PROFILES=web npm run server:up   # the image next to the dev stack, on h
 COMPOSE_PROFILES=web APP=http://localhost:28090 npm run e2e
 ```
 
-CI (`.github/workflows/ci.yml`): type check, unit tests and build on every push; the browser suite against the
-image and the public `orbits-chat/orbits` server; images to
-`ghcr.io/<owner>/orbits-pwa` from `main` (`edge`) and version tags.
+CI (`.github/workflows/ci.yml`) runs type checks, unit tests, the build and end-to-end tests against the public
+`orbits-chat/orbits` server. It publishes `ghcr.io/<owner>/orbits-pwa:edge` from `main`. For a stable web release,
+match the root `package.json` version and push a `vX.Y.Z` tag (e.g. `v0.1.1` publishes image `0.1.1`). That tag
+publishes the web image only, not signed desktop installers.
 
 ## Deployment behind your own proxy
 
@@ -127,9 +128,9 @@ npm run dist:win:signed   # signed x64 NSIS installer
 ```
 
 The [desktop release workflow](.github/workflows/desktop-release.yml) builds the Linux `.deb` and `.AppImage`,
-the universal macOS `.dmg` and `.zip`, and the Windows `.exe`. Version tags publish stable releases; the weekly schedule and
-manual runs on the default branch publish prereleases. Releases include `SHA256SUMS`. The version in
-`desktop/package.json` must match the tag before tagging a stable release.
+the universal macOS `.dmg` and `.zip`, and the Windows `.exe`. For a stable desktop release, match the version in
+`desktop/package.json` and push a `desktop-vX.Y.Z` tag (e.g. `desktop-v0.1.1`). This does not publish a web image.
+The weekly schedule and manual runs on the default branch publish prereleases. Releases include `SHA256SUMS`.
 
 Configure `MAC_CSC_LINK`, `MAC_CSC_KEY_PASSWORD`, the three Apple notarization secrets above, and `WIN_CSC_LINK`
 with `WIN_CSC_KEY_PASSWORD` in the release repository. The workflow does not publish if a platform build, signing,

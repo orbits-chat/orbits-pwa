@@ -24,6 +24,9 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Check web release version
+        if: github.ref_type == 'tag'
+        run: node -e "if (process.env.GITHUB_REF_NAME !== 'v' + require('./package.json').version) process.exit(1)"
       - run: npm ci
       - run: npm run typecheck
       - run: npm test

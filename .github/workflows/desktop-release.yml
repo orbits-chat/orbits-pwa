@@ -2,7 +2,7 @@ name: Desktop release
 
 on:
   push:
-    tags: ['v*.*.*']
+    tags: ['desktop-v*.*.*']
   schedule:
     - cron: '0 3 * * 1'
   workflow_dispatch:
@@ -29,7 +29,7 @@ jobs:
           cache-dependency-path: desktop/package-lock.json
       - name: Check release version
         if: startsWith(github.ref, 'refs/tags/')
-        run: node -e "if (process.env.GITHUB_REF_NAME !== 'v' + require('./desktop/package.json').version) process.exit(1)"
+        run: node -e "if (process.env.GITHUB_REF_NAME !== 'desktop-v' + require('./desktop/package.json').version) process.exit(1)"
       - name: Check the client
         if: matrix.platform == 'linux'
         run: |
@@ -99,7 +99,7 @@ jobs:
           sha256sum -- "${assets[@]}" > SHA256SUMS
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
             gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
-              --title "Orbits Desktop $GITHUB_REF_NAME" --generate-notes -- "${assets[@]}" SHA256SUMS
+              --title "Orbits Desktop ${GITHUB_REF_NAME#desktop-}" --generate-notes -- "${assets[@]}" SHA256SUMS
           else
             gh release create "preview-$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
               --title "Orbits Desktop preview $(date -u +%F)" --notes "Built from $GITHUB_SHA." \
