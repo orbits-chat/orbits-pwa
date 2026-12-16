@@ -1,0 +1,5 @@
+{
+  "prod": { "productName": "orbits", "appIdSuffix": "", "executable": "orbits", "server": "" },
+  "stg": { "productName": "orbits STG", "appIdSuffix": ".stg", "executable": "orbits-stg", "server": "" },
+  "dev": { "productName": "orbits DEV", "appIdSuffix": ".dev", "executable": "orbits-dev", "server": "" }
+}

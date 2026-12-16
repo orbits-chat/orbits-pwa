@@ -1,0 +1,42 @@
+{
+  "name": "orbits-pwa",
+  "private": true,
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && tsc -p tsconfig.node.json && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc && tsc -p tsconfig.node.json",
+    "gen": "buf generate",
+    "server:up": "docker compose --env-file dev/.env.orbits -f dev/compose.yaml up -d --build",
+    "server:down": "docker compose --env-file dev/.env.orbits -f dev/compose.yaml down",
+    "e2e": "node dev/e2e.mjs",
+    "e2e:desktop": "node dev/desktop-e2e.mjs",
+    "icons": "python3 scripts/make-icons.py"
+  },
+  "dependencies": {
+    "@bufbuild/protobuf": "^2.17.0",
+    "@noble/curves": "^2.4.0",
+    "@noble/hashes": "^2.4.0",
+    "blurhash": "^2.0.5",
+    "idb": "^8.0.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "ts-mls": "^2.0.0"
+  },
+  "devDependencies": {
+    "@bufbuild/buf": "^1.76.0",
+    "@bufbuild/protoc-gen-es": "^2.17.0",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "playwright-core": "1.57",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.3",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,1475 @@
+import { create, type MessageInitShape } from '@bufbuild/protobuf'
+import { useSyncExternalStore } from 'react'
+import { ApiError, rest, setOnUnauthenticated } from '../api/rest'
+import { SharedConnection } from '../api/shared'
+import type { ConnState, Op } from '../api/socket'
+import {
+  AuthResultSchema, LoginRequestSchema, MeSchema, MemberSchema, MembersSchema, SignupRequestSchema,
+  CreateInviteSchema, CreateWorkspaceSchema, InviteSchema, InvitesSchema, WorkspaceSchema, WorkspacesSchema,
+  ChangePasswordSchema, DevicesSchema, UpdateMeSchema, UpdateProfileSchema, type Device,
+  type Invite, type InviteInfo, type Me, type Member, type Workspace,
+} from '../gen/orbits/v1/auth_pb'
+import { SearchResultsSchema, type SearchResults } from '../gen/orbits/v1/search_pb'
+import { DeleteAccountSchema } from '../gen/orbits/v1/admin_pb'
+import { Error_Code, PresenceStatus, SendSchema, Typing_Kind, type ServerFrame } from '../gen/orbits/v1/frame_pb'
+import { Conversation_Kind, ConversationSchema, PlainSchema, type Conversation, type Event, type Plain, type User } from '../gen/orbits/v1/timeline_pb'
+import { buildMentions, randomU64, type Pick } from '../lib/text'
+import { platform } from '../platform'
+import { LOCALES, locale, pickLocale, setLocale, t, type Locale } from '../i18n'
+import {
+  NotificationLevel, NotificationSettingsSchema, PushRegistration_Channel, PushRegistrationSchema, UpdateNotificationSettingsSchema, VapidKeySchema,
+  type NotificationSettings,
+} from '../gen/orbits/v1/notify_pb'
+import { E2ee, withPlain, type PendingDevice } from '../e2ee/engine'
+import { LocalDb, type OutboxAttachment, type OutboxItem } from './db'
+
+export interface Timeline {
+  events: Map<string, Event> // by seq
+  cursor: bigint             // highest seq held without gaps (CG 6)
+  oldest: bigint
+  hasMore: boolean           // older events exist on the server
+  loading: boolean
+  fromStart?: boolean        // E2EE: held from seq 1, the cursor never skips ahead to the oldest event held
+}
+
+/** An agent reply being streamed: ephemeral deltas, replaced by the stored message with the same stream_id. */
+export interface Stream {
+  convId: string
+  streamId: bigint
+  senderId: bigint
+  threadRootSeq: bigint
+  text: string
+  ended?: 'stopped' | 'died'
+}
+
+/**
+ * Showing a message out of the held timeline: a window of history around it (GetHistory around_seq, CG 7).
+ * Without `events` the message is in the held timeline and the view only scrolls to it.
+ */
+export interface Jump {
+  convId: string
+  seq: bigint
+  flash: number // changes on every jump, so jumping to the same message scrolls again
+  events?: Map<string, Event>
+  oldest: bigint
+  hasMore: boolean
+  loading: boolean
+}
+
+export interface State {
+  phase: 'boot' | 'signed-out' | 'ready'
+  conn: ConnState
+  notice?: string
+  me?: User
+  account?: Me // email, verification, locale
+  deviceId: bigint
+  serverScopes: string[]
+  workspaces: Workspace[]
+  wsId?: string
+  convId?: string
+  convs: Map<string, Conversation>
+  timelines: Map<string, Timeline>
+  members: Map<string, Map<string, Member>> // workspace id -> user id -> member
+  presence: Map<string, PresenceStatus>
+  typing: Map<string, Map<string, { exp: number; kind: Typing_Kind; thread: bigint }>> // conversation id -> user id
+  streams: Map<string, Stream> // `${conv}:${stream}`: live agent replies (CG 14)
+  outbox: OutboxItem[]
+  thread?: { convId: string; rootSeq: bigint }
+  threadEvents: Map<string, Map<string, Event>> // `${conv}:${root}` -> GetThread events by seq
+  panel?: 'browse' | 'settings' | 'invite' | 'search' | 'safety' // main area shows one of these instead of a conversation
+  pendingInvite?: string // from an invite link (?invite=CODE): prefilled at signup, accepted when signed in
+  jump?: Jump // showing a past message (search hit, notification)
+  membersOpen: boolean // small screens: the members panel as an overlay
+  e2eePending: PendingDevice[] // listed devices waiting for this user's approval (safety number check)
+  e2eeWaiting: string[] // E2EE conversations this device asked to join and is not in yet
+  safetyConv?: string // the conversation whose members the safety panel shows
+  push: ReturnType<typeof platform.push.permission>
+  notif?: NotificationSettings
+  e2eeBlocked: boolean // another tab or window of this browser owns the MLS state
+}
+
+const initial: State = {
+  phase: 'boot', conn: 'offline', deviceId: 0n, serverScopes: [], workspaces: [],
+  convs: new Map(), timelines: new Map(), members: new Map(), presence: new Map(), typing: new Map(), outbox: [],
+  threadEvents: new Map(), push: 'unsupported', streams: new Map(), e2eeBlocked: false, membersOpen: false, e2eePending: [], e2eeWaiting: [],
+}
+
+// ---- tiny store: immutable snapshots, React reads them with useSyncExternalStore
+let state = initial
+const listeners = new Set<() => void>()
+function set(patch: Partial<State>) {
+  state = { ...state, ...patch }
+  listeners.forEach(l => l())
+}
+const subscribe = (l: () => void) => { listeners.add(l); return () => listeners.delete(l) }
+export const getState = () => state
+/** Select a value from the state. The selector must return existing references, not new arrays/objects. */
+export const useStore = <T,>(sel: (s: State) => T): T => useSyncExternalStore(subscribe, () => sel(state))
+
+/**
+ * The state for components that show names, avatars and scopes: re-renders when members, the account or the
+ * workspaces change, not on every typing event or stream delta. Read anything else with its own useStore.
+ */
+export function useView(): State {
+  useStore(s => s.members)
+  useStore(s => s.me)
+  useStore(s => s.workspaces)
+  return state
+}
+
+const withEntry = <K, V>(m: Map<K, V>, k: K, v: V) => new Map(m).set(k, v)
+const without = <K, V>(m: Map<K, V>, k: K) => { const n = new Map(m); n.delete(k); return n }
+const key = (id: bigint) => String(id)
+const isTopLevelMessage = (e: Event) =>
+  e.body.case === 'plain' && e.body.value.kind.case === 'message' && e.body.value.kind.value.threadRootSeq === 0n
+
+// ---- session-scoped objects
+let socket: SharedConnection | undefined
+let db: LocalDb | undefined
+let e2ee: E2ee | undefined // undefined while another tab holds the E2EE lock
+const cleanups: (() => void)[] = []
+const timers = new Set<number>()
+function later(ms: number, fn: () => void) {
+  const t = window.setTimeout(() => { timers.delete(t); fn() }, ms)
+  timers.add(t)
+}
+
+export function notice(msg?: string) { set({ notice: msg }) }
+const errText = (e: unknown) => (e instanceof Error ? e.message : String(e))
+
+// ================= boot, sign-in, sign-out (CG 3)
+
+/** The UI follows the account's language (Me.locale), else the browser's (backend docs/i18n.md). */
+function applyLocale(accountLocale: string | undefined) {
+  const l = accountLocale && (LOCALES as readonly string[]).includes(accountLocale) ? (accountLocale as Locale) : pickLocale(navigator.languages ?? [])
+  setLocale(l)
+  platform.setItem('locale', l) // for the sign-in screen next time
+}
+
+let booted = false
+
+/** Starts the app once (React StrictMode runs effects twice in development). */
+export async function boot() {
+  if (booted) return
+  booted = true
+  const stored = platform.getItem('locale')
+  if (stored && (LOCALES as readonly string[]).includes(stored)) setLocale(stored as Locale)
+  setOnUnauthenticated(() => endSession(t('Your session expired. Sign in again.')))
+  const invite = platform.takeUrlParam('invite') ?? undefined
+  const token = platform.getItem('token')
+  if (!token) return set({ phase: 'signed-out', pendingInvite: invite })
+  try {
+    await startSession(token, BigInt(platform.getItem('deviceId') ?? '0'))
+    if (invite) await acceptInvite(invite).catch(e => notice(t('Could not accept the invite: {error}', { error: errText(e) })))
+  } catch (e) {
+    // offline at start: without /v1/me we do not know the account, so ask to sign in again later
+    if (!(e instanceof ApiError && e.status === 401)) set({ phase: 'signed-out', notice: t('Cannot reach the server: {error}', { error: errText(e) }) })
+  }
+}
+
+export async function login(handle: string, password: string) {
+  const r = await rest('POST', '/v1/auth/login', AuthResultSchema, {
+    schema: LoginRequestSchema, value: { handle, password, deviceName: platform.deviceName() },
+  })
+  await adopt(r.token, r.deviceId)
+}
+
+export async function signup(v: { handle: string; displayName: string; email: string; password: string; inviteCode: string }) {
+  const r = await rest('POST', '/v1/auth/signup', AuthResultSchema, {
+    schema: SignupRequestSchema, value: { ...v, deviceName: platform.deviceName(), locale: locale() }, // mail and pushes in this language
+  })
+  await adopt(r.token, r.deviceId, !!v.inviteCode && v.inviteCode === state.pendingInvite)
+}
+
+async function adopt(token: string, deviceId: bigint, joinedBySignup = false) {
+  platform.setItem('token', token)
+  platform.setItem('deviceId', String(deviceId))
+  const invite = state.pendingInvite
+  set({ pendingInvite: undefined })
+  await startSession(token, deviceId)
+  if (invite && !joinedBySignup) await acceptInvite(invite).catch(e => notice(t('Could not accept the invite: {error}', { error: errText(e) })))
+}
+
+export async function logout() {
+  await rest('POST', '/v1/auth/logout', null).catch(() => {})
+  await endSession()
+}
+
+async function endSession(message?: string) {
+  const me = state.me
+  pushRegistered = false
+  void platform.push.unsubscribe()
+  platform.shareSession(null)
+  socket?.close()
+  socket = undefined
+  e2ee = undefined
+  db?.close()
+  db = undefined
+  cleanups.splice(0).forEach(f => f())
+  timers.forEach(clearTimeout)
+  timers.clear()
+  platform.removeItem('token')
+  platform.removeItem('deviceId')
+  platform.removeItem('userId')
+  platform.setBadge(0)
+  if (me) await LocalDb.wipe(me.id)
+  state = { ...initial, phase: 'signed-out', notice: message, pendingInvite: state.pendingInvite }
+  listeners.forEach(l => l())
+}
+
+async function startSession(token: string, deviceId: bigint) {
+  let me: Me, workspaces: Workspace[]
+  try {
+    me = await rest('GET', '/v1/me', MeSchema)
+    const ws = await rest('GET', '/v1/workspaces', WorkspacesSchema)
+    workspaces = ws.workspaces
+    platform.setItem('userId', String(me.user!.id))
+    db = await LocalDb.open(me.user!.id)
+    void db.saveAccount(me, ws)
+  } catch (e) {
+    // server unreachable: start from the cached account and data; the socket keeps retrying (GUIDE 8)
+    const uid = platform.getItem('userId')
+    if (!unreachable(e) || !uid) throw e
+    db = await LocalDb.open(BigInt(uid))
+    const acc = await db.loadAccount()
+    if (!acc) throw e
+    me = acc.me
+    workspaces = acc.workspaces.workspaces
+  }
+  applyLocale(me.locale)
+  const convs = new Map((await db.loadConvs()).map(c => [key(c.id), c]))
+  const outbox = (await db.loadOutbox()).map(o => (o.state === 'sending' ? { ...o, state: 'pending' as const } : o))
+  set({
+    phase: 'ready', me: me.user, account: me, deviceId, serverScopes: me.scopes, workspaces, convs, outbox, push: platform.push.permission(),
+    wsId: workspaces[0] ? key(workspaces[0].id) : undefined,
+  })
+  if (state.wsId) void loadMembers(state.wsId)
+
+  // MLS state must advance in one place: only one tab of this browser handles E2EE (GUIDE 9). A reload briefly
+  // overlaps with the old page, so wait a moment before telling the user another tab has it.
+  const session = db
+  const blockedTimer = window.setTimeout(() => set({ e2eeBlocked: true }), 1500)
+  cleanups.push(() => clearTimeout(blockedTimer))
+  const e2eeLock = platform.exclusive(`orbits-e2ee-${me.user!.id}`)
+  cleanups.push(e2eeLock.release)
+  void e2eeLock.acquired.then(() => {
+    clearTimeout(blockedTimer)
+    if (db !== session) return // signed out meanwhile
+    e2ee = new E2ee({
+      db: session!,
+      request,
+      me: () => ({ userId: state.me!.id, deviceId: state.deviceId }),
+      conv: id => state.convs.get(id),
+      notice,
+    })
+    set({ e2eeBlocked: false })
+    for (const id of state.timelines.keys()) if (state.convs.get(id)?.e2ee) void processE2ee(id)
+    if (state.conn === 'online') void maintainE2ee()
+  })
+
+  socket = new SharedConnection(token, key(me.user!.id), {
+    onReady: r => {
+      set({ deviceId: r.deviceId })
+      platform.shareSession({ token, userId: key(me.user!.id), deviceId: key(r.deviceId), locale: locale() })
+      void onConnected()
+    },
+    onPush,
+    onState: conn => set({ conn }),
+    onSessionEnded: reason => void endSession(t('Your session ended ({reason}). Sign in again.', { reason: reason || 'unauthenticated' })),
+  })
+  socket.connect()
+  cleanups.push(
+    platform.onOnline(() => socket?.wake()),
+    platform.onActiveChange(active => { if (active) socket?.wake(); presenceActivity(active) }),
+    platform.onInput(() => presenceActivity(true)),
+    platform.onDecryptRequest((convId, seq) => textForPush(convId, seq)),
+    platform.onOpenConversation(t => {
+      if (state.convs.has(t.convId)) void (t.seq ? jumpTo(t.convId, BigInt(t.seq)) : selectConversation(t.convId))
+      else pendingOpen = t.convId // not known yet: opened after the conversation list arrives
+    }),
+  )
+  const sweep = window.setInterval(expireTyping, 1000)
+  cleanups.push(() => clearInterval(sweep))
+}
+
+// ================= connection lifecycle (CG 6)
+
+let pendingOpen: string | undefined
+let pushRegistered = false
+
+async function onConnected() {
+  set({ streams: new Map() }) // deltas sent while we were away are gone; finals come with Sync
+  try {
+    await refreshAccount()
+    await refreshConversations()
+    // catch up the timelines we hold; far-behind ones reload their newest page instead
+    const ids = [...state.timelines.keys()]
+    await Promise.all(ids.map(id => catchUp(id)))
+    void maintainE2ee()
+    if (pendingOpen && state.convs.has(pendingOpen)) void selectConversation(pendingOpen)
+    pendingOpen = undefined
+    flushOutbox()
+    void subscribePresence()
+    // register this device for pushes on every start: cheap and idempotent (GUIDE 5)
+    if (!pushRegistered && state.push === 'granted') void enablePush(false)
+    void loadNotificationSettings()
+    lastPresence = undefined
+    presenceActivity(platform.isActive())
+  } catch (e) {
+    if (!unreachable(e)) notice(t('Sync failed: {error}', { error: errText(e) }))
+  }
+}
+
+const isOffline = (e: unknown) => e instanceof ApiError && e.code === Error_Code.CODE_UNSPECIFIED
+/** Network failure, or a proxy in front of a server that is down. */
+const unreachable = (e: unknown) => isOffline(e) || (e instanceof ApiError && e.status >= 500)
+
+async function request(op: Op): Promise<ServerFrame['body']> {
+  if (!socket) throw new ApiError(Error_Code.CODE_UNSPECIFIED, 'offline')
+  return (await socket.request(op)).body
+}
+
+async function refreshConversations() {
+  const all: Conversation[] = []
+  let cursor = ''
+  do {
+    const b = await request({ case: 'listConversations', value: { workspaceId: 0n, cursor, limit: 500 } })
+    if (b.case !== 'conversations') break
+    all.push(...b.value.conversations)
+    cursor = b.value.nextCursor
+  } while (cursor)
+  const convs = new Map(all.map(c => [key(c.id), c]))
+  // conversations we no longer have: drop them locally
+  for (const id of state.convs.keys()) if (!convs.has(id)) void db?.deleteConv(id)
+  const timelines = new Map([...state.timelines].filter(([id]) => convs.has(id)))
+  set({ convs, timelines, convId: state.convId && convs.has(state.convId) ? state.convId : undefined })
+  await db?.saveConvs(all)
+  updateBadge()
+}
+
+// ================= timelines
+
+function newTimeline(): Timeline {
+  return { events: new Map(), cursor: 0n, oldest: 0n, hasMore: true, loading: false }
+}
+
+/** Puts events into a timeline (upsert by seq) and moves the gap-free cursor. Returns the new timeline. */
+function addEvents(tl: Timeline, events: Event[]): Timeline {
+  const map = new Map(tl.events)
+  for (const e of events) {
+    // a decrypted event stays decrypted when its ciphertext arrives again (Sync, echo)
+    if (e.body.case === 'ciphertext' && map.get(key(e.seq))?.body.case === 'plain') continue
+    map.set(key(e.seq), e)
+  }
+  let { cursor, oldest } = tl
+  for (const e of events) if (oldest === 0n || e.seq < oldest) oldest = e.seq
+  if (cursor === 0n && oldest !== 0n && !tl.fromStart) cursor = oldest - 1n
+  while (map.has(key(cursor + 1n))) cursor++
+  return { ...tl, events: map, cursor, oldest }
+}
+
+function setTimeline(id: string, tl: Timeline) {
+  set({ timelines: withEntry(state.timelines, id, tl) })
+}
+
+const FAR_BEHIND = 200n
+
+export async function selectConversation(id: string) {
+  const conv = state.convs.get(id)
+  if (conv) set({
+    convId: id, wsId: key(conv.workspaceId), panel: undefined,
+    thread: state.thread?.convId === id ? state.thread : undefined, jump: state.jump?.convId === id ? state.jump : undefined,
+  })
+  if (state.timelines.has(id)) {
+    void subscribePresence()
+    return
+  }
+  const loading = ensureTimeline(id)
+  void subscribePresence()
+  await loading.catch(e => { if (!unreachable(e)) notice(errText(e)) })
+}
+
+/** Loads a conversation's timeline (cache, then the server) without opening it; E2EE maintenance needs this too. */
+async function ensureTimeline(id: string) {
+  if (state.timelines.has(id)) return catchUp(id)
+  const conv = state.convs.get(id)
+  let tl: Timeline = { ...newTimeline(), loading: true, fromStart: !!conv?.e2ee }
+  setTimeline(id, tl)
+  const cached = (await db?.loadEvents(id)) ?? []
+  if (conv?.e2ee) {
+    // E2EE timelines are held from the first event: every commit must be applied in order (CG 13)
+    tl.hasMore = false
+    const plains = (await e2ee?.plaintexts(id)) ?? new Map<bigint, Plain>()
+    for (let i = 0; i < cached.length; i++) {
+      const p = plains.get(cached[i].seq)
+      if (p) cached[i] = withPlain(cached[i], p)
+    }
+  }
+  if (cached.length) {
+    tl = addEvents(tl, cached)
+    tl.hasMore = !conv?.e2ee && tl.oldest > 1n
+    setTimeline(id, tl)
+  }
+  await catchUp(id)
+}
+
+/** Brings a held timeline up to the conversation's last_seq: Sync if close, newest page if empty or far behind. */
+async function catchUp(id: string) {
+  const conv = state.convs.get(id)
+  let tl = state.timelines.get(id)
+  if (!conv || !tl) return
+  if (conv.e2ee) {
+    if (conv.lastSeq > tl.cursor) await syncConversations([id])
+    await processE2ee(id)
+  } else if (tl.events.size === 0 || conv.lastSeq - tl.cursor > FAR_BEHIND) {
+    // shortcut: a far-behind cache is dropped and reloaded instead of tracking holes (CG 6 step 4); add hole
+    // tracking if users complain about losing scrollback after long offline periods.
+    if (tl.events.size) await db?.clearEvents(id)
+    const b = await request({ case: 'getHistory', value: { conversationId: conv.id, beforeSeq: 0n, limit: 50 } })
+    if (b.case !== 'events') return
+    tl = { ...addEvents(newTimeline(), b.value.events), hasMore: b.value.hasMore }
+    setTimeline(id, tl)
+    afterEvents(b.value.events)
+  } else if (conv.lastSeq > tl.cursor) {
+    await syncConversations([id])
+  }
+  const cur = state.timelines.get(id)
+  if (cur?.loading) setTimeline(id, { ...cur, loading: false })
+}
+
+async function syncConversations(ids: string[]) {
+  for (let round = 0; round < 20; round++) {
+    const cursors = ids.flatMap(id => {
+      const tl = state.timelines.get(id)
+      return tl ? [{ conversationId: BigInt(id), lastSeq: tl.cursor }] : []
+    })
+    if (!cursors.length) return
+    const b = await request({ case: 'sync', value: { cursors } })
+    if (b.case !== 'events') return
+    handleEvents(b.value.events, false)
+    if (!b.value.hasMore || b.value.events.length === 0) return
+  }
+}
+
+// ================= E2EE devices (docs/e2ee-devices.md)
+
+/**
+ * After every connect: publish the identity key and KeyPackages, reload the device list of everyone we share an
+ * E2EE conversation with, bring each group in line, and ask to join the ones this device is not in yet.
+ */
+async function maintainE2ee() {
+  if (!e2ee) return
+  try {
+    await e2ee.onConnected()
+    const convs = [...state.convs.values()].filter(c => c.e2ee)
+    await e2ee.refreshDevices(convs.flatMap(c => c.memberIds))
+    // shortcut: loads every E2EE timeline on connect; fine for tens of conversations, page it beyond that
+    for (const c of convs) {
+      const id = key(c.id)
+      await ensureTimeline(id).catch(() => {})
+      if (await e2ee.hasGroup(id)) await reconcileE2ee(id)
+    }
+    // Welcomes are re-sent right after Auth: give them a moment before asking to be added
+    later(2000, () => void requestMissingJoins())
+    await refreshPending()
+  } catch (err) {
+    if (!unreachable(err)) console.warn('e2ee maintenance', err)
+  }
+}
+
+async function requestMissingJoins() {
+  if (!e2ee) return
+  const waiting: string[] = []
+  for (const c of state.convs.values()) {
+    const id = key(c.id)
+    if (c.e2ee && !(await e2ee.hasGroup(id))) { waiting.push(id); void e2ee.requestJoin(id) }
+  }
+  set({ e2eeWaiting: waiting })
+}
+
+/** Reconcile, retrying once after catching up when another member's commit landed first. */
+async function reconcileE2ee(id: string, refresh = false) {
+  if (!e2ee) return
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await catchUp(id).catch(() => {})
+    try { await e2ee.reconcile(id, refresh); break } catch (err) {
+      if (attempt > 0 || !(err instanceof ApiError && err.code === Error_Code.EPOCH_CONFLICT)) { console.warn('reconcile', err); break }
+    }
+  }
+  await refreshPending()
+}
+
+async function refreshPending() {
+  if (!e2ee) return
+  const ids = [...state.convs.values()].filter(c => c.e2ee).map(c => key(c.id))
+  set({ e2eePending: await e2ee.pendingDevices(ids) })
+}
+
+/** The E2EE conversations a user is in with us. */
+const sharedE2ee = (userId: bigint) => [...state.convs.values()].filter(c => c.e2ee && c.memberIds.includes(userId)).map(c => key(c.id))
+
+/**
+ * For the service worker's push: this tab owns the MLS state, so it decrypts the event (it gets it anyway) and
+ * answers with one line, null for nothing to show, undefined when it cannot tell (CG 12).
+ */
+async function textForPush(convId: string, seq: bigint): Promise<string | null | undefined> {
+  if (!e2ee) return undefined
+  await ensureTimeline(convId).catch(() => {})
+  for (let i = 0; i < 25; i++) {
+    const e = state.timelines.get(convId)?.events.get(key(seq))
+    if (e?.body.case === 'plain') {
+      const k = e.body.value.kind
+      if (k.case !== 'message') return null
+      return k.value.content?.text || (k.value.content?.attachments.length ? t('📎 Attachment') : null)
+    }
+    await new Promise(r => setTimeout(r, 200))
+    if (i === 5) await catchUp(convId).catch(() => {}) // the push may come before the WebSocket event
+  }
+  return undefined
+}
+
+/** Safety numbers to show: each user's number and whether it matches the one confirmed earlier. */
+export async function safetyInfo(userIds: bigint[]) {
+  if (!e2ee) return []
+  await e2ee.refreshDevices(userIds)
+  return Promise.all(userIds.map(async userId => ({
+    userId, number: await e2ee!.safetyNumber(userId), status: await e2ee!.verification(userId), devices: e2ee!.devicesOf(userId).length,
+  })))
+}
+
+/** The user compared this number with the other person: approve their current devices and add them. */
+export async function confirmSafetyNumber(userId: bigint) {
+  if (!e2ee) return
+  await e2ee.markVerified(userId)
+  for (const id of sharedE2ee(userId)) await reconcileE2ee(id)
+  await refreshPending()
+}
+
+export function openSafety(convId?: string) { set({ panel: 'safety', safetyConv: convId ?? state.convId, convId: undefined, thread: undefined }) }
+
+/** Runs the gap-free part of an E2EE timeline through MLS and shows the plaintexts. */
+async function processE2ee(id: string) {
+  const conv = state.convs.get(id)
+  const tl = state.timelines.get(id)
+  if (!e2ee || !conv?.e2ee || !tl) return
+  const events = [...tl.events.values()].filter(e => e.seq <= tl.cursor)
+  const { plains, membership, commits } = await e2ee.process(id, events)
+  if (membership) void reconcileE2ee(id) // someone joined or left: their devices go in or out of the group
+  else if (commits) void refreshPending() // a device may have been added by someone else
+  if (plains.size === 0) return
+  const cur = state.timelines.get(id)
+  if (!cur) return
+  const map = new Map(cur.events)
+  for (const [seq, p] of plains) {
+    const e = map.get(key(seq))
+    if (!e) continue
+    map.set(key(seq), withPlain(e, p))
+    maybeNotify(id, withPlain(e, p))
+  }
+  setTimeline(id, { ...cur, events: map })
+}
+
+export async function loadOlder(id: string) {
+  const conv = state.convs.get(id)
+  const tl = state.timelines.get(id)
+  if (!conv || !tl || tl.loading || !tl.hasMore || tl.oldest === 0n) return
+  setTimeline(id, { ...tl, loading: true })
+  try {
+    const b = await request({ case: 'getHistory', value: { conversationId: conv.id, beforeSeq: tl.oldest, limit: 50 } })
+    if (b.case !== 'events') return
+    const cur = state.timelines.get(id) ?? tl
+    setTimeline(id, { ...addEvents(cur, b.value.events), hasMore: b.value.hasMore, loading: false })
+    afterEvents(b.value.events)
+  } catch (e) {
+    const cur = state.timelines.get(id)
+    if (cur) setTimeline(id, { ...cur, loading: false })
+    if (!unreachable(e)) notice(errText(e))
+  }
+}
+
+const gapTimers = new Map<string, number>()
+
+/** Events from Sync or live pushes (CG 6). Live events also move previews and unread counts. */
+function handleEvents(events: Event[], live: boolean) {
+  let convs = state.convs
+  let timelines = state.timelines
+  let unknown = false
+  const changedConvs: Conversation[] = []
+  const gaps = new Set<string>()
+  for (const e of events) {
+    const id = key(e.conversationId)
+    const conv = convs.get(id)
+    if (!conv) { unknown = true; continue }
+    if (live && e.seq > conv.lastSeq) {
+      const c = create(ConversationSchema, { ...conv, lastSeq: e.seq, lastActivityAt: e.createdAt })
+      // shortcut: a ciphertext from someone else counts as unread before we know what it is (could be a reaction);
+      // ReadState and the next ListConversations correct it, since the server counts with counts_as_unread
+      if (isTopLevelMessage(e) || (e.body.case === 'ciphertext' && e.senderId !== state.me?.id)) {
+        c.lastMessage = e
+        if (e.senderId !== state.me?.id) {
+          c.unreadCount++
+          const k = e.body.case === 'plain' && e.body.value.kind.case === 'message' ? e.body.value.kind.value : undefined
+          const mentioned = k?.content?.mentions.some(m =>
+            (m.target.case === 'userId' && m.target.value === state.me?.id) || m.target.case === 'channel')
+          if (mentioned) c.mentionCount++
+        }
+      }
+      convs = withEntry(convs, id, c)
+      changedConvs.push(c)
+    }
+    const tl = timelines.get(id)
+    if (tl) {
+      const next = addEvents(tl, [e])
+      timelines = withEntry(timelines, id, next)
+      if (next.cursor < e.seq) gaps.add(id)
+    }
+  }
+  // a stored message with a stream_id is the final form of a live bubble (CG 14)
+  let streams = state.streams
+  for (const e of events) {
+    const k = e.body.case === 'plain' && e.body.value.kind.case === 'message' ? e.body.value.kind.value.streamId : 0n
+    if (k !== 0n) streams = without(streams, `${key(e.conversationId)}:${k}`)
+  }
+  set({ convs, timelines, streams })
+  void db?.saveConvs(changedConvs)
+  afterEvents(events.filter(e => state.timelines.has(key(e.conversationId))))
+  if (live) updateBadge()
+  if (unknown) void refreshConversations().catch(() => {})
+  for (const id of new Set(events.map(e => key(e.conversationId)))) {
+    if (state.convs.get(id)?.e2ee) void processE2ee(id).catch(err => console.warn('e2ee', err))
+  }
+  if (live) for (const e of events) if (!state.convs.get(key(e.conversationId))?.e2ee) maybeNotify(key(e.conversationId), e)
+  // an earlier event may still be in flight (D4): wait briefly, then Sync the gap
+  for (const id of gaps) {
+    if (gapTimers.has(id)) continue
+    gapTimers.set(id, window.setTimeout(() => {
+      gapTimers.delete(id)
+      const tl = state.timelines.get(id)
+      const conv = state.convs.get(id)
+      if (tl && conv && conv.lastSeq > tl.cursor) void syncConversations([id]).catch(() => {})
+    }, 800))
+  }
+}
+
+/** Persists events and settles outbox entries whose echo arrived. */
+function afterEvents(events: Event[]) {
+  if (!events.length) return
+  void db?.saveEvents(events)
+  const mine = new Set(events.filter(e => e.senderDeviceId === state.deviceId && e.clientMsgId !== 0n).map(e => key(e.clientMsgId)))
+  if (!mine.size) return
+  const done = state.outbox.filter(o => mine.has(o.id))
+  if (!done.length) return
+  done.forEach(o => void db?.deleteOutbox(o.id))
+  set({ outbox: state.outbox.filter(o => !mine.has(o.id)) })
+}
+
+// ================= sending (CG 8)
+
+type Draft = Omit<OutboxItem, 'id' | 'createdAt' | 'state'>
+
+async function enqueue(draft: Draft) {
+  const item: OutboxItem = { ...draft, id: key(randomU64()), createdAt: Date.now(), state: 'pending' }
+  await db?.putOutbox(item) // before the first attempt, so a retry reuses the id
+  set({ outbox: [...state.outbox, item] })
+  void trySend(item)
+}
+
+const toMentions = (text: string, picks: Pick[]): OutboxItem['mentions'] =>
+  buildMentions(text, picks).map(m => ({
+    offset: m.offset, length: m.length,
+    ...(m.target.case === 'userId' ? { userId: key(m.target.value) } : { [m.target.case]: true }),
+  }))
+
+export async function sendMessage(convId: string, text: string, picks: Pick[] = [], threadRootSeq?: bigint, attachments: OutboxAttachment[] = []) {
+  stopTyping(convId)
+  if (!threadRootSeq && state.jump?.convId === convId) set({ jump: undefined }) // show where the message goes
+  await enqueue({
+    convId, kind: 'message', text, mentions: toMentions(text, picks), threadRootSeq: threadRootSeq ? key(threadRootSeq) : undefined,
+    attachments: attachments.length ? attachments : undefined,
+  })
+}
+
+/** Edits keep text and mentions only; attachments cannot change (CG 8). */
+export async function editMessage(convId: string, seq: bigint, text: string, picks: Pick[]) {
+  await enqueue({ convId, kind: 'edit', text, mentions: toMentions(text, picks), targetSeq: key(seq) })
+}
+
+export async function deleteMessage(convId: string, seq: bigint) {
+  await enqueue({ convId, kind: 'delete', text: '', targetSeq: key(seq) })
+}
+
+/** Any member may stop an agent's reply; the agent may still store the partial answer. */
+export async function stopStream(st: Stream) {
+  try {
+    await request({ case: 'streamCancel', value: { conversationId: BigInt(st.convId), streamId: st.streamId } })
+  } catch (e) {
+    notice(errText(e))
+  }
+}
+
+/** A click on a bot's button or select (CG 14). The server checks the action exists; the bot reacts to it. */
+export async function invokeAction(convId: string, seq: bigint, actionId: string, value: string) {
+  await enqueue({ convId, kind: 'action', text: '', targetSeq: key(seq), actionId, value })
+}
+
+export async function react(convId: string, seq: bigint, emoji: string, removed: boolean) {
+  await enqueue({ convId, kind: 'reaction', text: '', targetSeq: key(seq), emoji, removed })
+}
+
+function plainOf(o: OutboxItem): MessageInitShape<typeof PlainSchema> {
+  const content = () => ({
+    text: o.text,
+    // in E2EE the server never sees this: name, type and size travel encrypted, next to each file's key
+    attachments: (o.attachments ?? []).map(a => ({
+      uploadId: BigInt(a.uploadId), width: a.width, height: a.height, blurhash: a.blurhash, sha256: a.sha256,
+      thumbnailUploadId: a.thumbnailUploadId ? BigInt(a.thumbnailUploadId) : 0n,
+      ...(a.key ? { name: a.name, mime: a.mime, size: BigInt(a.size), key: a.key } : {}),
+    })),
+    mentions: (o.mentions ?? []).map(m => ({
+      offset: m.offset, length: m.length,
+      target: m.userId ? { case: 'userId' as const, value: BigInt(m.userId) } : m.channel ? { case: 'channel' as const, value: true } : { case: 'here' as const, value: true },
+    })),
+  })
+  const target = BigInt(o.targetSeq ?? '0')
+  switch (o.kind ?? 'message') {
+    case 'edit': return { kind: { case: 'edit', value: { targetSeq: target, content: content() } } }
+    case 'delete': return { kind: { case: 'delete', value: { targetSeq: target } } }
+    case 'reaction': return { kind: { case: 'reaction', value: { targetSeq: target, emoji: o.emoji, removed: o.removed } } }
+    case 'action': return { kind: { case: 'action', value: { targetSeq: target, actionId: o.actionId, value: o.value } } }
+    default: return { kind: { case: 'message', value: { content: content(), threadRootSeq: BigInt(o.threadRootSeq ?? '0') } } }
+  }
+}
+
+function updateOutbox(id: string, patch: Partial<OutboxItem>) {
+  const item = state.outbox.find(o => o.id === id)
+  if (!item) return
+  const next = { ...item, ...patch }
+  void db?.putOutbox(next)
+  set({ outbox: state.outbox.map(o => (o.id === id ? next : o)) })
+}
+
+function flushOutbox() {
+  state.outbox.filter(o => o.state === 'pending').forEach(o => void trySend(o))
+}
+
+async function trySend(item: OutboxItem) {
+  if (state.conn !== 'online') return // sent on the next connect
+  updateOutbox(item.id, { state: 'sending', error: undefined })
+  try {
+    const conv = state.convs.get(item.convId)
+    let body: MessageInitShape<typeof SendSchema>['body']
+    let countsAsUnread = false
+    let uploadIds: bigint[] = []
+    if (conv?.e2ee) {
+      // E2EE: the server gets an MLS message for the current epoch, plus one bit: is this a top-level message (CG 13)
+      if (!e2ee) throw new ApiError(Error_Code.INVALID, state.e2eeBlocked ? t('Another tab handles encrypted conversations') : t('Encryption is not available'))
+      const sealed = await e2ee.seal(item.convId, BigInt(item.id), create(PlainSchema, plainOf(item)))
+      body = { case: 'ciphertext', value: sealed }
+      countsAsUnread = (item.kind ?? 'message') === 'message' && !item.threadRootSeq
+      // the server cannot read the attachments: these ids bind the uploads to the conversation (CG 9)
+      uploadIds = (item.attachments ?? []).flatMap(a => [BigInt(a.uploadId), ...(a.thumbnailUploadId ? [BigInt(a.thumbnailUploadId)] : [])])
+    } else {
+      body = { case: 'plain', value: plainOf(item) }
+    }
+    const b = await request({
+      case: 'send',
+      value: { conversationId: BigInt(item.convId), clientMsgId: BigInt(item.id), body, countsAsUnread, uploadIds },
+    })
+    if (b.case !== 'sendResult') return
+    if (conv?.e2ee && item.kind === 'delete') void redactDeleted(item.convId, BigInt(item.targetSeq ?? '0'))
+    // only new messages are shown while pending; other kinds are done once the server has them
+    if ((item.kind ?? 'message') !== 'message') return discardSend(item.id)
+    // the live echo may already be here; otherwise wait for it (afterEvents removes the entry)
+    const tl = state.timelines.get(item.convId)
+    if (tl?.events.has(key(b.value.seq))) afterEvents([tl.events.get(key(b.value.seq))!])
+    else updateOutbox(item.id, { state: 'sent' })
+  } catch (e) {
+    const code = e instanceof ApiError ? e.code : Error_Code.INTERNAL
+    if (code === Error_Code.EPOCH_CONFLICT) {
+      // a commit landed first: apply it, then encrypt again for the new epoch
+      updateOutbox(item.id, { state: 'pending' })
+      await catchUp(item.convId).catch(() => {})
+      const o = state.outbox.find(x => x.id === item.id)
+      if (o?.state === 'pending') later(300, () => void trySend(o))
+      return
+    }
+    if (code === Error_Code.INVALID || code === Error_Code.FORBIDDEN || code === Error_Code.NOT_FOUND) {
+      if ((item.kind ?? 'message') !== 'message') {
+        discardSend(item.id)
+        return notice(t('The request was refused: {error}', { error: errText(e) }))
+      }
+      updateOutbox(item.id, { state: 'failed', error: errText(e) })
+    } else {
+      updateOutbox(item.id, { state: 'pending' })
+      if (state.conn === 'online') later(2000, () => { const o = state.outbox.find(x => x.id === item.id); if (o?.state === 'pending') void trySend(o) })
+    }
+  }
+}
+
+/**
+ * E2EE delete: the encrypted MessageDeleted says what it means; Redact makes the server forget the ciphertext and
+ * its files (CG 13). Our own edits of the message are ciphertexts too, so they go as well.
+ */
+async function redactDeleted(convId: string, target: bigint) {
+  const tl = state.timelines.get(convId)
+  const edits = [...(tl?.events.values() ?? [])].filter(e =>
+    e.senderId === state.me?.id && e.body.case === 'plain' && e.body.value.kind.case === 'edit' && e.body.value.kind.value.targetSeq === target)
+  for (const seq of [target, ...edits.map(e => e.seq)]) {
+    await request({ case: 'redact', value: { conversationId: BigInt(convId), seq } })
+      .catch(e => { if (!(e instanceof ApiError && e.code === Error_Code.FORBIDDEN)) notice(t('Could not delete the ciphertext on the server: {error}', { error: errText(e) })) })
+  }
+}
+
+export function retrySend(id: string) {
+  const o = state.outbox.find(x => x.id === id)
+  if (!o) return
+  updateOutbox(id, { state: 'pending' })
+  void trySend({ ...o, state: 'pending' })
+}
+
+export function discardSend(id: string) {
+  void db?.deleteOutbox(id)
+  set({ outbox: state.outbox.filter(o => o.id !== id) })
+}
+
+// ================= read state (CG 10)
+
+const readTimers = new Map<string, number>()
+
+/** Called by the UI when the newest message of an open conversation is visible and the app is active. */
+export function markRead(convId: string) {
+  const conv = state.convs.get(convId)
+  if (!conv || conv.lastSeq <= conv.lastReadSeq) return
+  if (readTimers.has(convId)) return
+  readTimers.set(convId, window.setTimeout(() => {
+    readTimers.delete(convId)
+    const c = state.convs.get(convId)
+    if (!c || c.lastSeq <= c.lastReadSeq || !platform.isActive()) return
+    socket?.fire({ case: 'markRead', value: { conversationId: c.id, seq: c.lastSeq } })
+    platform.clearNotifications(`c:${convId}`)
+    const next = create(ConversationSchema, { ...c, lastReadSeq: c.lastSeq, unreadCount: 0, mentionCount: 0 })
+    set({ convs: withEntry(state.convs, convId, next) })
+    void db?.saveConvs([next])
+    updateBadge()
+  }, 1000))
+}
+
+function updateBadge() {
+  let n = 0
+  for (const c of state.convs.values()) n += c.unreadCount
+  platform.setBadge(n)
+}
+
+// ================= typing and presence (CG 11)
+
+const typingSent = new Map<string, number>()
+
+export function typing(convId: string) {
+  const now = Date.now()
+  if (now - (typingSent.get(convId) ?? 0) < 3000) return
+  typingSent.set(convId, now)
+  socket?.fire({ case: 'typing', value: { conversationId: BigInt(convId), kind: Typing_Kind.TYPING } })
+}
+
+export function stopTyping(convId: string) {
+  if (!typingSent.has(convId)) return
+  typingSent.delete(convId)
+  socket?.fire({ case: 'typing', value: { conversationId: BigInt(convId), kind: Typing_Kind.STOPPED } })
+}
+
+function expireTyping() {
+  const now = Date.now()
+  let changed = false
+  const next: State['typing'] = new Map()
+  for (const [c, users] of state.typing) {
+    const live = new Map([...users].filter(([, t]) => t.exp > now))
+    if (live.size !== users.size) changed = true
+    if (live.size) next.set(c, live)
+  }
+  if (changed) set({ typing: next })
+}
+
+const IDLE_MS = 2 * 60_000
+let lastPresence: PresenceStatus | undefined
+let idleTimer: number | undefined
+
+/** ONLINE while in use; AWAY after 2 minutes idle or when the window is hidden/unfocused (CG 11). */
+function presenceActivity(active: boolean) {
+  clearTimeout(idleTimer)
+  const status = active ? PresenceStatus.ONLINE : PresenceStatus.AWAY
+  if (active) idleTimer = window.setTimeout(() => presenceActivity(false), IDLE_MS)
+  if (status === lastPresence || state.conn !== 'online') return
+  lastPresence = status
+  socket?.fire({ case: 'setPresence', value: { status } })
+}
+
+/** Users on screen: the open conversation's members and the current workspace's DM partners (at most 500). */
+async function subscribePresence() {
+  if (state.conn !== 'online') return
+  const ids = new Set<bigint>()
+  const open = state.convId ? state.convs.get(state.convId) : undefined
+  open?.memberIds.forEach(i => ids.add(i))
+  for (const c of state.convs.values()) {
+    if (c.kind === Conversation_Kind.DM && key(c.workspaceId) === state.wsId) c.memberIds.forEach(i => ids.add(i))
+  }
+  try {
+    const b = await request({ case: 'subscribePresence', value: { userIds: [...ids].slice(0, 500) } })
+    if (b.case === 'presences') {
+      const presence = new Map(state.presence)
+      b.value.presences.forEach(p => presence.set(key(p.userId), p.status))
+      set({ presence })
+    }
+  } catch { /* best effort */ }
+}
+
+// ================= pushes
+
+function onPush(f: ServerFrame) {
+  const b = f.body
+  switch (b.case) {
+    case 'events': return handleEvents(b.value.events, true)
+    case 'typing': {
+      const t = b.value
+      if (t.userId === state.me?.id) return
+      const c = key(t.conversationId)
+      const users = new Map(state.typing.get(c))
+      if (t.kind === Typing_Kind.STOPPED) users.delete(key(t.userId))
+      else users.set(key(t.userId), { exp: Date.now() + 6000, kind: t.kind, thread: t.threadRootSeq })
+      return set({ typing: withEntry(state.typing, c, users) })
+    }
+    case 'presence':
+      return set({ presence: withEntry(state.presence, key(b.value.userId), b.value.status) })
+    case 'mlsWelcome': {
+      if (!e2ee) return
+      void e2ee.onWelcome(b.value).then(convId => {
+        if (!convId) return
+        set({ e2eeWaiting: state.e2eeWaiting.filter(x => x !== convId) })
+        void (state.timelines.has(convId) ? processE2ee(convId) : ensureTimeline(convId))
+      }).catch(err => notice(t('Could not join the encrypted conversation: {error}', { error: errText(err) })))
+      return
+    }
+    case 'deviceAdded': {
+      const v = b.value
+      e2ee?.deviceAdded(v.userId, v.deviceId, v.signatureKey)
+      for (const id of sharedE2ee(v.userId)) void reconcileE2ee(id)
+      return void refreshPending()
+    }
+    case 'deviceRemoved': {
+      const v = b.value
+      e2ee?.deviceRemoved(v.userId, v.deviceId)
+      for (const id of sharedE2ee(v.userId)) void reconcileE2ee(id)
+      return void refreshPending()
+    }
+    case 'joinRequested': {
+      const v = b.value
+      if (v.deviceId === state.deviceId) return // our own request
+      return void reconcileE2ee(key(v.conversationId), true)
+    }
+    case 'streamStart': {
+      const v = b.value
+      const conv = key(v.conversationId)
+      // the agent is answering now: its "thinking" indicator is replaced by the bubble
+      const users = state.typing.get(conv)
+      const typing = users?.has(key(v.senderId)) ? withEntry(state.typing, conv, without(users, key(v.senderId))) : state.typing
+      return set({
+        typing,
+        streams: withEntry(state.streams, `${conv}:${v.streamId}`, { convId: conv, streamId: v.streamId, senderId: v.senderId, threadRootSeq: v.threadRootSeq, text: '' }),
+      })
+    }
+    case 'streamDelta': {
+      const v = b.value
+      const k = `${key(v.conversationId)}:${v.streamId}`
+      const st = state.streams.get(k)
+      // deltas of a stream that started before we connected are dropped: we show its final message (CG 14)
+      if (!st || v.body.case !== 'text') return
+      return set({ streams: withEntry(state.streams, k, { ...st, text: st.text + v.body.value }) })
+    }
+    case 'streamCancel': {
+      const v = b.value
+      const k = `${key(v.conversationId)}:${v.streamId}`
+      const st = state.streams.get(k)
+      if (!st) return
+      return set({ streams: withEntry(state.streams, k, { ...st, ended: v.userId === 0n ? 'died' : 'stopped' }) })
+    }
+    case 'readState': {
+      const r = b.value
+      const c = state.convs.get(key(r.conversationId))
+      if (!c) return
+      if (r.userId === state.me?.id) platform.clearNotifications(`c:${key(c.id)}`)
+      const next = r.userId === state.me?.id
+        ? create(ConversationSchema, { ...c, lastReadSeq: r.lastReadSeq, unreadCount: r.unreadCount, mentionCount: r.unreadCount ? c.mentionCount : 0 })
+        : create(ConversationSchema, { ...c, memberLastReadSeq: { ...c.memberLastReadSeq, [key(r.userId)]: r.lastReadSeq } })
+      set({ convs: withEntry(state.convs, key(c.id), next) })
+      void db?.saveConvs([next])
+      return updateBadge()
+    }
+    case 'conversationUpdated': {
+      const u = b.value.conversation
+      if (!u) return
+      return upsertConversation(u)
+    }
+    case 'conversationRemoved': {
+      return dropConversation(key(b.value.conversationId))
+    }
+    case 'profileUpdated': {
+      const ws = key(b.value.workspaceId)
+      const m = state.members.get(ws)?.get(key(b.value.userId))
+      if (!m) return
+      const next = create(MemberSchema, { ...m, profile: b.value.profile })
+      return set({ members: withEntry(state.members, ws, withEntry(state.members.get(ws)!, key(b.value.userId), next)) })
+    }
+    case 'workspaceMemberJoined': {
+      const m = b.value.member
+      const ws = key(b.value.workspaceId)
+      if (m?.user?.id === state.me?.id) return void refreshWorkspaces()
+      if (m?.user && state.members.has(ws)) set({ members: withEntry(state.members, ws, withEntry(state.members.get(ws)!, key(m.user.id), m)) })
+      return
+    }
+    case 'workspaceMemberLeft':
+      if (b.value.userId === state.me?.id) return void refreshWorkspaces()
+      return
+    case 'workspaceUpdated':
+      return set({ workspaces: state.workspaces.map(w => (w.id === b.value.workspaceId ? create(WorkspaceSchema, { ...w, name: b.value.name }) : w)) })
+    case 'workspaceRemoved':
+      return void refreshWorkspaces()
+    default:
+      // unknown or not-yet-handled pushes (streams, MLS) are ignored (CG 1)
+      return
+  }
+}
+
+/** Merges a conversation from a push or a management response; viewer-specific fields are not in those: keep ours. */
+function upsertConversation(u: Conversation, viewerFields = false) {
+  const c = state.convs.get(key(u.id))
+  const next = c && !viewerFields
+    ? create(ConversationSchema, { ...u, lastReadSeq: c.lastReadSeq, unreadCount: c.unreadCount, mentionCount: c.mentionCount, lastMessage: c.lastMessage, lastSeq: c.lastSeq > u.lastSeq ? c.lastSeq : u.lastSeq })
+    : u
+  set({ convs: withEntry(state.convs, key(u.id), next) })
+  void db?.saveConvs([next])
+  return next
+}
+
+function dropConversation(id: string) {
+  void db?.deleteConv(id)
+  set({
+    convs: without(state.convs, id), timelines: without(state.timelines, id),
+    convId: state.convId === id ? undefined : state.convId, thread: state.thread?.convId === id ? undefined : state.thread,
+  })
+}
+
+// ================= threads (CG 7)
+
+export const threadKey = (convId: string, rootSeq: bigint) => `${convId}:${rootSeq}`
+
+export async function openThread(convId: string, rootSeq: bigint) {
+  set({ thread: { convId, rootSeq } })
+  const conv = state.convs.get(convId)
+  if (!conv || conv.e2ee) return
+  const k = threadKey(convId, rootSeq)
+  let events = new Map(state.threadEvents.get(k))
+  let after = 0n
+  try {
+    for (let page = 0; page < 20; page++) {
+      const b = await request({ case: 'getThread', value: { conversationId: conv.id, rootSeq, afterSeq: after, limit: 500 } })
+      if (b.case !== 'events' || b.value.events.length === 0) break
+      b.value.events.forEach(e => events.set(key(e.seq), e))
+      events = new Map(events)
+      set({ threadEvents: withEntry(state.threadEvents, k, events) })
+      after = b.value.events[b.value.events.length - 1].seq
+      if (!b.value.hasMore && b.value.events.length < 500) break
+    }
+  } catch (e) {
+    if (!unreachable(e)) notice(errText(e))
+  }
+}
+
+export function closeThread() { set({ thread: undefined }) }
+
+// ================= channels, DMs, conversation management
+
+export function openBrowser() { set({ panel: 'browse', convId: undefined, thread: undefined }) }
+
+export async function listChannels(wsId: string, query: string): Promise<Conversation[]> {
+  const b = await request({ case: 'listChannels', value: { workspaceId: BigInt(wsId), query, limit: 100 } })
+  return b.case === 'conversations' ? b.value.conversations : []
+}
+
+export async function joinChannel(id: bigint) {
+  const b = await request({ case: 'joinChannel', value: { conversationId: id } })
+  if (b.case !== 'conversations' || !b.value.conversations[0]) return
+  upsertConversation(b.value.conversations[0], true)
+  await selectConversation(key(id))
+}
+
+/** Opens the DM with this user, creating it only if none exists (the server does not deduplicate DMs, CG 8). */
+export async function openDm(wsId: string, userId: bigint, encrypted = false) {
+  const existing = [...state.convs.values()].find(c =>
+    c.kind === Conversation_Kind.DM && c.e2ee === encrypted && key(c.workspaceId) === wsId && c.memberIds.includes(userId) &&
+    (userId === state.me?.id ? c.memberIds.every(i => i === userId) : true))
+  if (existing) return selectConversation(key(existing.id))
+  let created: Conversation | undefined
+  if (encrypted) {
+    if (!e2ee) throw new Error(t('This tab cannot create encrypted conversations'))
+    created = await e2ee.create({ kind: Conversation_Kind.DM, name: '', memberIds: [userId], workspaceId: BigInt(wsId) })
+  } else {
+    const b = await request({ case: 'createConversation', value: { kind: Conversation_Kind.DM, memberIds: [userId], workspaceId: BigInt(wsId) } })
+    created = b.case === 'conversations' ? b.value.conversations[0] : undefined
+  }
+  if (!created) return
+  const c = upsertConversation(created, true)
+  await selectConversation(key(c.id))
+}
+
+export async function setTopic(convId: string, topic: string) {
+  const b = await request({ case: 'updateConversation', value: { conversationId: BigInt(convId), topic } })
+  if (b.case === 'conversations' && b.value.conversations[0]) upsertConversation(b.value.conversations[0])
+}
+
+export async function leaveConversation(convId: string) {
+  await request({ case: 'removeMember', value: { conversationId: BigInt(convId), userId: state.me!.id } })
+  dropConversation(convId)
+}
+
+export async function searchMembers(wsId: string, query: string): Promise<Member[]> {
+  const { members } = await rest('GET', `/v1/workspaces/${wsId}/members?query=${encodeURIComponent(query)}&limit=8`, MembersSchema)
+  // remember them, so names resolve without another fetch
+  const known = new Map(state.members.get(wsId))
+  members.forEach(m => m.user && known.set(key(m.user.id), m))
+  set({ members: withEntry(state.members, wsId, known) })
+  return members
+}
+
+// ================= push and notification settings (CG 12)
+
+/**
+ * Where there is no push service (the desktop shell, platform.notify), new messages notify from the WebSocket while
+ * the window is not in use, following the notification settings: pause, per-conversation and workspace levels
+ * (default: everything in DMs and groups, mentions in channels), hidden previews.
+ * shortcut: do-not-disturb hours are not applied here; the server applies them to pushes.
+ */
+function maybeNotify(convId: string, e: Event) {
+  if (!platform.notify || e.senderId === state.me?.id) return
+  if (e.body.case !== 'plain' || e.body.value.kind.case !== 'message') return
+  if (Date.now() - Number(e.createdAt) > 120_000) return // caught up by a Sync: not news
+  if (platform.isActive() && state.convId === convId) return
+  const conv = state.convs.get(convId)
+  const n = state.notif
+  if (!conv || (n && Number(n.pausedUntil) > Date.now())) return
+  const m = e.body.value.kind.value
+  const me = state.me?.id
+  const mentioned = !!m.content?.mentions.some(x => (x.target.case === 'userId' && x.target.value === me) || x.target.case === 'channel' || x.target.case === 'here')
+  const level = n?.conversations[convId] || n?.workspaceDefaults[key(conv.workspaceId)] ||
+    (conv.kind === Conversation_Kind.CHANNEL ? NotificationLevel.MENTIONS : NotificationLevel.ALL)
+  if (level === NotificationLevel.NOTHING || ((level === NotificationLevel.MENTIONS || m.threadRootSeq) && !mentioned)) return
+  const sender = nameOf(state, key(conv.workspaceId), e.senderId)
+  const text = m.content?.text || (m.content?.attachments.length ? t('📎 Attachment') : '')
+  platform.notify({
+    title: conv.kind === Conversation_Kind.CHANNEL ? `${sender} · #${conv.name}` : sender,
+    body: (n?.hidePreviews || !text ? t('New message') : text).slice(0, 200),
+    tag: `c:${convId}`,
+    onClick: () => void jumpTo(convId, m.threadRootSeq || e.seq),
+  })
+}
+
+/** Subscribes this browser and registers it with the server. `ask` shows the permission prompt (user gesture only). */
+export async function enablePush(ask: boolean) {
+  try {
+    const { publicKey } = await rest('GET', '/v1/push/vapid-public-key', VapidKeySchema)
+    const sub = await platform.push.subscribe(publicKey, ask)
+    set({ push: platform.push.permission() })
+    if (!sub) return
+    await rest('PUT', '/v1/devices/current/push', null, {
+      schema: PushRegistrationSchema,
+      value: { channel: PushRegistration_Channel.WEB_PUSH, address: sub.endpoint, p256dh: sub.p256dh, auth: sub.auth },
+    })
+    pushRegistered = true
+  } catch (e) {
+    set({ push: platform.push.permission() })
+    if (!unreachable(e)) notice(t('Could not turn on notifications: {error}', { error: errText(e) }))
+  }
+}
+
+export async function disablePush() {
+  await rest('DELETE', '/v1/devices/current/push', null).catch(() => {})
+  await platform.push.unsubscribe()
+  pushRegistered = false
+}
+
+async function loadNotificationSettings() {
+  try { set({ notif: await rest('GET', '/v1/notification-settings', NotificationSettingsSchema) }) } catch { /* shown when opened */ }
+}
+
+export async function updateNotificationSettings(value: MessageInitShape<typeof UpdateNotificationSettingsSchema>) {
+  const notif = await rest('PUT', '/v1/notification-settings', NotificationSettingsSchema, { schema: UpdateNotificationSettingsSchema, value })
+  set({ notif })
+}
+
+/** Small screens: back from a conversation or panel to the list. */
+export function closeMain() { set({ convId: undefined, panel: undefined, thread: undefined, jump: undefined, membersOpen: false }) }
+export function toggleMembers() { set({ membersOpen: !state.membersOpen }) }
+
+export function openSettings() { set({ panel: 'settings', convId: undefined, thread: undefined }) }
+export function openInvites() { set({ panel: 'invite', convId: undefined, thread: undefined }) }
+
+// ================= profile, account, devices (CG 3)
+
+/** This workspace's profile: name, title, avatar (an image upload of yours; 0n clears it). */
+export async function updateProfile(wsId: string, v: { displayName?: string; title?: string; avatarUploadId?: bigint }) {
+  const m = await rest('PUT', `/v1/workspaces/${wsId}/profile`, MemberSchema, { schema: UpdateProfileSchema, value: v })
+  if (m.user) set({ members: withEntry(state.members, wsId, withEntry(state.members.get(wsId) ?? new Map(), key(m.user.id), m)) })
+}
+
+export async function updateMe(v: { displayName?: string; locale?: string }) {
+  const me = await rest('PUT', '/v1/me', MeSchema, { schema: UpdateMeSchema, value: v })
+  set({ me: me.user, account: me })
+  if (v.locale !== undefined) applyLocale(me.locale)
+}
+
+export async function changePassword(currentPassword: string, newPassword: string) {
+  await rest('PUT', '/v1/me/password', null, { schema: ChangePasswordSchema, value: { currentPassword, newPassword } })
+}
+
+export async function resendVerification() {
+  await rest('POST', '/v1/me/email/verification', null)
+}
+
+export async function deleteAccount(password: string) {
+  await rest('DELETE', '/v1/me', null, { schema: DeleteAccountSchema, value: { password } })
+  await endSession(t('Your account was deleted.'))
+}
+
+export async function listDevices(): Promise<Device[]> {
+  return (await rest('GET', '/v1/devices', DevicesSchema)).devices
+}
+
+/** Signs a device out remotely (also drops its push registration). */
+export async function revokeDevice(id: bigint) {
+  await rest('DELETE', `/v1/devices/${id}`, null)
+}
+
+/** The avatar upload to show for a user: workspace profile first, then the account's. 0n: none. */
+export function avatarOf(s: State, wsId: string | undefined, userId: bigint): bigint {
+  const m = wsId ? s.members.get(wsId)?.get(key(userId)) : undefined
+  if (m) return m.profile?.avatarUploadId || m.user?.avatarUploadId || 0n
+  return s.me?.id === userId ? s.me.avatarUploadId : 0n
+}
+
+// ================= search and jumping to a message (CG 7)
+
+export function openSearch() { set({ panel: 'search', convId: undefined, thread: undefined }) }
+
+export async function searchMessages(query: string, wsId: string | undefined, cursor = ''): Promise<SearchResults> {
+  const q = new URLSearchParams({ query, limit: '30' })
+  if (wsId) q.set('workspace_id', wsId)
+  if (cursor) q.set('cursor', cursor)
+  return rest('GET', `/v1/search?${q}`, SearchResultsSchema)
+}
+
+/** E2EE conversations are never indexed by the server: search what this device has decrypted (held timelines). */
+export function searchLocal(query: string, wsId: string | undefined): { convId: string; event: Event; text: string }[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+  if (!words.length) return []
+  const out: { convId: string; event: Event; text: string }[] = []
+  for (const [id, tl] of state.timelines) {
+    const conv = state.convs.get(id)
+    if (!conv?.e2ee || (wsId && key(conv.workspaceId) !== wsId)) continue
+    for (const e of tl.events.values()) {
+      const k = e.body.case === 'plain' && e.body.value.kind.case === 'message' ? e.body.value.kind.value : undefined
+      const text = k?.content?.text ?? ''
+      if (text && words.every(w => text.toLowerCase().includes(w))) out.push({ convId: id, event: e, text })
+    }
+  }
+  return out.sort((a, b) => (a.event.createdAt > b.event.createdAt ? -1 : 1)).slice(0, 50)
+}
+
+/** Opens a conversation at a message: scrolls to it if held, else loads the history around it. */
+export async function jumpTo(convId: string, seq: bigint) {
+  await selectConversation(convId)
+  const flash = Date.now()
+  const tl = state.timelines.get(convId)
+  if (!tl || tl.events.has(key(seq))) return set({ jump: { convId, seq, flash, oldest: 0n, hasMore: false, loading: false } })
+  set({ jump: { convId, seq, flash, events: new Map(), oldest: 0n, hasMore: false, loading: true } })
+  try {
+    const b = await request({ case: 'getHistory', value: { conversationId: BigInt(convId), aroundSeq: seq, limit: 60 } })
+    if (b.case !== 'events') return
+    const evs = b.value.events
+    const newest = evs.length ? evs[evs.length - 1].seq : 0n
+    const cur = state.timelines.get(convId)
+    // the window reaches the held timeline: merge it there instead of a separate view
+    if (cur && newest + 1n >= cur.oldest) {
+      setTimeline(convId, { ...addEvents(cur, evs), hasMore: b.value.hasMore })
+      afterEvents(evs)
+      return set({ jump: { convId, seq, flash: Date.now(), oldest: 0n, hasMore: false, loading: false } })
+    }
+    set({ jump: { convId, seq, flash: Date.now(), events: new Map(evs.map(e => [key(e.seq), e])), oldest: evs[0]?.seq ?? 0n, hasMore: b.value.hasMore, loading: false } })
+  } catch (e) {
+    set({ jump: undefined })
+    if (!unreachable(e)) notice(errText(e))
+  }
+}
+
+export async function loadOlderInJump() {
+  const j = state.jump
+  if (!j?.events || j.loading || !j.hasMore) return
+  set({ jump: { ...j, loading: true } })
+  try {
+    const b = await request({ case: 'getHistory', value: { conversationId: BigInt(j.convId), beforeSeq: j.oldest, limit: 50 } })
+    if (b.case !== 'events' || state.jump?.flash !== j.flash) return
+    const events = new Map(j.events)
+    b.value.events.forEach(e => events.set(key(e.seq), e))
+    set({ jump: { ...j, events, oldest: b.value.events[0]?.seq ?? j.oldest, hasMore: b.value.hasMore, loading: false } })
+  } catch {
+    if (state.jump?.flash === j.flash) set({ jump: { ...j, loading: false } })
+  }
+}
+
+export function leaveJump() { set({ jump: undefined }) }
+
+// ================= invites and conversation membership
+
+export async function createInvite(wsId: string, maxUses: number, expiresInSeconds: number): Promise<Invite> {
+  return rest('POST', `/v1/workspaces/${wsId}/invites`, InviteSchema, { schema: CreateInviteSchema, value: { maxUses, expiresInSeconds } })
+}
+
+export async function listInvites(wsId: string): Promise<InviteInfo[]> {
+  return (await rest('GET', `/v1/workspaces/${wsId}/invites`, InvitesSchema)).invites
+}
+
+export async function revokeInvite(wsId: string, inviteId: string) {
+  await rest('DELETE', `/v1/workspaces/${wsId}/invites/${encodeURIComponent(inviteId)}`, null)
+}
+
+export const inviteLink = (code: string) => platform.appLink(`/?invite=${encodeURIComponent(code)}`)
+
+/** Adds people; in E2EE conversations this device also adds their devices to the MLS group (CG 13). */
+export async function addMembers(convId: string, userIds: bigint[]) {
+  const conv = state.convs.get(convId)
+  if (conv?.e2ee && !e2ee) throw new Error(t('Another tab handles encrypted conversations'))
+  const b = await request({ case: 'addMembers', value: { conversationId: BigInt(convId), userIds } })
+  if (b.case === 'conversations' && b.value.conversations[0]) upsertConversation(b.value.conversations[0])
+  if (conv?.e2ee) await reconcileE2ee(convId, true) // their devices join the MLS group (CG 13)
+}
+
+/** Removes someone (channels:manage). In E2EE conversations the lowest remaining member commits the MLS removal. */
+export async function removeMember(convId: string, userId: bigint) {
+  await request({ case: 'removeMember', value: { conversationId: BigInt(convId), userId } })
+}
+
+export async function updateConversation(convId: string, v: { name?: string; archived?: boolean }) {
+  const b = await request({ case: 'updateConversation', value: { conversationId: BigInt(convId), ...v } })
+  if (b.case === 'conversations' && b.value.conversations[0]) upsertConversation(b.value.conversations[0])
+}
+
+export async function deleteConversation(convId: string) {
+  await request({ case: 'deleteConversation', value: { conversationId: BigInt(convId) } })
+  dropConversation(convId)
+}
+
+/** A group conversation (more than one other person). */
+export async function createGroup(wsId: string, userIds: bigint[], encrypted: boolean) {
+  let c: Conversation | undefined
+  if (encrypted) {
+    if (!e2ee) throw new Error(t('This tab cannot create encrypted conversations'))
+    c = await e2ee.create({ kind: Conversation_Kind.GROUP, name: '', memberIds: userIds, workspaceId: BigInt(wsId) })
+  } else {
+    const b = await request({ case: 'createConversation', value: { kind: Conversation_Kind.GROUP, memberIds: userIds, workspaceId: BigInt(wsId) } })
+    c = b.case === 'conversations' ? b.value.conversations[0] : undefined
+  }
+  if (!c) return
+  upsertConversation(c, true)
+  await selectConversation(key(c.id))
+}
+
+// ================= workspaces and members
+
+/** After (re)connecting: the account and workspace scopes may have changed while we were away. */
+async function refreshAccount() {
+  const me = await rest('GET', '/v1/me', MeSchema)
+  const ws = await rest('GET', '/v1/workspaces', WorkspacesSchema)
+  const wsId = ws.workspaces.some(w => key(w.id) === state.wsId) ? state.wsId : ws.workspaces[0] ? key(ws.workspaces[0].id) : undefined
+  set({ me: me.user, account: me, serverScopes: me.scopes, workspaces: ws.workspaces, wsId })
+  applyLocale(me.locale)
+  // profile changes pushed while we were disconnected are not replayed: reload the members we show
+  for (const id of new Set([...state.members.keys(), ...(wsId ? [wsId] : [])])) void loadMembers(id)
+  void db?.saveAccount(me, ws)
+}
+
+export async function refreshWorkspaces() {
+  const { workspaces } = await rest('GET', '/v1/workspaces', WorkspacesSchema)
+  const wsId = workspaces.some(w => key(w.id) === state.wsId) ? state.wsId : workspaces[0] ? key(workspaces[0].id) : undefined
+  set({ workspaces, wsId })
+  if (wsId) void loadMembers(wsId)
+  if (state.conn === 'online') await refreshConversations().catch(() => {})
+}
+
+export function selectWorkspace(id: string) {
+  if (state.wsId === id) return
+  set({ wsId: id, convId: undefined, thread: undefined, panel: undefined })
+  void loadMembers(id)
+  void subscribePresence()
+}
+
+async function loadMembers(wsId: string) {
+  const show = (members: Member[]) =>
+    set({ members: withEntry(state.members, wsId, new Map(members.filter(m => m.user).map(m => [key(m.user!.id), m]))) })
+  try {
+    // shortcut: one page of 500 members; page with after_id once workspaces grow beyond that
+    const res = await rest('GET', `/v1/workspaces/${wsId}/members?limit=500`, MembersSchema)
+    show(res.members)
+    void db?.saveMembers(wsId, res) // names and avatars when starting offline
+  } catch (e) {
+    const cached = await db?.loadMembers(wsId)
+    if (cached && !state.members.has(wsId)) show(cached.members)
+    if (!unreachable(e)) notice(errText(e))
+  }
+}
+
+const memberFetches = new Set<string>()
+
+/** Name in workspace context (CG 7): profile name, then display name, then handle. Unknown users are fetched once. */
+export function nameOf(s: State, wsId: string | undefined, userId: bigint): string {
+  const m = wsId ? s.members.get(wsId)?.get(key(userId)) : undefined
+  if (m) return m.profile?.displayName || m.user?.displayName || m.user?.handle || `#${userId}`
+  if (s.me?.id === userId) return s.me.displayName || s.me.handle
+  const k = `${wsId}:${userId}`
+  if (wsId && s.members.has(wsId) && !memberFetches.has(k)) {
+    memberFetches.add(k)
+    rest('GET', `/v1/workspaces/${wsId}/members/${userId}`, MemberSchema)
+      .then(mm => set({ members: withEntry(state.members, wsId, withEntry(state.members.get(wsId) ?? new Map(), key(userId), mm)) }))
+      .catch(() => {})
+  }
+  return `#${userId}`
+}
+
+export async function createWorkspace(name: string) {
+  const w = await rest('POST', '/v1/workspaces', WorkspaceSchema, { schema: CreateWorkspaceSchema, value: { name } })
+  await refreshWorkspaces()
+  selectWorkspace(key(w.id))
+}
+
+export async function acceptInvite(code: string) {
+  const w = await rest('POST', `/v1/invites/${encodeURIComponent(code.trim())}/accept`, WorkspaceSchema)
+  await refreshWorkspaces()
+  selectWorkspace(key(w.id))
+}
+
+export async function createChannel(wsId: string, name: string, encrypted = false) {
+  let c: Conversation | undefined
+  if (encrypted) {
+    if (!e2ee) throw new Error(t('This tab cannot create encrypted conversations'))
+    c = await e2ee.create({ kind: Conversation_Kind.CHANNEL, name, memberIds: [], workspaceId: BigInt(wsId) })
+  } else {
+    const b = await request({ case: 'createConversation', value: { kind: Conversation_Kind.CHANNEL, name, workspaceId: BigInt(wsId) } })
+    c = b.case === 'conversations' ? b.value.conversations[0] : undefined
+  }
+  if (!c) return
+  set({ convs: withEntry(state.convs, key(c.id), c) })
+  void db?.saveConvs([c])
+  await selectConversation(key(c.id))
+}
+
+/** For the UI only: whether to show an action. The server enforces scopes anyway (D10). */
+export function hasScope(s: State, wsId: string | undefined, scope: string): boolean {
+  const w = s.workspaces.find(x => key(x.id) === wsId)
+  return !!w && (w.scopes.includes(scope) || w.scopes.includes('workspace:admin'))
+}

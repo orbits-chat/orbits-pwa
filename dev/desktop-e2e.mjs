@@ -1,0 +1,95 @@
+// Desktop shell smoke test (desktop/, Electron) against the dev stack: npm run server:up, npm run dev, then
+// npm run e2e:desktop. ORBITS_ELECTRON=<path to an executable> tests a packaged build (e.g. an extracted AppImage).
+// Resets the dev database. The window stays hidden (ORBITS_DESKTOP_TEST=1).
+import { _electron as electron } from 'playwright-core'
+import assert from 'node:assert/strict'
+import { execSync } from 'node:child_process'
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const APP = process.env.APP ?? 'http://localhost:5173'
+const API = 'http://localhost:28080'
+const desktopDir = fileURLToPath(new URL('../desktop', import.meta.url))
+const compose = cmd => execSync(`docker compose --env-file .env.orbits -f compose.yaml ${cmd}`, { cwd: fileURLToPath(new URL('.', import.meta.url)), stdio: 'ignore' })
+const json = async (method, path, token, body) => {
+  const r = await fetch(API + path, { method, headers: { 'content-type': 'application/json', accept: 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: body ? JSON.stringify(body) : undefined })
+  const t = await r.text()
+  if (!r.ok) throw new Error(`${method} ${path} ${r.status} ${t}`)
+  return t ? JSON.parse(t) : {}
+}
+
+compose('--profile web down -v')
+compose('up -d')
+for (let i = 0; i < 60; i++) { try { if ((await fetch(API + '/health')).ok) break } catch {} await new Promise(r => setTimeout(r, 1000)) }
+
+// two people, a workspace
+const alice = await json('POST', '/v1/auth/signup', null, { handle: 'alice', displayName: '앨리스', email: 'a@ex.com', password: 'password123', locale: 'ko' })
+const ws = await json('POST', '/v1/workspaces', alice.token, { name: 'Desk' })
+const invite = await json('POST', `/v1/workspaces/${ws.id}/invites`, alice.token, {})
+const bob = await json('POST', '/v1/auth/signup', null, { handle: 'bob', displayName: '밥', email: 'b@ex.com', password: 'password123', inviteCode: invite.code, locale: 'ko' })
+
+const userData = mkdtempSync(join(tmpdir(), 'orbits-desktop-'))
+const launch = () => electron.launch({
+  executablePath: process.env.ORBITS_ELECTRON ?? join(desktopDir, 'node_modules/electron/dist/electron'),
+  args: [...(process.env.ORBITS_ELECTRON ? [] : [desktopDir]), '--no-sandbox'],
+  env: { ...process.env, ORBITS_DESKTOP_TEST: '1', ORBITS_DESKTOP_USER_DATA: userData, LANG: 'ko_KR.UTF-8' },
+})
+
+let app = await launch()
+let win = await app.firstWindow()
+win.on('pageerror', e => console.log('pageerror', e.message))
+const flavor = process.env.ORBITS_FLAVOR ?? 'prod' // the flavor of ORBITS_ELECTRON's build
+if (process.env.ORBITS_EXPECT_FIXED_SERVER === '1') {
+  await win.getByRole('button', { name: '로그인' }).waitFor({ timeout: 20000 })
+  assert.equal(new URL(win.url()).origin, new URL(APP).origin)
+  assert.ok(await win.evaluate(async () => (await window.spaceDesktop.setServer('https://another.example')).error))
+  await win.evaluate(() => window.spaceDesktop.changeServer())
+  assert.equal(await win.evaluate(() => window.spaceDesktop.getServer()), new URL(APP).origin)
+  console.log('✓ fixed build: opens the embedded server and rejects changes')
+} else {
+  assert.equal(await app.evaluate(({ app }) => app.getName()), { prod: 'orbits', stg: 'orbits STG', dev: 'orbits DEV' }[flavor])
+  assert.ok((await win.locator('#logo').getAttribute('src')).includes(`icons/${flavor}/`), 'the flavor\'s icon on the first-run screen')
+  await win.waitForFunction(() => document.querySelector('#logo').naturalWidth > 0)
+  await win.locator('#url').fill(APP)
+  await win.locator('#go').click()
+  await win.getByRole('button', { name: '로그인' }).waitFor({ timeout: 20000 })
+  assert.equal(new URL(win.url()).origin, new URL(APP).origin)
+  console.log(`✓ first run (${flavor}): its name and icon, choose the server, the app loads from it`)
+}
+
+await win.getByLabel('핸들').fill('alice')
+await win.getByLabel('비밀번호').fill('password123')
+await win.getByRole('button', { name: '로그인' }).click()
+await win.getByText('참여한 채널이 없습니다').waitFor()
+const me = await json('GET', '/v1/devices', (await win.evaluate(() => localStorage.getItem('token'))))
+assert.ok(me.devices.find(d => d.current).name.startsWith('orbits Desktop on Linux'), 'device named by the shell')
+console.log('✓ sign-in inside the shell; the device is named "orbits Desktop on Linux"')
+
+// no push service in Electron: the app notifies from its WebSocket while the window is in the background
+await win.evaluate(() => {
+  window.__notes = []
+  window.Notification = class { constructor(title, o) { window.__notes.push([title, o.body, o.tag]) } }
+})
+const dm = (await json('POST', '/v1/rpc', bob.token, { reqId: '1', createConversation: { kind: 'DM', memberIds: [alice.user.id], workspaceId: ws.id } })).conversations.conversations[0]
+await json('POST', '/v1/rpc', bob.token, { reqId: '2', send: { conversationId: dm.id, clientMsgId: '11', plain: { message: { content: { text: '데스크톱 알림 테스트 https://example.com/link' } } } } })
+await win.waitForFunction(() => window.__notes.length > 0)
+assert.deepEqual(await win.evaluate(() => window.__notes[0]), ['밥', '데스크톱 알림 테스트 https://example.com/link', `c:${dm.id}`])
+assert.equal(await app.evaluate(() => global.spaceDesktopTest.badge), 1)
+console.log('✓ a DM in the background: desktop notification and launcher badge')
+
+await win.locator('.side .ch', { hasText: '밥' }).click()
+await win.locator('.body a', { hasText: 'https://example.com/link' }).click()
+await win.evaluate(() => { location.href = 'https://evil.example/phish' })
+await new Promise(r => setTimeout(r, 500))
+assert.deepEqual(await app.evaluate(() => global.spaceDesktopTest.opened), ['https://example.com/link', 'https://evil.example/phish'])
+assert.equal(new URL(win.url()).origin, new URL(APP).origin, 'the window stays on the server')
+console.log('✓ links open in the system browser; the window never leaves the server')
+
+await app.close()
+app = await launch()
+win = await app.firstWindow()
+await win.locator('.side .ch', { hasText: '밥' }).waitFor({ timeout: 20000 })
+await app.close()
+console.log('✓ restart: straight into the signed-in app')

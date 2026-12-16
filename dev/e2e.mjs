@@ -1,0 +1,850 @@
+// Smoke test against the dev stack: npm run server:up, npm run dev, then npm run e2e. Resets the dev database.
+import { chromium, devices as deviceProfiles } from 'playwright-core'
+import assert from 'node:assert/strict'
+import { execSync, spawn } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+const compose = cmd => execSync(`docker compose --env-file .env.orbits -f compose.yaml ${cmd}`, { cwd: fileURLToPath(new URL('.', import.meta.url)), stdio: 'ignore' })
+
+const APP = process.env.APP ?? 'http://localhost:5173' // or the image: APP=http://localhost:28090
+const API = 'http://localhost:28080'
+const run = Date.now().toString(36)
+const shots = process.env.SHOTS || '/tmp'
+
+/** Delivers a real push event to the app's service worker (as the browser's push service would). */
+async function deliverPush(ctx, page, payload) {
+  const cdp = await ctx.newCDPSession(page)
+  const regs = []
+  cdp.on('ServiceWorker.workerRegistrationUpdated', e => regs.push(...e.registrations))
+  await cdp.send('ServiceWorker.enable')
+  for (let i = 0; i < 25 && !regs.some(r => r.scopeURL === `${APP}/` && !r.isDeleted); i++) await new Promise(r => setTimeout(r, 200))
+  const reg = regs.find(r => r.scopeURL === `${APP}/` && !r.isDeleted)
+  await cdp.send('ServiceWorker.deliverPushMessage', { origin: APP, registrationId: reg.registrationId, data: JSON.stringify(payload) })
+  await cdp.detach()
+}
+
+// fresh server state: Alice must be the first account
+compose('--profile web down -v') // also the image container, if a previous run started it
+compose('up -d')
+for (let i = 0; i < 60; i++) { try { if ((await fetch(API + '/health')).ok) break } catch {} await new Promise(r => setTimeout(r, 1000)) }
+
+const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/google-chrome', headless: true })
+const errors = []
+async function newUser() {
+  const ctx = await browser.newContext({ viewport: { width: 1400, height: 820 }, colorScheme: 'dark', locale: 'ko-KR' })
+  const page = await ctx.newPage()
+  page.on('pageerror', e => errors.push(String(e)))
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
+  return { ctx, page }
+}
+const json = async (method, path, token, body) => {
+  const r = await fetch(API + path, { method, headers: { 'content-type': 'application/json', accept: 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: body ? JSON.stringify(body) : undefined })
+  const t = await r.text()
+  if (!r.ok) throw new Error(`${method} ${path} ${r.status} ${t}`)
+  return t ? JSON.parse(t) : {}
+}
+
+// --- Alice: is this the first account on the server? then she signs up without an invite and becomes admin
+const A = await newUser()
+await A.page.goto(APP)
+await A.page.getByRole('button', { name: '계정이 없나요? 가입하기' }).click()
+await A.page.getByLabel('핸들').fill(`alice${run}`)
+await A.page.getByLabel('표시 이름').fill('앨리스')
+await A.page.getByLabel('이메일').fill(`alice${run}@ex.com`)
+await A.page.getByLabel('비밀번호').fill('password123')
+await A.page.getByRole('button', { name: '가입하기' }).click()
+await A.page.getByText('워크스페이스가 없습니다').waitFor()
+await A.page.getByLabel('새 워크스페이스 이름').fill('Startup Meme Lab')
+await A.page.getByRole('button', { name: '만들기' }).click()
+await A.page.getByText('왼쪽에서 대화를 선택하세요').waitFor()
+await A.page.getByRole('button', { name: '채널 만들기' }).click()
+await A.page.getByPlaceholder('새 채널 이름').fill('general')
+await A.page.keyboard.press('Enter')
+await A.page.getByText('# general').first().waitFor()
+await A.page.locator('.main .composer textarea').fill('안녕하세요 **굵게** `code` https://example.com')
+await A.page.keyboard.press('Enter')
+await A.page.locator('.msg:not(.pending) .body strong', { hasText: '굵게' }).waitFor()
+console.log('✓ alice: signup, workspace, channel, send')
+
+// --- Alice makes an invite in the UI; Bob opens the link, signs up (code prefilled); Alice adds him to #general
+const aliceToken = await A.page.evaluate(() => localStorage.getItem('token'))
+const { workspaces } = await json('GET', '/v1/workspaces', aliceToken)
+const ws = workspaces[0]
+await A.page.getByRole('button', { name: '초대', exact: true }).click()
+await A.page.getByRole('button', { name: '초대 만들기' }).click()
+const inviteUrl = await A.page.locator('.invite-made .invite-link').textContent()
+assert.ok(inviteUrl.startsWith(`${APP}/?invite=`), inviteUrl)
+await A.page.locator('.chan-row', { hasText: '0회 사용' }).waitFor()
+const B = await newUser()
+await B.page.goto(inviteUrl)
+await B.page.getByText('초대를 받았습니다').waitFor()
+await B.page.getByLabel('핸들').fill(`bob${run}`)
+await B.page.getByLabel('표시 이름').fill('밥')
+await B.page.getByLabel('이메일').fill(`bob${run}@ex.com`)
+await B.page.getByLabel('비밀번호').fill('password123')
+assert.ok((await B.page.getByLabel(/초대 코드/).inputValue()).length > 0, 'invite code prefilled')
+await B.page.getByRole('button', { name: '가입하기' }).click()
+await B.page.getByText('참여한 채널이 없습니다').waitFor()
+const convs = await json('POST', '/v1/rpc', aliceToken, { reqId: '1', listConversations: {} })
+const general = convs.conversations.conversations[0]
+const bobId = (await json('GET', '/v1/me', await B.page.evaluate(() => localStorage.getItem('token')))).user.id
+await A.page.locator('.side .ch', { hasText: 'general' }).click()
+await A.page.getByRole('button', { name: '멤버 추가' }).click()
+await A.page.getByLabel('멤버 찾기').fill('밥')
+await A.page.locator('.members .picker .ch', { hasText: '밥' }).click()
+await A.page.getByRole('button', { name: '추가', exact: true }).click()
+// Bob sees the channel appear live (unknown conversation -> refresh) with an unread badge
+await B.page.locator('.ch', { hasText: 'general' }).waitFor()
+console.log('✓ invite link from the UI, signup with the code prefilled, member added from the panel, channel appears live')
+
+await B.page.locator('.ch', { hasText: 'general' }).click()
+await B.page.locator('.body', { hasText: '안녕하세요' }).waitFor()
+await B.page.getByText(/앨리스 님이 .*참여|밥 님이 참여했습니다/).first().waitFor()
+console.log('✓ bob: history with markdown and membership line')
+
+// typing indicator and live delivery
+await B.page.locator('.main .composer textarea').pressSequentially('반가워요', { delay: 30 })
+await A.page.getByText('밥 님이 입력 중…').waitFor()
+await B.page.keyboard.press('Enter')
+await A.page.locator('.body', { hasText: '반가워요' }).waitFor()
+await A.page.getByText('밥 님이 입력 중…').waitFor({ state: 'detached', timeout: 8000 })
+console.log('✓ typing indicator and live message A<-B')
+
+// presence: both visible in each other's member panel as online
+await A.page.locator('.members .mem', { hasText: '밥' }).waitFor()
+console.log('✓ member panel')
+
+// read receipts: Bob's avatar moves under the newest message he has read
+await A.page.locator('.main .composer textarea').fill('읽음 확인용')
+await A.page.keyboard.press('Enter')
+await B.page.locator('.body', { hasText: '읽음 확인용' }).waitFor()
+await A.page.locator('.msg', { hasText: '읽음 확인용' }).locator('.read-heads [title="밥 읽음"]').waitFor()
+assert.equal(await A.page.locator('.read-heads [title="밥 읽음"]').count(), 1, 'one read marker per member')
+console.log('✓ read receipts')
+
+// tabs share one WebSocket (GUIDE 3): a second tab rides on the first, and takes over when it closes
+const X = await newUser()
+await X.page.goto(APP)
+await X.page.getByLabel('핸들').fill(`alice${run}`)
+await X.page.getByLabel('비밀번호').fill('password123')
+await X.page.getByRole('button', { name: '로그인' }).click()
+await X.page.locator('.side .ch', { hasText: 'general' }).waitFor()
+const sharedTab = await X.ctx.newPage()
+let sharedSockets = 0
+sharedTab.on('websocket', w => { if (w.url().includes('/v1/ws')) sharedSockets++ })
+await sharedTab.goto(APP)
+await sharedTab.locator('.side .ch', { hasText: 'general' }).click()
+await sharedTab.locator('.body', { hasText: '읽음 확인용' }).waitFor()
+await B.page.locator('.main .composer textarea').fill('탭 공유 테스트')
+await B.page.keyboard.press('Enter')
+await sharedTab.locator('.body', { hasText: '탭 공유 테스트' }).waitFor()
+await sharedTab.locator('.main .composer textarea').fill('두 번째 탭에서 보냄')
+await sharedTab.keyboard.press('Enter')
+await B.page.locator('.body', { hasText: '두 번째 탭에서 보냄' }).waitFor()
+assert.equal(sharedSockets, 0, 'the second tab opened no WebSocket')
+await X.page.close()
+for (let i = 0; i < 50 && sharedSockets === 0; i++) await new Promise(r => setTimeout(r, 200))
+assert.equal(sharedSockets, 1, 'the second tab connected when the first closed')
+await B.page.locator('.main .composer textarea').fill('새 주인에게')
+await B.page.keyboard.press('Enter')
+await sharedTab.locator('.body', { hasText: '새 주인에게' }).waitFor()
+await sharedTab.getByRole('button', { name: '로그아웃' }).click() // sign this device out, so later scenarios do not meet it
+await sharedTab.getByRole('button', { name: '로그인' }).waitFor()
+await X.ctx.close()
+console.log('✓ tabs share one WebSocket; the next tab takes over when the owner closes')
+
+// ---------------- phase 2
+// every confirmation is the app's own dialog now: a native one would fail the run
+const noNativeDialogs = page => page.on('dialog', d => { errors.push(`native ${d.type()} dialog: ${d.message()}`); void d.dismiss() })
+noNativeDialogs(A.page)
+noNativeDialogs(B.page)
+const answer = (page, button, fill) => (async () => {
+  const dlg = page.getByRole('dialog')
+  if (fill !== undefined) await dlg.getByRole('textbox').fill(fill)
+  await dlg.getByRole('button', { name: button, exact: true }).click()
+  await dlg.waitFor({ state: 'detached' })
+})()
+const msgRow = (page, text) => page.locator('.feed .msg', { has: page.locator('.body', { hasText: text }) }).first()
+async function act(page, text, label) {
+  const row = msgRow(page, text)
+  await row.hover()
+  await row.getByRole('button', { name: label, exact: true }).click()
+}
+
+// reactions: Bob reacts, Alice adds hers by clicking the pill, then takes it back
+await act(B.page, '안녕하세요', '리액션')
+await msgRow(B.page, '안녕하세요').getByRole('button', { name: '리액션 👍' }).click()
+await msgRow(A.page, '안녕하세요').locator('.re', { hasText: '👍 1' }).waitFor()
+await msgRow(A.page, '안녕하세요').locator('.re', { hasText: '👍' }).click()
+await msgRow(B.page, '안녕하세요').locator('.re', { hasText: '👍 2' }).waitFor()
+await msgRow(A.page, '안녕하세요').locator('.re', { hasText: '👍' }).click()
+await msgRow(B.page, '안녕하세요').locator('.re', { hasText: '👍 1' }).waitFor()
+console.log('✓ reactions add/toggle, live on both sides')
+
+// edit
+await act(A.page, '안녕하세요', '편집')
+await A.page.getByLabel('메시지 편집').fill('안녕하세요 (수정됨) **굵게**')
+await A.page.keyboard.press('Enter')
+await msgRow(B.page, '(수정됨)').locator('.edited').waitFor()
+console.log('✓ edit shows on the other side')
+
+// thread
+await act(B.page, '(수정됨)', '스레드에 답글')
+await B.page.locator('.thread-panel textarea').fill('스레드 답글입니다')
+await B.page.keyboard.press('Enter')
+await B.page.locator('.thread-panel .body', { hasText: '스레드 답글입니다' }).waitFor()
+await msgRow(A.page, '(수정됨)').getByRole('button', { name: /답글 1개/ }).click()
+await A.page.locator('.thread-panel .body', { hasText: '스레드 답글입니다' }).waitFor()
+assert.equal(await A.page.locator('.main .feed .body', { hasText: '스레드 답글입니다' }).count(), 0, 'reply not in main timeline')
+await A.page.locator('.thread-panel textarea').fill('스레드에서 앨리스')
+await A.page.keyboard.press('Enter')
+await B.page.locator('.thread-panel .body', { hasText: '스레드에서 앨리스' }).waitFor()
+await msgRow(A.page, '(수정됨)').hover()
+await A.page.screenshot({ path: `${shots}/orbits-thread.png` })
+await A.page.getByRole('button', { name: '스레드 닫기' }).click()
+await B.page.getByRole('button', { name: '스레드 닫기' }).click()
+console.log('✓ thread: open, reply both ways, replies stay out of the main timeline')
+
+// mention autocomplete
+const composerA = A.page.locator('.main .composer textarea')
+await composerA.click()
+await composerA.pressSequentially('@밥', { delay: 40 })
+await A.page.locator('.suggest button', { hasText: '@밥' }).waitFor()
+await A.page.keyboard.press('Enter')
+await composerA.pressSequentially('확인 부탁해요', { delay: 10 })
+await A.page.keyboard.press('Enter')
+await B.page.locator('.msg.hl .mention', { hasText: '@밥' }).waitFor()
+console.log('✓ mention autocomplete, highlighted for the mentioned user')
+
+// delete
+await act(A.page, '확인 부탁해요', '삭제')
+await answer(A.page, '삭제')
+await B.page.locator('.body .del').first().waitFor()
+console.log('✓ delete')
+
+// topic
+await A.page.getByRole('button', { name: '주제 추가' }).click()
+await A.page.getByLabel('주제').fill('팀 공지와 잡담')
+await A.page.keyboard.press('Enter')
+await B.page.locator('.top .topic', { hasText: '팀 공지와 잡담' }).waitFor()
+console.log('✓ topic')
+
+// channel browser + join; Bob leaves again
+await A.page.getByRole('button', { name: '채널 만들기' }).click()
+await A.page.getByPlaceholder('새 채널 이름').fill('random')
+await A.page.keyboard.press('Enter')
+await A.page.getByText('# random').first().waitFor()
+await B.page.getByRole('button', { name: '채널 찾아보기' }).click()
+await B.page.locator('.chan-row', { hasText: 'random' }).getByRole('button', { name: '참여' }).click()
+await B.page.locator('.top b', { hasText: '# random' }).waitFor()
+await A.page.getByText('밥 님이 참여했습니다').waitFor()
+await B.page.getByLabel('대화 메뉴').click()
+await B.page.getByRole('button', { name: '나가기' }).click()
+await answer(B.page, '나가기')
+await B.page.locator('.side .ch', { hasText: 'random' }).waitFor({ state: 'detached' })
+await A.page.getByText('밥 님이 나갔습니다').waitFor()
+console.log('✓ browse, join, leave')
+
+// DM: Bob starts one with Alice; Alice gets it with an unread badge; reopening does not create a second DM
+await A.page.locator('.side .ch', { hasText: 'general' }).click()
+await B.page.getByRole('button', { name: '새 메시지' }).click()
+await B.page.getByLabel('멤버 찾기').fill('앨')
+await B.page.locator('.picker .ch', { hasText: '앨리스' }).click()
+await B.page.getByRole('button', { name: '대화 시작' }).click()
+await B.page.locator('.top b', { hasText: '앨리스' }).waitFor()
+await B.page.locator('.main .composer textarea').fill('디엠입니다')
+await B.page.keyboard.press('Enter')
+await A.page.locator('.side .ch.unread', { hasText: '밥' }).locator('.n', { hasText: '1' }).waitFor()
+await B.page.locator('.side .ch', { hasText: 'general' }).click()
+await B.page.getByRole('button', { name: '새 메시지' }).click()
+await B.page.getByLabel('멤버 찾기').fill('앨')
+await B.page.locator('.picker .ch', { hasText: '앨리스' }).click()
+await B.page.getByRole('button', { name: '대화 시작' }).click()
+await B.page.locator('.body', { hasText: '디엠입니다' }).waitFor()
+assert.equal(await B.page.locator('.side .ch', { hasText: '앨리스' }).count(), 1, 'one DM')
+await A.page.locator('.side .ch', { hasText: '밥' }).click()
+await A.page.locator('.body', { hasText: '디엠입니다' }).waitFor()
+await A.page.locator('.side .ch.unread', { hasText: '밥' }).waitFor({ state: 'detached' })
+await A.page.locator('.side .ch', { hasText: 'general' }).click()
+await B.page.locator('.side .ch', { hasText: 'general' }).click()
+console.log('✓ DM: create, unread badge, read clears it, no duplicate DM')
+
+// attachments: an image (thumbnail made locally) and a plain file, uploaded straight to S3
+const png = Buffer.from((await A.page.evaluate(() => {
+  const c = document.createElement('canvas'); c.width = 1600; c.height = 1000
+  const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 1600, 1000)
+  gr.addColorStop(0, '#3b4a7a'); gr.addColorStop(0.5, '#7c6cff'); gr.addColorStop(1, '#e48ab8')
+  g.fillStyle = gr; g.fillRect(0, 0, 1600, 1000)
+  for (let i = 0; i < 4000; i++) { g.fillStyle = `hsl(${i % 360} 70% 60%)`; g.fillRect((i * 97) % 1600, (i * 53) % 1000, 6, 6) }
+  return c.toDataURL('image/png')
+})).split(',')[1], 'base64')
+await A.page.locator('.main .composer input[type=file]').setInputFiles([
+  { name: 'photo.png', mimeType: 'image/png', buffer: png },
+  { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('hello attachment') },
+])
+await A.page.locator('.main .up.done').nth(1).waitFor({ timeout: 20000 })
+await A.page.locator('.main .composer textarea').fill('사진이에요')
+await A.page.keyboard.press('Enter')
+const img = B.page.locator('.msg', { hasText: '사진이에요' }).locator('.att-img img.in')
+await img.waitFor({ timeout: 20000 })
+const natural = await img.evaluate(el => [el.naturalWidth, el.naturalHeight])
+assert.ok(natural[0] === 720 && natural[1] === 450, `thumbnail, got ${natural}`)
+assert.ok((await B.page.locator('.msg', { hasText: '사진이에요' }).locator('.att-img').getAttribute('style')).includes('data:image/png'), 'blurhash placeholder')
+await img.click()
+const big = B.page.locator('.lightbox img')
+await big.waitFor()
+await B.page.waitForFunction(() => document.querySelector('.lightbox img')?.naturalWidth === 1600)
+await B.page.keyboard.press('Escape')
+const req = B.ctx.waitForEvent('request', r => r.url().includes(':28333') && r.url().includes('notes.txt'))
+await B.page.locator('.msg', { hasText: '사진이에요' }).getByRole('button', { name: /notes\.txt/ }).click()
+const fileText = await (await fetch((await req).url())).text()
+assert.equal(fileText, 'hello attachment')
+await A.page.screenshot({ path: `${shots}/orbits-attach.png` })
+for (const p of B.ctx.pages()) if (p !== B.page) await p.close()
+console.log('✓ attachments: image thumbnail + blurhash + original in lightbox, file download')
+
+// agents: the backend's example agent streams replies with feedback buttons (CG 14)
+const botRes = await json('POST', `/v1/workspaces/${ws.id}/bots`, aliceToken, { handle: `agent${run}`, displayName: '에이전트' })
+const botId = botRes.bot.user.id
+await json('POST', '/v1/rpc', aliceToken, { reqId: '900', createConversation: { kind: 'CHANNEL', name: 'agent', workspaceId: ws.id, memberIds: [bobId, botId] } })
+const agentPath = fileURLToPath(new URL('../../orbits/examples/agent/agent.mjs', import.meta.url))
+const agent = spawn('node', [agentPath], { env: { ...process.env, ORBITS_TOKEN: botRes.token, ORBITS_URL: 'ws://localhost:28080/v1/ws' }, stdio: 'ignore' })
+await B.page.locator('.side .ch', { hasText: 'agent' }).click()
+await new Promise(r => setTimeout(r, 1000)) // agent connects
+await B.page.locator('.main .composer textarea').fill('안녕 봇')
+await B.page.keyboard.press('Enter')
+await B.page.locator('.typing', { hasText: '에이전트 생각 중…' }).waitFor()
+const bubble = B.page.locator('.msg.streaming')
+await bubble.locator('.body', { hasText: 'You said' }).waitFor()
+await bubble.locator('.caret').waitFor()
+await B.page.waitForTimeout(1200)
+await B.page.screenshot({ path: `${shots}/orbits-stream.png` })
+await B.page.locator('.msg:not(.streaming)', { hasText: 'Press Stop' }).locator('.tag', { hasText: 'APP' }).waitFor({ timeout: 20000 })
+await bubble.waitFor({ state: 'detached' })
+console.log('✓ agent: thinking indicator, live stream bubble, swapped for the stored message')
+await B.page.screenshot({ path: `${shots}/orbits-blocks.png` })
+await B.page.getByRole('button', { name: '👍 Helpful' }).click()
+await B.page.locator('.body', { hasText: 'Thanks for the feedback' }).waitFor()
+await B.page.getByRole('button', { name: '👍 Helpful' }).waitFor({ state: 'detached' })
+console.log('✓ agent: button click reaches the bot, which edits its buttons away')
+await B.page.locator('.main .composer textarea').fill('멈춰봐')
+await B.page.keyboard.press('Enter')
+await bubble.locator('.body', { hasText: 'You said' }).waitFor()
+await bubble.getByRole('button', { name: '■ 중지' }).click()
+await B.page.locator('.msg:not(.streaming) .body', { hasText: '(stopped)' }).waitFor({ timeout: 20000 })
+assert.equal(await bubble.count(), 0)
+agent.kill()
+await B.page.locator('.side .ch', { hasText: 'general' }).click()
+console.log('✓ agent: Stop cancels the stream; the partial answer is stored')
+
+// E2EE (CG 13): an encrypted DM, real MLS in both browsers, the server only ever holds ciphertext
+await A.page.getByRole('button', { name: '새 메시지' }).click()
+await A.page.getByLabel('멤버 찾기').fill('밥')
+await A.page.locator('.inline-form .e2ee-opt input').check()
+await A.page.locator('.picker .ch', { hasText: '밥' }).click()
+await A.page.getByRole('button', { name: '대화 시작' }).click()
+await A.page.locator('.top b', { hasText: '밥' }).waitFor()
+await A.page.locator('.main .composer textarea[placeholder^="🔒"]').fill('비밀 메시지 🔐 **굵게**')
+await A.page.keyboard.press('Enter')
+await A.page.locator('.msg:not(.pending) .body', { hasText: '비밀 메시지' }).waitFor()
+await B.page.locator('.side .ch', { hasText: '🔒 앨리스' }).click()
+await B.page.locator('.body strong', { hasText: '굵게' }).waitFor()
+await B.page.locator('.main .composer textarea').fill('암호화 답장')
+await B.page.keyboard.press('Enter')
+await A.page.locator('.body', { hasText: '암호화 답장' }).waitFor()
+await act(B.page, '암호화 답장', '편집')
+await B.page.getByLabel('메시지 편집').fill('암호화 답장 (고침)')
+await B.page.keyboard.press('Enter')
+await msgRow(A.page, '(고침)').locator('.edited').waitFor()
+await act(A.page, '비밀 메시지', '리액션')
+await msgRow(A.page, '비밀 메시지').getByRole('button', { name: '리액션 🔥' }).click()
+await msgRow(B.page, '비밀 메시지').locator('.re', { hasText: '🔥 1' }).waitFor()
+await B.page.screenshot({ path: `${shots}/p6-e2ee.png` })
+const e2eeConv = (await json('POST', '/v1/rpc', aliceToken, { reqId: '950', listConversations: {} })).conversations.conversations.find(c => c.e2ee)
+const stored = await json('POST', '/v1/rpc', aliceToken, { reqId: '951', getHistory: { conversationId: e2eeConv.id } })
+const raw = JSON.stringify(stored)
+assert.ok(stored.events.events.some(e => e.ciphertext) && stored.events.events.some(e => e.mlsCommit), 'ciphertext and a commit on the server')
+assert.ok(!stored.events.events.some(e => e.plain) && !raw.includes(Buffer.from('비밀').toString('base64').slice(0, 8)), 'no plaintext on the server')
+console.log('✓ e2ee: encrypted DM both ways, edit and reaction inside MLS, server holds only ciphertext')
+await B.page.reload()
+await B.page.locator('.side .ch', { hasText: '🔒 앨리스' }).click()
+await B.page.locator('.body', { hasText: '(고침)' }).waitFor()
+await B.page.locator('.body strong', { hasText: '굵게' }).waitFor()
+await A.page.locator('.main .composer textarea').fill('새로고침 후에도')
+await A.page.keyboard.press('Enter')
+await B.page.locator('.body', { hasText: '새로고침 후에도' }).waitFor()
+const tab2 = await B.ctx.newPage()
+await tab2.goto(APP)
+await tab2.locator('.side .ch', { hasText: '🔒 앨리스' }).click()
+await tab2.getByText('다른 탭이나 창에서 암호화 대화를 처리하고 있습니다').waitFor()
+await tab2.close()
+await A.page.locator('.side .ch', { hasText: 'general' }).click()
+await B.page.locator('.side .ch', { hasText: 'general' }).click()
+console.log('✓ e2ee: plaintext kept across reload, decrypts after reload, one tab owns the MLS state')
+
+// E2EE attachments: encrypted before upload, decrypted after download; delete redacts the server's copy
+await A.page.locator('.side .ch', { hasText: '🔒 밥' }).click()
+await B.page.locator('.side .ch', { hasText: '🔒 앨리스' }).click()
+await A.page.locator('.main .composer input[type=file]').setInputFiles([
+  { name: 'secret-photo.png', mimeType: 'image/png', buffer: png },
+  { name: 'secret-notes.txt', mimeType: 'text/plain', buffer: Buffer.from('hello e2ee file') },
+])
+await A.page.locator('.main .up.done').nth(1).waitFor({ timeout: 20000 })
+await A.page.locator('.main .composer textarea').fill('암호화 첨부')
+await A.page.keyboard.press('Enter')
+const encImg = B.page.locator('.msg', { hasText: '암호화 첨부' }).locator('.att-img img.in')
+await encImg.waitFor({ timeout: 20000 })
+assert.deepEqual(await encImg.evaluate(el => [el.naturalWidth, el.naturalHeight, el.src.startsWith('blob:')]), [720, 450, true])
+await encImg.click()
+await B.page.waitForFunction(() => document.querySelector('.lightbox img')?.naturalWidth === 1600)
+await B.page.keyboard.press('Escape')
+const dl = B.page.waitForEvent('download')
+await B.page.locator('.msg', { hasText: '암호화 첨부' }).getByRole('button', { name: /secret-notes\.txt/ }).click()
+const download = await dl
+assert.equal(download.suggestedFilename(), 'secret-notes.txt')
+assert.equal((await (await import('node:fs/promises')).readFile(await download.path(), 'utf8')), 'hello e2ee file')
+const e2eeDm = (await json('POST', '/v1/rpc', aliceToken, { reqId: '955', listConversations: {} })).conversations.conversations.find(c => c.e2ee)
+const onServer = JSON.stringify(await json('POST', '/v1/rpc', aliceToken, { reqId: '956', getHistory: { conversationId: e2eeDm.id } }))
+assert.ok(!onServer.includes('secret-') && !onServer.includes('image/png'), 'no file names or types on the server')
+console.log('✓ e2ee attachments: encrypted upload, decrypted thumbnail, original and download; nothing readable on the server')
+await act(A.page, '암호화 첨부', '삭제')
+await answer(A.page, '삭제')
+await B.page.locator('.body .del', { hasText: '삭제된 메시지입니다' }).waitFor()
+for (let i = 0; ; i++) {
+  const h = await json('POST', '/v1/rpc', aliceToken, { reqId: String(957 + i), getHistory: { conversationId: e2eeDm.id } })
+  if (h.events.events.some(e => e.redacted)) break
+  assert.ok(i < 20, 'the deleted message is redacted on the server')
+  await new Promise(r => setTimeout(r, 300))
+}
+console.log('✓ e2ee delete: the server forgets the ciphertext (Redact)')
+
+// E2EE pushes carry no content: the service worker decrypts them (with no tab: itself; with a tab: asks the tab)
+await B.ctx.grantPermissions(['notifications'], { origin: APP })
+const aliceId = (await json('GET', '/v1/me', aliceToken)).user.id
+const latestCiphertext = async () => {
+  const h = await json('POST', '/v1/rpc', aliceToken, { reqId: '990', getHistory: { conversationId: e2eeDm.id, limit: 5 } })
+  return h.events.events.filter(e => e.ciphertext && e.senderId === aliceId).pop().seq
+}
+const push = seq => deliverPush(B.ctx, B.page, {
+  kind: 'MESSAGE', workspaceId: ws.id, conversationId: e2eeDm.id, seq, senderId: aliceId, e2ee: true, collapseKey: `c:${e2eeDm.id}`,
+})
+const worker = B.ctx.serviceWorkers().find(w => w.url().endsWith('/sw.js'))
+const shownBody = async () => {
+  for (let i = 0; i < 50; i++) {
+    const ns = await worker.evaluate(() => self.registration.getNotifications().then(ns => ns.map(n => [n.title, n.body])))
+    if (ns.length) { await worker.evaluate(() => self.registration.getNotifications().then(ns => ns.forEach(n => n.close()))); return ns[0] }
+    await new Promise(r => setTimeout(r, 200))
+  }
+  return null
+}
+await B.page.goto('about:blank') // no tab: the worker takes the E2EE lock and decrypts
+await A.page.locator('.main .composer textarea').fill('푸시로 읽는 비밀 🔐')
+await A.page.keyboard.press('Enter')
+await A.page.locator('.msg:not(.pending) .body', { hasText: '푸시로 읽는 비밀' }).waitFor()
+await push(await latestCiphertext())
+assert.deepEqual(await shownBody(), ['앨리스', '푸시로 읽는 비밀 🔐'])
+console.log('✓ e2ee push: decrypted by the service worker with no tab open')
+await B.page.goto(APP)
+await B.page.locator('.side .ch', { hasText: 'general' }).click()
+const other = await B.ctx.newPage()
+await other.goto('about:blank')
+await other.bringToFront() // the app tab is in the background: it owns the MLS state, the worker asks it
+await A.page.locator('.main .composer textarea').fill('탭이 대신 읽어줌')
+await A.page.keyboard.press('Enter')
+await A.page.locator('.msg:not(.pending) .body', { hasText: '탭이 대신 읽어줌' }).waitFor()
+await push(await latestCiphertext())
+assert.deepEqual(await shownBody(), ['앨리스', '탭이 대신 읽어줌'])
+await other.close()
+await B.page.bringToFront()
+console.log('✓ e2ee push: decrypted by the open tab on the worker\'s request')
+await B.page.locator('.side .ch', { hasText: '🔒 앨리스' }).click()
+await B.page.locator('.body', { hasText: '푸시로 읽는 비밀' }).waitFor()
+await B.page.locator('.body', { hasText: '탭이 대신 읽어줌' }).waitFor()
+await A.page.locator('.main .composer textarea').fill('그 다음 메시지도')
+await A.page.keyboard.press('Enter')
+await B.page.locator('.body', { hasText: '그 다음 메시지도' }).waitFor()
+console.log('✓ e2ee push: the app shows what the worker decrypted, and the MLS state carries on')
+
+// E2EE channel: Alice adds Bob from the members panel (MLS Add + Welcome), then removes him (MLS Remove)
+await A.page.getByRole('button', { name: '채널 만들기' }).click()
+await A.page.getByPlaceholder('새 채널 이름').fill('secret')
+await A.page.locator('.inline-form .e2ee-opt input').check()
+await A.page.getByPlaceholder('새 채널 이름').press('Enter')
+await A.page.locator('.top b', { hasText: '🔒 secret' }).waitFor()
+await A.page.getByRole('button', { name: '멤버 추가' }).click()
+await A.page.getByLabel('멤버 찾기').fill('밥')
+await A.page.locator('.members .picker .ch', { hasText: '밥' }).click()
+await A.page.getByRole('button', { name: '추가', exact: true }).click()
+await A.page.locator('.members .mem', { hasText: '밥' }).waitFor()
+await A.page.locator('.main .composer textarea').fill('비밀 채널에 어서 와')
+await A.page.keyboard.press('Enter')
+await B.page.locator('.side .ch', { hasText: 'secret' }).click()
+await B.page.locator('.body', { hasText: '비밀 채널에 어서 와' }).waitFor()
+const secretId = (await json('POST', '/v1/rpc', aliceToken, { reqId: '959', listConversations: {} })).conversations.conversations.find(c => c.name === 'secret').id
+const commitCount = async () => (await json('POST', '/v1/rpc', aliceToken, { reqId: '958', getHistory: { conversationId: secretId } })).events.events.filter(e => e.mlsCommit).length
+const commitsBeforeRemoval = await commitCount()
+await A.page.locator('.members .mem', { hasText: '밥' }).hover()
+await A.page.getByRole('button', { name: '밥 내보내기' }).click()
+await answer(A.page, '내보내기')
+await B.page.locator('.side .ch', { hasText: 'secret' }).waitFor({ state: 'detached' })
+await A.page.getByText('밥 님을 내보냈습니다').waitFor()
+await A.page.locator('.main .composer textarea').fill('밥 없이')
+await A.page.keyboard.press('Enter')
+await A.page.locator('.msg:not(.pending):not(.failed) .body', { hasText: '밥 없이' }).waitFor()
+for (let i = 0; (await commitCount()) <= commitsBeforeRemoval; i++) {
+  assert.ok(i < 20, 'a Remove commit after the removal')
+  await new Promise(r => setTimeout(r, 300))
+}
+console.log('✓ e2ee: member added from the panel joins the MLS group and reads; removal commits and sending continues')
+
+// rename and delete through the conversation menu
+await A.page.getByLabel('대화 메뉴').click()
+await A.page.getByRole('button', { name: '이름 변경' }).click()
+await answer(A.page, '바꾸기', '비밀2')
+await A.page.locator('.top b', { hasText: '비밀2' }).waitFor()
+await A.page.getByLabel('대화 메뉴').click()
+await A.page.getByRole('button', { name: '삭제' }).click()
+await answer(A.page, '삭제')
+await A.page.locator('.side .ch', { hasText: '비밀2' }).waitFor({ state: 'detached' })
+await A.page.locator('.side .ch', { hasText: 'general' }).click()
+await B.page.locator('.side .ch', { hasText: 'general' }).click()
+console.log('✓ rename and delete from the conversation menu, through in-app dialogs')
+const consoleTab = A.ctx.waitForEvent('page')
+await A.page.getByRole('button', { name: '관리', exact: true }).click()
+const adminPage = await consoleTab
+await adminPage.waitForURL(/\/admin\//)
+assert.equal(await B.page.getByRole('button', { name: '관리', exact: true }).count(), 0, 'no console link for members')
+await adminPage.close()
+console.log('✓ admin console link for admins only')
+
+// E2EE devices (docs/e2ee-devices.md): Bob's new device waits, his old device approves it after comparing safety
+// numbers, it reads; Alice sees the same number for Bob; signing the device out removes it from the group
+const N = await newUser()
+await N.page.goto(APP)
+await N.page.getByLabel('핸들').fill(`bob${run}`)
+await N.page.getByLabel('비밀번호').fill('password123')
+await N.page.getByRole('button', { name: '로그인' }).click()
+await N.page.locator('.side .ch', { hasText: '🔒 앨리스' }).click()
+await N.page.locator('.e2ee-wait').waitFor({ timeout: 20000 })
+assert.ok(await N.page.locator('.main .composer textarea').isDisabled(), 'cannot send before being added')
+await N.page.getByRole('button', { name: '내 보안 번호 보기' }).click()
+const newDeviceNumber = await N.page.locator('.safety', { hasText: '내 보안 번호' }).locator('.safety-number').textContent()
+await B.page.locator('.e2ee-banner').click()
+const bobRow = B.page.locator('.safety', { hasText: '내 보안 번호' })
+await bobRow.locator('.safety-note').waitFor()
+assert.equal(await bobRow.locator('.safety-number').textContent(), newDeviceNumber, 'same number on both of bob\'s devices')
+await bobRow.getByRole('button', { name: '번호가 같습니다 · 승인' }).click()
+await N.page.locator('.side .ch', { hasText: '🔒 앨리스' }).click()
+await N.page.locator('.e2ee-wait').waitFor({ state: 'detached', timeout: 20000 })
+await A.page.locator('.side .ch', { hasText: '🔒 밥' }).click()
+await A.page.locator('.main .composer textarea').fill('새 기기에도 보여요?')
+await A.page.keyboard.press('Enter')
+await N.page.locator('.body', { hasText: '새 기기에도 보여요?' }).waitFor()
+await N.page.locator('.main .composer textarea').fill('네, 노트북에서 읽어요')
+await N.page.keyboard.press('Enter')
+await A.page.locator('.body', { hasText: '노트북에서 읽어요' }).waitFor()
+console.log('✓ e2ee devices: a new device waits, is approved on another device after matching safety numbers, reads and writes')
+await A.page.getByLabel('대화 메뉴').click()
+await A.page.getByRole('button', { name: '보안 번호 확인' }).click()
+const aliceSeesBob = A.page.locator('.safety').filter({ has: A.page.locator('.safety-head b', { hasText: '밥' }) })
+await aliceSeesBob.locator('.safety-number', { hasText: newDeviceNumber }).waitFor()
+await aliceSeesBob.locator('.safety-note').waitFor({ state: 'detached' }) // Bob's own device added it: nothing pending
+await aliceSeesBob.getByRole('button', { name: '번호가 같습니다' }).click()
+await aliceSeesBob.getByText('✅ 확인함').waitFor()
+console.log('✓ e2ee devices: Alice sees the same safety number for Bob and marks it verified')
+const dm = (await json('POST', '/v1/rpc', aliceToken, { reqId: '970', listConversations: {} })).conversations.conversations.find(c => c.e2ee && c.kind === 'DM')
+const commitsBefore = (await json('POST', '/v1/rpc', aliceToken, { reqId: '971', getHistory: { conversationId: dm.id, limit: 200 } })).events.events.filter(e => e.mlsCommit).length
+await B.page.getByRole('button', { name: '설정', exact: true }).click()
+await B.page.getByRole('tab', { name: '기기' }).click()
+await B.page.locator('.chan-row', { hasText: '(이 기기)' }).waitFor()
+const laptopRow = B.page.locator('.chan-row').filter({ hasNot: B.page.getByText('(이 기기)') }).last()
+await laptopRow.getByRole('button', { name: '로그아웃' }).click()
+await answer(B.page, '로그아웃')
+await N.page.getByRole('button', { name: '로그인' }).waitFor({ timeout: 20000 }) // the new device was signed out
+for (let i = 0; ; i++) {
+  const n = (await json('POST', '/v1/rpc', aliceToken, { reqId: String(972 + i), getHistory: { conversationId: dm.id, limit: 200 } })).events.events.filter(e => e.mlsCommit).length
+  if (n > commitsBefore) break
+  assert.ok(i < 30, 'a Remove commit for the signed-out device')
+  await new Promise(r => setTimeout(r, 300))
+}
+await N.ctx.close()
+await A.page.locator('.side .ch', { hasText: 'general' }).click()
+await B.page.locator('.side .ch', { hasText: 'general' }).click()
+console.log('✓ e2ee devices: signing a device out commits its removal from the group')
+
+// unread badge: Alice leaves the channel view by switching workspace context is not possible (one ws);
+// instead Bob's page goes to background (no focus) so Alice's message stays unread there
+compose('stop orbits')
+await B.page.locator('.conn').waitFor({ timeout: 45000 }) // the dev proxy may hold the socket; the heartbeat notices
+await B.page.locator('.main .composer textarea').fill('오프라인에서 보냄')
+await B.page.keyboard.press('Enter')
+await B.page.getByText('전송 중…').waitFor()
+compose('start orbits')
+await A.page.locator('.body', { hasText: '오프라인에서 보냄' }).waitFor({ timeout: 40000 })
+await B.page.getByText('전송 중…').waitFor({ state: 'detached' })
+console.log('✓ outbox: send while server down, delivered after reconnect')
+
+// reload: cached render + catch-up
+await A.page.reload()
+await A.page.locator('.ch', { hasText: 'general' }).click()
+await A.page.locator('.body', { hasText: '오프라인에서 보냄' }).waitFor()
+const count = await A.page.locator('.body', { hasText: '반가워요' }).count()
+assert.equal(count, 1, 'no duplicate after reload')
+console.log('✓ reload keeps a single copy of each message')
+
+// screenshots, dark and light
+await A.page.locator('.feed').evaluate(el => { el.scrollTop = el.scrollHeight })
+await A.page.screenshot({ path: `${shots}/orbits-dark.png` })
+await A.page.getByRole('button', { name: /라이트/ }).click()
+await A.page.screenshot({ path: `${shots}/orbits-light.png` })
+await B.page.screenshot({ path: `${shots}/orbits-bob.png` })
+
+// many messages -> scrollback paging
+for (let i = 0; i < 70; i++) {
+  await new Promise(r => setTimeout(r, 120)) // 10 writes/s limit
+  const r = await json('POST', '/v1/rpc', aliceToken, { reqId: String(10 + i), send: { conversationId: general.id, clientMsgId: String(1000 + i), plain: { message: { content: { text: `bulk ${i}` } } } } })
+  assert.ok(!r.error, JSON.stringify(r.error))
+}
+await B.page.locator('.body', { hasText: 'bulk 69' }).waitFor()
+await B.page.reload()
+await B.page.locator('.ch', { hasText: 'general' }).click()
+await B.page.locator('.body', { hasText: 'bulk 69' }).waitFor()
+for (let i = 0; i < 10 && (await B.page.getByText('대화의 시작입니다').count()) === 0; i++) {
+  await B.page.locator('.feed').evaluate(el => { el.scrollTop = 0 })
+  await B.page.waitForTimeout(400)
+}
+await B.page.getByText('대화의 시작입니다').waitFor()
+await B.page.locator('.body', { hasText: '안녕하세요' }).waitFor()
+console.log('✓ scrollback paging to the start')
+
+// search (server index) and jumping to old messages; E2EE hits come from this device's decrypted history
+await B.page.locator('.side .ch', { hasText: '🔒 앨리스' }).click() // hold the E2EE timeline in memory
+await B.page.locator('.body', { hasText: '새로고침 후에도' }).waitFor()
+await B.page.keyboard.press('Control+k')
+await B.page.getByLabel('메시지 검색').fill('수정됨')
+await B.page.locator('.hit', { hasText: '안녕하세요' }).locator('mark', { hasText: '수정됨' }).waitFor()
+await B.page.locator('.hit', { hasText: '안녕하세요' }).click()
+await B.page.locator('.msg.flash', { hasText: '(수정됨)' }).waitFor()
+await B.page.locator('.top b', { hasText: '# general' }).waitFor()
+if (await B.page.locator('.jump-bar').count()) {
+  await B.page.getByRole('button', { name: '최신 메시지로 ↓' }).click()
+  await B.page.locator('.body', { hasText: 'bulk 69' }).waitFor()
+}
+await B.page.getByRole('button', { name: '🔍 검색' }).click()
+await B.page.getByLabel('메시지 검색').fill('스레드 답글')
+await B.page.locator('.hit', { hasText: '스레드 답글입니다' }).click()
+await B.page.locator('.thread-panel .body', { hasText: '스레드 답글입니다' }).waitFor()
+await B.page.getByRole('button', { name: '스레드 닫기' }).click()
+await B.page.getByRole('button', { name: '🔍 검색' }).click()
+await B.page.getByLabel('메시지 검색').fill('비밀 메시지')
+await B.page.locator('.hit', { hasText: '🔒' }).click()
+await B.page.locator('.msg.flash', { hasText: '비밀 메시지' }).waitFor()
+await B.page.locator('.side .ch', { hasText: 'general' }).click()
+console.log('✓ search: server hits jump to old messages, thread replies open their thread, E2EE hits found locally')
+
+// a fresh device holds only the newest page: an old hit loads a window around it (around_seq), with a way back
+const D = await newUser()
+await D.page.goto(APP)
+await D.page.getByLabel('핸들').fill(`bob${run}`)
+await D.page.getByLabel('비밀번호').fill('password123')
+await D.page.getByRole('button', { name: '로그인' }).click()
+await D.page.locator('.side .ch', { hasText: 'general' }).waitFor()
+await D.page.keyboard.press('Control+k')
+await D.page.getByLabel('메시지 검색').fill('반가워요')
+await D.page.locator('.hit', { hasText: '반가워요' }).first().click()
+await D.page.locator('.msg.flash', { hasText: '반가워요' }).waitFor()
+await D.page.locator('.jump-bar').waitFor()
+assert.equal(await D.page.locator('.body', { hasText: 'bulk 69' }).count(), 0, 'window, not the live timeline')
+await D.page.getByRole('button', { name: '최신 메시지로 ↓' }).click()
+await D.page.locator('.body', { hasText: 'bulk 69' }).waitFor()
+await D.ctx.close()
+console.log('✓ search: a hit outside the held history opens a window around it, and returns to the newest')
+
+
+// ---------------- phase 4: service worker, offline start, push, deep links, settings
+// deep link: /?c=<id> opens that conversation (also what a notification click does)
+await B.page.goto(`${APP}/?c=${general.id}`)
+await B.page.locator('.top b', { hasText: '# general' }).waitFor()
+assert.ok(!B.page.url().includes('?c='), 'deep link consumed')
+console.log('✓ deep link opens the conversation')
+
+// offline start: the server is down, the app still opens with cached data
+compose('stop orbits')
+// stopping a container changes the host's network; Chrome aborts loads in flight (ERR_NETWORK_CHANGED): let it settle
+await new Promise(r => setTimeout(r, 2000))
+await B.page.reload()
+await B.page.locator('.conn').waitFor()
+await B.page.locator('.side .ch', { hasText: 'general' }).click()
+await B.page.locator('.body', { hasText: '반가워요' }).first().waitFor()
+await B.page.locator('.side .ch', { hasText: '앨리스' }).first().waitFor() // names from the cached members
+compose('start orbits')
+await B.page.locator('.conn').waitFor({ state: 'detached', timeout: 60000 })
+console.log('✓ starts offline from the cache, reconnects when the server is back')
+
+// settings: account-level and per-conversation
+await B.page.getByRole('button', { name: '설정', exact: true }).click()
+await B.page.getByRole('tab', { name: '알림' }).click()
+await B.page.getByText('알림에 메시지 내용 숨기기').click()
+await B.page.waitForTimeout(300)
+const bobToken = await B.page.evaluate(() => localStorage.getItem('token'))
+assert.equal((await json('GET', '/v1/notification-settings', bobToken)).hidePreviews, true)
+await B.page.locator('.side .ch', { hasText: 'general' }).click()
+await B.page.getByLabel('대화 알림').selectOption({ label: '🔕 끄기' })
+await B.page.waitForTimeout(300)
+assert.equal((await json('GET', '/v1/notification-settings', bobToken)).conversations[general.id], 'NOTHING')
+console.log('✓ notification settings saved on the server')
+
+// push registration: permission, subscription, PUT /v1/devices/current/push
+await B.ctx.grantPermissions(['notifications'], { origin: APP })
+// headless Chrome has no push service: stub the browser's subscribe() with a real P-256 key and auth secret
+await B.page.addInitScript(() => {
+  let sub = null
+  PushManager.prototype.getSubscription = async () => sub
+  PushManager.prototype.subscribe = async function (options) {
+    const kp = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits'])
+    const p256dh = await crypto.subtle.exportKey('raw', kp.publicKey)
+    const auth = crypto.getRandomValues(new Uint8Array(16)).buffer
+    sub = { endpoint: 'https://fcm.googleapis.com/fcm/send/e2e-not-a-real-token', options, getKey: n => (n === 'p256dh' ? p256dh : auth), unsubscribe: async () => { sub = null; return true } }
+    return sub
+  }
+})
+await B.page.reload()
+await B.page.getByRole('button', { name: '설정', exact: true }).click()
+await B.page.getByRole('tab', { name: '알림' }).click()
+const enable = B.page.getByRole('button', { name: '이 기기에서 알림 켜기' })
+if (await enable.count()) await enable.click()
+await B.page.getByText('이 기기에서 알림을 받습니다').waitFor({ timeout: 15000 })
+let devices
+for (let i = 0; i < 30; i++) {
+  devices = await json('GET', '/v1/devices', bobToken)
+  if (devices.devices.find(d => d.current)?.pushChannel) break
+  await new Promise(r => setTimeout(r, 500))
+}
+if (!devices.devices.find(d => d.current)?.pushChannel) console.log('debug:', await B.page.evaluate(async () => [Notification.permission, String(PushManager.prototype.subscribe).slice(0, 40), await navigator.serviceWorker.ready.then(r => r.pushManager.getSubscription()).then(s => s && s.endpoint)]), errors.slice(-5), 'toast:', await B.page.locator('.toast').textContent().catch(() => 'none'), JSON.stringify(devices))
+assert.equal(devices.devices.find(d => d.current).pushChannel, 'WEB_PUSH')
+console.log('✓ web push subscription registered with the server (browser push service stubbed)')
+
+// push handler in the service worker: shows when no window is focused, READ clears it
+const sw = B.ctx.serviceWorkers()[0] ?? await B.ctx.waitForEvent('serviceworker')
+const pushPayload = { kind: 'MESSAGE', conversationId: general.id, seq: '999', title: '앨리스 in #general', body: '푸시 테스트', collapseKey: `c:${general.id}`, badge: 3 }
+await B.page.goto('about:blank')
+await deliverPush(B.ctx, B.page, pushPayload)
+const notes = () => sw.evaluate(() => self.registration.getNotifications().then(ns => ns.map(n => [n.title, n.body, n.tag])))
+for (let i = 0; i < 25 && !(await notes()).length; i++) await new Promise(r => setTimeout(r, 200))
+assert.deepEqual(await notes(), [['앨리스 in #general', '푸시 테스트', `c:${general.id}`]])
+await deliverPush(B.ctx, B.page, { kind: 'READ', conversationId: general.id, collapseKey: `c:${general.id}`, badge: 0 })
+for (let i = 0; i < 25 && (await notes()).length; i++) await new Promise(r => setTimeout(r, 200))
+assert.equal((await notes()).length, 0)
+await B.page.goto(APP)
+await B.page.locator('.side .ch', { hasText: 'general' }).waitFor()
+console.log('✓ service worker shows pushes and clears them on READ')
+
+// production build: the service worker serves the app shell when the web server itself is gone
+execSync('npx vite build', { stdio: 'ignore' })
+const preview = spawn('npx', ['vite', 'preview', '--port', '4173', '--strictPort'], { stdio: 'ignore', detached: true })
+const PREVIEW = 'http://localhost:4173'
+for (let i = 0; i < 50; i++) { try { if ((await fetch(PREVIEW)).ok) break } catch {} await new Promise(r => setTimeout(r, 200)) }
+const C = await newUser()
+await C.page.goto(PREVIEW)
+await C.page.getByLabel('핸들').fill(`bob${run}`)
+await C.page.getByLabel('비밀번호').fill('password123')
+await C.page.getByRole('button', { name: '로그인' }).click()
+await C.page.locator('.side .ch', { hasText: 'general' }).click()
+await C.page.locator('.body', { hasText: 'bulk 69' }).waitFor()
+await C.page.waitForFunction(() => navigator.serviceWorker.controller !== null || navigator.serviceWorker.ready.then(() => true))
+await C.page.reload() // now controlled by the worker
+await C.page.waitForFunction(() => !!navigator.serviceWorker.controller)
+process.kill(-preview.pid)
+await new Promise(r => setTimeout(r, 500))
+await C.page.reload()
+await C.page.locator('.side .ch', { hasText: 'general' }).click()
+await C.page.locator('.body', { hasText: 'bulk 69' }).waitFor()
+await C.ctx.close()
+console.log('✓ production build opens offline from the service worker cache')
+
+
+
+// a phone: one pane at a time, back to the list, thread and members as overlays, tap for message actions
+const M = await browser.newContext({ ...deviceProfiles['iPhone 13'], colorScheme: 'dark', locale: 'ko-KR' })
+const mp = await M.newPage()
+await mp.goto(APP)
+await mp.getByLabel('핸들').fill(`alice${run}`)
+await mp.getByLabel('비밀번호').fill('password123')
+await mp.getByRole('button', { name: '로그인' }).click()
+await mp.locator('.side .ch', { hasText: 'general' }).waitFor()
+assert.equal(await mp.locator('.main').isVisible(), false, 'list only')
+await mp.locator('.side .ch', { hasText: 'general' }).tap()
+await mp.locator('.body', { hasText: 'bulk 69' }).waitFor()
+assert.equal(await mp.locator('.side').isVisible(), false, 'conversation only')
+await mp.locator('.msg', { hasText: 'bulk 69' }).tap()
+await mp.locator('.msg.tapped').getByRole('button', { name: '스레드에 답글' }).tap()
+await mp.locator('.thread-panel').waitFor()
+await mp.getByRole('button', { name: '스레드 닫기' }).tap()
+await mp.getByRole('button', { name: /멤버 \d+명/ }).tap()
+await mp.locator('.members .mem', { hasText: '앨리스' }).waitFor()
+await mp.getByRole('button', { name: '멤버 닫기' }).tap()
+await mp.getByRole('button', { name: '목록으로' }).tap()
+await mp.locator('.side .ch', { hasText: 'general' }).waitFor()
+await mp.screenshot({ path: `${shots}/orbits-mobile.png` })
+await M.close()
+console.log('✓ phone layout: list and conversation as separate screens, overlays, tap actions')
+
+// profile, devices and password (settings tabs)
+await B.page.getByRole('button', { name: '설정', exact: true }).click()
+await B.page.getByLabel('이 워크스페이스에서 쓰는 이름').fill('밥 (개발)')
+await B.page.getByLabel('직함').fill('백엔드')
+await B.page.getByRole('button', { name: '저장' }).click()
+await B.page.locator('.profile-row').getByRole('button', { name: '사진 바꾸기' }).waitFor()
+await B.page.getByLabel('프로필 사진').setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: png })
+await B.page.locator('.profile-row .av img').waitFor()
+await A.page.locator('.side .ch', { hasText: 'general' }).click()
+await A.page.locator('.members .mem', { hasText: '밥 (개발)' }).locator('small', { hasText: '백엔드' }).waitFor()
+await A.page.locator('.members .mem', { hasText: '밥 (개발)' }).locator('.av img').waitFor()
+console.log('✓ profile: workspace name, title and avatar show for others live')
+await B.page.getByRole('tab', { name: '기기' }).click()
+await B.page.locator('.chan-row', { hasText: '(이 기기)' }).waitFor()
+const others = B.page.locator('.chan-row', { hasNot: B.page.getByText('(이 기기)') })
+const before = await others.count()
+assert.ok(before >= 1, 'other devices of bob (search and SW tests)')
+await others.first().getByRole('button', { name: '로그아웃' }).click()
+await answer(B.page, '로그아웃')
+await B.page.waitForFunction(n => document.querySelectorAll('.chan-row').length === n, before) // one fewer incl. this one
+console.log('✓ devices: list and remote sign-out')
+await B.page.getByRole('tab', { name: '계정' }).click()
+await B.page.getByLabel('현재 비밀번호').fill('password123')
+await B.page.getByLabel('새 비밀번호', { exact: true }).fill('password456')
+await B.page.getByLabel('새 비밀번호 확인').fill('password456')
+await B.page.getByRole('button', { name: '바꾸기' }).click()
+await B.page.getByText('비밀번호를 바꿨습니다').waitFor()
+assert.equal((await fetch(API + '/v1/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle: `bob${run}`, password: 'password456' }) })).status, 200)
+console.log('✓ account: password change')
+
+
+// languages: the account language drives the UI (and mail/pushes on the server); the sign-up sent the browser's
+assert.equal((await json('GET', '/v1/me', aliceToken)).locale, 'ko')
+await A.page.getByRole('button', { name: '설정', exact: true }).click()
+await A.page.getByRole('tab', { name: '계정' }).click()
+await A.page.getByLabel('언어').selectOption('en')
+await A.page.getByRole('tab', { name: 'Notifications' }).waitFor()
+await A.page.getByRole('heading', { name: 'Change password' }).waitFor()
+assert.equal((await json('GET', '/v1/me', aliceToken)).locale, 'en')
+await A.page.getByLabel('Language').selectOption('de')
+await A.page.getByRole('tab', { name: 'Benachrichtigungen' }).waitFor()
+await A.page.locator('.side .ch', { hasText: 'general' }).click()
+await A.page.getByLabel('Unterhaltungsmenü').waitFor()
+await A.page.reload() // stays German: it is the account's language
+await A.page.locator('.side .ch', { hasText: 'general' }).waitFor()
+await A.page.locator('.side').getByText(/^Kanäle$/i).waitFor()
+await A.page.getByRole('button', { name: 'Einstellungen' }).click()
+await A.page.getByRole('tab', { name: 'Konto' }).click()
+await A.page.getByLabel('Sprache').selectOption('ko')
+await A.page.getByRole('tab', { name: '알림' }).waitFor()
+console.log('✓ languages: switching follows the account language, survives a reload, back to Korean')
+
+// logout wipes the session
+await B.page.getByRole('button', { name: '로그아웃' }).click()
+await B.page.getByRole('button', { name: '로그인' }).waitFor()
+assert.equal(await B.page.evaluate(() => localStorage.getItem('token')), null)
+console.log('✓ logout')
+
+console.log(errors.length ? `console errors:\n${errors.join('\n')}` : 'no console errors')
+await browser.close()

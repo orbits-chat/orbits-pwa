@@ -1,0 +1,28 @@
+// The desktop shell (desktop/, Electron): the same page on the server's origin, plus the bridge from preload.js.
+// What differs from a browser tab: links go to the system browser, the badge is the launcher's, and there is no
+// push service, so the app notifies from its own WebSocket while the window is in the background.
+import type { Platform } from './index'
+import { webPlatform } from './web'
+
+export interface DesktopBridge {
+  os: string
+  setBadge(n: number): void
+  focus(): void
+  openExternal(url: string): void
+}
+
+const OS: Record<string, string> = { linux: 'Linux', darwin: 'macOS', win32: 'Windows' }
+
+export function desktopPlatform(bridge: DesktopBridge): Platform {
+  return {
+    ...webPlatform,
+    deviceName: () => `orbits Desktop on ${OS[bridge.os] ?? bridge.os}`,
+    openUrl: url => bridge.openExternal(url),
+    setBadge: n => bridge.setBadge(n),
+    push: { permission: () => 'unsupported', subscribe: async () => null, unsubscribe: async () => {} },
+    notify: ({ title, body, tag, onClick }) => {
+      const n = new Notification(title, { body, tag, icon: '/icons/icon-192.png' })
+      n.onclick = () => { bridge.focus(); onClick() }
+    },
+  }
+}

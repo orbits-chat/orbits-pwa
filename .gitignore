@@ -1,0 +1,7 @@
+node_modules
+dist
+dev/.env
+dev/.env.orbits
+*.local
+desktop/node_modules
+desktop/dist

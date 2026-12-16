@@ -1,0 +1,69 @@
+{
+  "name": "orbits-desktop",
+  "productName": "orbits",
+  "version": "0.1.0",
+  "description": "orbits desktop app: the orbits PWA from your server in its own window",
+  "main": "main.js",
+  "author": { "name": "Startup Meme Lab", "email": "orbits-admin@startupme.me" },
+  "homepage": "https://github.com/orbits-chat/orbits-pwa",
+  "license": "Apache-2.0",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "node build.mjs linux prod",
+    "dist:stg": "node build.mjs linux stg",
+    "dist:dev": "node build.mjs linux dev",
+    "dist:appimage": "node build.mjs linux-appimage prod",
+    "dist:deb": "node build.mjs linux-deb prod",
+    "dist:win": "node build.mjs win prod",
+    "dist:win:signed": "node build.mjs win-signed prod",
+    "dist:mac": "node build.mjs mac prod",
+    "dist:mac:stg": "node build.mjs mac stg",
+    "dist:mac:dev": "node build.mjs mac dev",
+    "dist:mac:signed": "node build.mjs mac-signed prod"
+  },
+  "build": {
+    "appId": "me.startupme.orbits.desktop",
+    "productName": "orbits",
+    "files": [
+      "main.js",
+      "preload.js",
+      "setup.html",
+      "icons/**"
+    ],
+    "extraResources": [
+      { "from": "../LICENSE", "to": "LICENSE" },
+      { "from": "../NOTICE", "to": "NOTICE" }
+    ],
+    "linux": {
+      "target": "AppImage",
+      "category": "Network;InstantMessaging",
+      "syncDesktopName": true
+    },
+    "win": { "target": "nsis" },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "category": "public.app-category.social-networking",
+      "extendInfo": {
+        "NSUserNotificationAlertStyle": "banner"
+      }
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  }
+}

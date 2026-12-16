@@ -1,0 +1,158 @@
+# orbits PWA
+
+Web and desktop client for orbits. Read [GUIDE.md](GUIDE.md) and the backend's `docs/client-guide.md` first.
+
+## Development
+
+```sh
+npm install
+npm run server:up   # isolated orbits server on :28080 (S3 on :28333), built from ../orbits
+npm run dev         # http://localhost:5173, proxies /v1 (WebSocket too) and /oauth to :28080
+npm test            # unit tests (event folding, markdown, mention offsets)
+npm run e2e         # browser smoke test against the dev stack; RESETS its database
+npm run gen         # regenerate src/gen from ../orbits/proto
+```
+
+Keep the backend checkout in `../orbits` at `v0.1.0`, the server version CI verifies. `dev/.env.orbits` holds the
+new dev stack's secrets (not committed). Create it like the backend's `scripts/setup.sh` does,
+with `ORBITS_PUBLIC_URL=http://localhost:5173` and `ORBITS_S3_PUBLIC_ENDPOINT=http://localhost:28333`.
+The first account to sign up becomes server admin and can create a workspace.
+
+## Docker image
+
+`Dockerfile` builds the app and serves it with nginx, which also proxies the orbits server on the same origin
+(`deploy/default.conf.template`). Settings at run time:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `ORBITS_UPSTREAM` | `http://orbits:8080` | The orbits server, as nginx reaches it |
+| `ORBITS_S3_ORIGIN` | empty | The object store origin browsers download from (CSP `img-src`/`connect-src`) |
+
+```sh
+docker build -t orbits-pwa .
+docker run -p 8080:8080 -e ORBITS_UPSTREAM=http://orbits:8080 -e ORBITS_S3_ORIGIN=https://s3.example.com orbits-pwa
+COMPOSE_PROFILES=web npm run server:up   # the image next to the dev stack, on http://localhost:28090
+COMPOSE_PROFILES=web APP=http://localhost:28090 npm run e2e
+```
+
+CI (`.github/workflows/ci.yml`): type check, unit tests and build on every push; the browser suite against the
+image and the public `orbits-chat/orbits` server; images to
+`ghcr.io/<owner>/orbits-pwa` from `main` (`edge`) and version tags.
+
+## Deployment behind your own proxy
+
+The server sends no CORS headers, so the PWA must be served from the API's origin (GUIDE 2):
+
+```nginx
+location ~ ^/(v1|oauth|admin|reset-password|health) {
+    proxy_pass http://orbits:8080;
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;     # WebSocket on /v1/ws
+    proxy_set_header Connection $connection_upgrade;
+    proxy_set_header Host $host;
+}
+location / {
+    root /srv/orbits-pwa;                        # npm run build -> dist/
+    try_files $uri /index.html;
+    add_header Content-Security-Policy "frame-ancestors 'none'";  # only works as a header, not in the page's meta CSP
+}
+location = /sw.js {
+    root /srv/orbits-pwa;
+    add_header Cache-Control "no-cache";        # so service worker updates are picked up at once
+}
+```
+
+Attachments load from the object store, a different origin. Build with its origin so the CSP allows it, and give
+the bucket a CORS rule allowing `PUT` and `GET` from the app origin (the bundled SeaweedFS already does):
+
+```sh
+ORBITS_S3_ORIGIN=https://s3.example.com npm run build
+```
+
+## Desktop app
+
+`desktop/` is an Electron shell around the PWA (GUIDE 6). It asks for the server once, then loads the app from it
+(same origin as the API, so nothing changes on the server); the web app switches to `src/platform/desktop.ts`
+when the shell's bridge is present. It closes to the tray to stay connected, notifies from the WebSocket (Electron
+has no push service), sets the launcher badge, and opens links in the system browser.
+
+```sh
+cd desktop && npm install && npm run dist   # desktop/dist/orbits-<version>-x86_64.AppImage (dist:stg, dist:dev)
+npm start                                   # run it unpacked
+npm run e2e:desktop                         # from the repo root, against the dev stack (resets its database)
+```
+
+Running the AppImage needs FUSE (`libfuse2`) or `APPIMAGE_EXTRACT_AND_RUN=1`. The official amd64 AppImage
+(`npm run dist:appimage`) refuses to run without Chromium's sandbox. Use the amd64 Debian package
+(`npm run dist:deb`) on systems that block unprivileged user namespaces; it installs the sandbox helper.
+
+### Build a desktop app for one server
+
+By default the app asks for a server on first run. To ship a custom build for a single deployment:
+
+```sh
+cd desktop
+npm ci
+ORBITS_FIXED_SERVER_URL=https://chat.example.com npm run dist
+```
+
+Use the HTTPS origin that serves the PWA and its API, with no path or credentials. HTTP is accepted only on
+loopback for testing. The build opens that server directly and has no server switcher. It has a separate app
+identity from the general-purpose build. The same variable works with the macOS targets below.
+
+### macOS
+
+Build on a Mac (Node 22): it makes one universal app for Intel and Apple Silicon, as a `.dmg` and a `.zip`.
+
+```sh
+cd desktop && npm ci
+npm run dist:mac          # internal builds: ad-hoc signed, no Apple account needed (dist:mac:stg, dist:mac:dev)
+npm run dist:mac:signed   # distribution: Developer ID signing and notarization (below)
+open dist/                # orbits-<version>-universal.dmg
+```
+
+An ad-hoc signed app is not notarized, so macOS refuses it on first open: allow it once in System Settings →
+Privacy & Security → "Open Anyway", or run `xattr -dr com.apple.quarantine /Applications/orbits.app`.
+
+For distribution outside the App Store: an Apple Developer account, a "Developer ID Application" certificate in
+the keychain (or `CSC_LINK` = base64 .p12 and `CSC_KEY_PASSWORD`), and for notarization `APPLE_ID`,
+`APPLE_APP_SPECIFIC_PASSWORD` and `APPLE_TEAM_ID`. Then `npm run dist:mac:signed`.
+
+### Windows and official releases
+
+```sh
+cd desktop && npm ci
+npm run dist:win          # unsigned x64 NSIS installer for testing
+npm run dist:win:signed   # signed x64 NSIS installer
+```
+
+The [desktop release workflow](.github/workflows/desktop-release.yml) builds the Linux `.deb` and `.AppImage`,
+the universal macOS `.dmg` and `.zip`, and the Windows `.exe`. Version tags publish stable releases; the weekly schedule and
+manual runs on the default branch publish prereleases. Releases include `SHA256SUMS`. The version in
+`desktop/package.json` must match the tag before tagging a stable release.
+
+Configure `MAC_CSC_LINK`, `MAC_CSC_KEY_PASSWORD`, the three Apple notarization secrets above, and `WIN_CSC_LINK`
+with `WIN_CSC_KEY_PASSWORD` in the release repository. The workflow does not publish if a platform build, signing,
+or verification fails.
+
+## Flavors and icons
+
+Three flavors, each with its own icon: `prod`, `stg` and `dev` (sources in `branding/<flavor>/source.png`, 1024 px;
+`npm run icons` remakes every size from them with Python and Pillow).
+
+- **Web:** `ORBITS_FLAVOR=stg npm run build` (or `docker build --build-arg ORBITS_FLAVOR=stg .`) uses that flavor's
+  icons and names the installed app "orbits STG". The default is prod.
+- **Desktop:** every flavor is its own app (app id, name, executable, icon, profile), so they install side by side:
+  `npm run dist:stg`, `npm run dist:mac:dev`, and so on. `desktop/flavors.json` can set each flavor's server, which
+  the first-run screen then fills in.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `src/platform/` | Everything browser-specific (storage, focus, input, badge, push, locks). `desktop.ts` when running in the desktop shell |
+| `desktop/` | The Electron shell and its AppImage build |
+| `src/api/` | REST (protobuf bodies) and the WebSocket (Auth, req_id map, backoff, close codes) |
+| `src/store/` | App state (`client.ts`) and IndexedDB cache with the outbox (`db.ts`) |
+| `src/lib/` | Pure logic: event folding, markdown, mention byte offsets |
+| `src/ui/` | React components |

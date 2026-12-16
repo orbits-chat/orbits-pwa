@@ -1,0 +1,54 @@
+import { useState, type FormEvent } from 'react'
+import { t } from '../i18n'
+import { login, signup, useStore } from '../store/client'
+import { ThemeButton } from './common'
+
+export function Login({ notice }: { notice?: string }) {
+  const invite = useStore(s => s.pendingInvite)
+  const [mode, setMode] = useState<'login' | 'signup'>(invite ? 'signup' : 'login')
+  const [f, setF] = useState({ handle: '', password: '', displayName: '', email: '', inviteCode: invite ?? '' })
+  const [error, setError] = useState(notice)
+  const [busy, setBusy] = useState(false)
+  const field = (k: keyof typeof f) => ({ value: f[k], onChange: (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value }) })
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    setBusy(true)
+    setError(undefined)
+    try {
+      if (mode === 'login') await login(f.handle.trim(), f.password)
+      else await signup({ ...f, handle: f.handle.trim(), email: f.email.trim(), inviteCode: f.inviteCode.trim() })
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="center">
+      <form className="card" onSubmit={submit}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <h1>orbits</h1>
+          <ThemeButton />
+        </div>
+        <p>{mode === 'login' ? t('Sign in to your account.') : t('Create a new account.')}</p>
+        {invite && <p className="muted">{t('You have been invited.')} {mode === 'login' ? t('Sign in to join the workspace.') : t('Sign up to join the workspace.')}</p>}
+        <label>{t('Handle')}<input required autoComplete="username" autoCapitalize="none" {...field('handle')} /></label>
+        {mode === 'signup' && (
+          <>
+            <label>{t('Display name')}<input required autoComplete="name" {...field('displayName')} /></label>
+            <label>{t('Email')}<input required type="email" autoComplete="email" {...field('email')} /></label>
+          </>
+        )}
+        <label>{t('Password')}<input required type="password" minLength={mode === 'signup' ? 8 : undefined} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} {...field('password')} /></label>
+        {mode === 'signup' && <label>{t('Invite code (leave empty for the first account)')}<input {...field('inviteCode')} /></label>}
+        {error && <div className="err" role="alert">{error}</div>}
+        <button className="primary" disabled={busy}>{mode === 'login' ? t('Sign in') : t('Sign up')}</button>
+        <button type="button" className="link" onClick={() => { setMode(mode === 'login' ? 'signup' : 'login'); setError(undefined) }}>
+          {mode === 'login' ? t('No account? Sign up') : t('Have an account? Sign in')}
+        </button>
+      </form>
+    </div>
+  )
+}

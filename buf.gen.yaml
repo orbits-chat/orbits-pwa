@@ -1,0 +1,9 @@
+# Schema comes straight from the sibling backend checkout (pin to a release tag later). Output is committed.
+version: v2
+inputs:
+  - directory: ../orbits/proto
+plugins:
+  - local: protoc-gen-es
+    out: src/gen
+    opt: target=ts
+clean: true

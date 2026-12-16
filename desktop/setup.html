@@ -1,0 +1,51 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self'" />
+<title>orbits</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0f1115; color: #e6e8ee; font: 14px system-ui, sans-serif; }
+  body { display: grid; place-items: center; }
+  form { width: min(380px, 90vw); background: #16181d; border: 1px solid #2a2e38; border-radius: 14px; padding: 28px; display: flex; flex-direction: column; gap: 12px; }
+  h1 { margin: 0; font-size: 22px; display: flex; align-items: center; gap: 10px; }
+  h1 img { width: 32px; height: 32px; }
+  p { margin: 0; color: #9aa1ae; }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #9aa1ae; }
+  input { padding: 9px 11px; border-radius: 8px; border: 1px solid #2a2e38; background: #1c1f26; color: #e6e8ee; outline: 0; font: inherit; }
+  input:focus { border-color: #7c6cff; }
+  button { background: #7c6cff; color: #fff; font-weight: 600; padding: 10px; border-radius: 8px; border: 0; font: inherit; cursor: pointer; }
+  button:disabled { opacity: .6; }
+  .err { color: #ef5b5b; font-size: 13px; min-height: 1em; }
+</style>
+</head>
+<body>
+<form id="f">
+  <h1><img id="logo" alt="" /> <span id="name">orbits</span></h1>
+  <p id="intro"></p>
+  <label><span id="label"></span><input id="url" required autofocus placeholder="https://chat.example.com" autocomplete="url" /></label>
+  <div class="err" id="err" role="alert"></div>
+  <button id="go"></button>
+</form>
+<script>
+  const T = {
+    en: ['Which orbits server do you use?', 'Server address', 'Connect'],
+    ko: ['사용할 orbits 서버를 입력하세요.', '서버 주소', '연결'],
+    ja: ['使う orbits サーバーを入力してください。', 'サーバーのアドレス', '接続'],
+    de: ['Welchen orbits-Server nutzt du?', 'Serveradresse', 'Verbinden'],
+  }[navigator.language.split('-')[0]] || ['Which orbits server do you use?', 'Server address', 'Connect']
+  intro.textContent = T[0]; label.textContent = T[1]; go.textContent = T[2]
+  const q = new URLSearchParams(location.search)
+  const flavor = ['prod', 'stg', 'dev'].includes(q.get('flavor')) ? q.get('flavor') : 'prod'
+  logo.src = `icons/${flavor}/icon-192.png`
+  name.textContent = flavor === 'prod' ? 'orbits' : `orbits ${flavor.toUpperCase()}`
+  url.value = q.get('previous') || ''
+  f.onsubmit = async e => {
+    e.preventDefault()
+    go.disabled = true; err.textContent = ''
+    const r = await window.spaceDesktop.setServer(url.value)
+    if (r && r.error) { err.textContent = r.error; go.disabled = false }
+  }
+</script>
+</body>
+</html>
