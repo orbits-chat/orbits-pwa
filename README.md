@@ -166,10 +166,12 @@ files; Windows produces signed x64 `.exe` installers. Platform-only tags do not 
 The weekly schedule and manual runs on the default branch publish all-platform previews. Desktop tags do not
 publish web images.
 
-Each release includes `SHA256SUMS` and a generated download page with channel/edition tables, installation
-instructions, shared-server warnings and source/build links. Publication fails if any expected variant is missing
-or an unexpected installer (including DEV) is present. The generator is
-[`desktop/release-notes.mjs`](desktop/release-notes.mjs); test the build/release contract with
+Each release includes `SHA256SUMS` and a generated download page in **한국어 / 日本語 / English / Deutsch**,
+with language jump links and the same channel/edition tables, installation instructions, shared-server warnings
+and source/build links in every language. GitHub Release bodies do not auto-select a language; all four sections
+are available on one page. Publication fails if any expected variant is missing or an unexpected installer
+(including DEV) is present. The generator is [`desktop/release-notes.mjs`](desktop/release-notes.mjs), with copy in
+[`desktop/release-locales.mjs`](desktop/release-locales.mjs); test the build/release contract with
 `node --test desktop/test/*.mjs`.
 
 Tag-specific URLs remain available while the release and assets are retained. For example:
