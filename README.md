@@ -2,6 +2,9 @@
 
 Web and desktop client for orbits. Read [GUIDE.md](GUIDE.md) and the backend's `docs/client-guide.md` first.
 
+For custom app names, logos, icons and app IDs, follow the detailed
+[custom build guide](docs/custom-build.md) (PWA and desktop, including profile compatibility and release checks).
+
 ## Development
 
 ```sh

@@ -5,6 +5,9 @@ The web client, and the desktop client as an installed PWA. Read the platform-ne
 ([on GitHub](https://github.com/orbits-chat/orbits/blob/main/docs/client-guide.md)). This file only
 covers what is specific to the browser. Section numbers like "CG 6" refer to the client guide.
 
+For product branding and distribution, see the [custom build guide](docs/custom-build.md): app names,
+in-page logos, generated icons, PWA installation IDs, desktop app IDs and profile compatibility.
+
 ## 1. Stack
 
 | Concern | Choice | Why |
