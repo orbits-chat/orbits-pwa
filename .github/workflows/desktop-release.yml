@@ -15,10 +15,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { platform: linux, runner: ubuntu-latest, assets: "desktop/dist/*.deb\ndesktop/dist/*.AppImage" }
-          - { platform: macos, runner: macos-latest, assets: "desktop/dist/*.dmg\ndesktop/dist/*.zip" }
-          - { platform: windows, runner: windows-latest, assets: 'desktop/dist/*.exe' }
+        # Platform-specific tags must not depend on other platforms' signing credentials.
+        include: >-
+          ${{ fromJSON(
+            github.ref_type == 'tag' && endsWith(github.ref_name, '-macos')
+            && '[{"platform":"macos","runner":"macos-latest","assets":"desktop/dist/*.dmg\ndesktop/dist/*.zip"}]'
+            || '[{"platform":"linux","runner":"ubuntu-latest","assets":"desktop/dist/*.deb\ndesktop/dist/*.AppImage"},
+                 {"platform":"macos","runner":"macos-latest","assets":"desktop/dist/*.dmg\ndesktop/dist/*.zip"},
+                 {"platform":"windows","runner":"windows-latest","assets":"desktop/dist/*.exe"}]'
+          ) }}
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
@@ -29,7 +34,7 @@ jobs:
           cache-dependency-path: desktop/package-lock.json
       - name: Check release version
         if: startsWith(github.ref, 'refs/tags/')
-        run: node -e "if (process.env.GITHUB_REF_NAME !== 'desktop-v' + require('./desktop/package.json').version) process.exit(1)"
+        run: node -e "if (process.env.GITHUB_REF_NAME.replace(/-macos$/, '') !== 'desktop-v' + require('./desktop/package.json').version) process.exit(1)"
       - name: Check the client
         if: matrix.platform == 'linux'
         run: |
@@ -95,11 +100,20 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          shopt -s nullglob
           assets=(*.deb *.AppImage *.dmg *.zip *.exe)
+          if (( ${#assets[@]} == 0 )); then
+            echo 'No desktop installers found' >&2
+            exit 1
+          fi
           sha256sum -- "${assets[@]}" > SHA256SUMS
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            release_args=()
+            if [[ "$GITHUB_REF_NAME" == *-macos ]]; then
+              release_args+=(--prerelease --latest=false)
+            fi
             gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
-              --title "Orbits Desktop ${GITHUB_REF_NAME#desktop-}" --generate-notes -- "${assets[@]}" SHA256SUMS
+              --title "Orbits Desktop ${GITHUB_REF_NAME#desktop-}" --generate-notes "${release_args[@]}" -- "${assets[@]}" SHA256SUMS
           else
             gh release create "preview-$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
               --title "Orbits Desktop preview $(date -u +%F)" --notes "Built from $GITHUB_SHA." \

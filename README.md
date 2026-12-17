@@ -132,6 +132,13 @@ the universal macOS `.dmg` and `.zip`, and the Windows `.exe`. For a stable desk
 `desktop/package.json` and push a `desktop-vX.Y.Z` tag (e.g. `desktop-v0.1.1`). This does not publish a web image.
 The weekly schedule and manual runs on the default branch publish prereleases. Releases include `SHA256SUMS`.
 
+For a macOS-only test release, push `desktop-vX.Y.Z-macos` matching `desktop/package.json`
+(e.g. `desktop-v0.1.1-macos`). It builds only the signed, notarized universal macOS app and publishes a
+prerelease without changing the latest stable release. Other platforms' signing secrets are not needed.
+After publication, tag-specific download URLs remain available while the release and assets are retained:
+`https://github.com/orbits-chat/orbits-pwa/releases/download/desktop-v0.1.1-macos/orbits-0.1.1-universal.dmg`
+(and the same filename with `.zip`). GitHub Actions artifacts are temporary; use the release assets for links.
+
 Configure `MAC_CSC_LINK`, `MAC_CSC_KEY_PASSWORD`, the three Apple notarization secrets above, and `WIN_CSC_LINK`
 with `WIN_CSC_KEY_PASSWORD` in the release repository. The workflow does not publish if a platform build, signing,
 or verification fails.
