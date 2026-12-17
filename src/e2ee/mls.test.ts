@@ -21,16 +21,20 @@ describe('mls', () => {
     const bobKp = await device(2n, 20n)
     const carolKp = await device(3n, 30n)
     expect(keyPackageIdentity(bobKp.wire)).toMatchObject({ userId: 2n, deviceId: 20n })
-    const g = await createGroupWith(42n, aliceKp.keep, [bobKp.wire, carolKp.wire])
-    expect(g.epoch).toBe(0n)
-    expect(epochOf(g.state)).toBe(1n)
+    const initial = await createGroupWith(42n, aliceKp.keep, [])
+    expect(initial.epoch).toBe(0n)
+    const first = await addMembers(initial.state, [])
+    expect(first.welcome).toBeUndefined()
+    expect(epochOf(first.state)).toBe(1n)
+    const g = await addMembers(first.state, [bobKp.wire, carolKp.wire])
+    expect(epochOf(g.state)).toBe(2n)
     const refs = welcomeRefs(g.welcome!)
     expect(refs).toContain(bobKp.keep.ref)
 
     let alice = decodeState(encodeState(g.state)) // as if reloaded from storage
     let bob = await join(g.welcome!, bobKp.keep)
     const carol = await join(g.welcome!, carolKp.keep)
-    expect(epochOf(bob)).toBe(1n)
+    expect(epochOf(bob)).toBe(2n)
     expect(leaves(bob).map(l => l.deviceId)).toEqual([10n, 20n, 30n])
 
     const m1 = await encrypt(alice, te.encode('안녕 🔐'))
@@ -43,7 +47,7 @@ describe('mls', () => {
     const rm = await addMembers(bob, [], leaves(bob).filter(l => l.userId === 3n).map(l => l.leaf))
     bob = rm.state
     alice = (await process(alice, rm.commit)).state
-    expect(epochOf(alice)).toBe(2n)
+    expect(epochOf(alice)).toBe(3n)
     const m2 = await encrypt(bob, te.encode('carol 없이'))
     expect(td.decode((await process(alice, m2.message)).plaintext!)).toBe('carol 없이')
     await expect(process(carol, m2.message)).rejects.toThrow()

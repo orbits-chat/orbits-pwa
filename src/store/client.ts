@@ -467,7 +467,7 @@ async function maintainE2ee() {
     for (const c of convs) {
       const id = key(c.id)
       await ensureTimeline(id).catch(() => {})
-      if (await e2ee.hasGroup(id)) await reconcileE2ee(id)
+      if (await e2ee.bootstrap(c)) await reconcileE2ee(id)
     }
     // Welcomes are re-sent right after Auth: give them a moment before asking to be added
     later(2000, () => void requestMissingJoins())
@@ -767,9 +767,10 @@ function flushOutbox() {
 
 async function trySend(item: OutboxItem) {
   if (state.conn !== 'online') return // sent on the next connect
+  const conv = state.convs.get(item.convId)
+  if (!conv) return // Without metadata we can't tell whether the queued payload requires encryption.
   updateOutbox(item.id, { state: 'sending', error: undefined })
   try {
-    const conv = state.convs.get(item.convId)
     let body: MessageInitShape<typeof SendSchema>['body']
     let countsAsUnread = false
     let uploadIds: bigint[] = []
@@ -1133,6 +1134,7 @@ export async function openDm(wsId: string, userId: bigint, encrypted = false) {
   if (!created) return
   const c = upsertConversation(created, true)
   await selectConversation(key(c.id))
+  if (c.e2ee) await reconcileE2ee(key(c.id), true)
 }
 
 export async function setTopic(convId: string, topic: string) {
@@ -1392,6 +1394,7 @@ export async function createGroup(wsId: string, userIds: bigint[], encrypted: bo
   if (!c) return
   upsertConversation(c, true)
   await selectConversation(key(c.id))
+  if (c.e2ee) await reconcileE2ee(key(c.id), true)
 }
 
 // ================= workspaces and members
@@ -1480,6 +1483,7 @@ export async function createChannel(wsId: string, name: string, encrypted = fals
   set({ convs: withEntry(state.convs, key(c.id), c) })
   void db?.saveConvs([c])
   await selectConversation(key(c.id))
+  if (c.e2ee) await reconcileE2ee(key(c.id), true)
 }
 
 /** For the UI only: whether to show an action. The server enforces scopes anyway (D10). */

@@ -11,7 +11,7 @@ import type { LocalDb } from '../store/db'
 import * as mls from './mls'
 
 export interface EngineDeps {
-  db: LocalDb
+  db: Pick<LocalDb, 'secretGet' | 'secretPut' | 'secretDelete' | 'secretKeys'>
   request(op: Op): Promise<ServerFrame['body']>
   me(): { userId: bigint; deviceId: bigint }
   conv(id: string): Conversation | undefined
@@ -262,23 +262,23 @@ export class E2ee {
   async onWelcome(w: MlsWelcome): Promise<string | null> {
     const convId = String(w.conversationId)
     return this.lock(convId, async () => {
-      let joined = false
-      for (const ref of mls.welcomeRefs(w.welcome)) {
+      const current = await this.loadGroup(convId)
+      let joined = !!current && mls.epochOf(current.state) >= w.epoch
+      for (const ref of joined ? [] : mls.welcomeRefs(w.welcome)) {
         const key = await this.findKey(ref)
         if (!key) continue
-        try {
-          const state = await mls.join(w.welcome, key)
-          await this.saveGroup(convId, { state, processed: 0n })
-          joined = true
-        } catch (e) {
-          console.warn('welcome refused', e) // e.g. a device whose key the server does not list
-        }
+        const state = await mls.join(w.welcome, key).catch(() => undefined)
+        if (!state || mls.epochOf(state) !== w.epoch) break
+        // A storage failure must leave the Welcome unacknowledged for the next connection.
+        await this.saveGroup(convId, { state, processed: 0n })
+        await this.d.db.secretDelete(`bootstrap:${convId}`)
+        joined = true
+        void this.replenish().catch(() => {})
         break
       }
       // acknowledged either way: a Welcome we cannot use will not get better by keeping it
       await this.d.request({ case: 'ackWelcomes', value: { ids: [w.id] } }).catch(() => {})
       if (!joined) { this.d.notice(t('Could not open the invite to the encrypted conversation')); return null }
-      void this.replenish()
       return convId
     })
   }
@@ -287,8 +287,10 @@ export class E2ee {
   async requestJoin(convId: string) {
     if (this.joinAsked.has(convId) || (await this.hasGroup(convId))) return
     this.joinAsked.add(convId)
-    await this.identityKey() // members check our KeyPackages against the published key
-    await this.d.request({ case: 'requestJoin', value: { conversationId: BigInt(convId) } }).catch(() => this.joinAsked.delete(convId))
+    try {
+      await this.identityKey() // members check our KeyPackages against the published key
+      await this.d.request({ case: 'requestJoin', value: { conversationId: BigInt(convId) } })
+    } catch { this.joinAsked.delete(convId) }
   }
 
   /** Creates an E2EE conversation and its MLS group with the approved devices of the members. */
@@ -296,14 +298,47 @@ export class E2ee {
     const b = await this.d.request({ case: 'createConversation', value: { ...v, e2ee: true } })
     if (b.case !== 'conversations' || !b.value.conversations[0]) throw new Error('conversation not created')
     const conv = b.value.conversations[0]
-    const convId = String(conv.id)
-    const own = await mls.newKeyPackage(this.identity(), await this.identityKey())
-    await this.lock(convId, async () => {
-      const g = await mls.createGroupWith(conv.id, own.keep, [])
-      await this.saveGroup(convId, { state: g.state, processed: 0n })
-    })
-    await this.reconcile(convId, true)
+    if (!(await this.bootstrap(conv, true))) await this.requestJoin(String(conv.id))
     return conv
+  }
+
+  /** Reserve the first epoch before making a new group usable. A retry must submit the exact same commit. */
+  async bootstrap(conv: Conversation, allowNew = false): Promise<boolean> {
+    const convId = String(conv.id)
+    const slot = `bootstrap:${convId}`
+    return this.lock(convId, async () => {
+      if (await this.hasGroup(convId)) {
+        await this.d.db.secretDelete(slot)
+        return true
+      }
+      const kept = await this.d.db.secretGet(slot)
+      let pending: { id: string; state: string; commit: string }
+      if (kept) {
+        pending = JSON.parse(td.decode(kept))
+      } else {
+        // Epoch zero with history may belong to a legacy client. Don't create an unrelated group over it.
+        if (!allowNew || conv.mlsEpoch !== 0n || conv.lastSeq !== 0n) return false
+        const own = await mls.newKeyPackage(this.identity(), await this.identityKey())
+        const initial = await mls.createGroupWith(conv.id, own.keep, [])
+        const first = await mls.addMembers(initial.state, [])
+        pending = { id: String(randomU64() || 1n), state: b64(mls.encodeState(first.state)), commit: b64(first.commit) }
+        await this.d.db.secretPut(slot, te.encode(JSON.stringify(pending)))
+      }
+      try {
+        const response = await this.d.request({ case: 'submitCommit', value: {
+          conversationId: conv.id, clientMsgId: BigInt(pending.id),
+          commit: { epoch: 0n, commit: unb64(pending.commit) }, welcomeDeviceIds: [],
+        } })
+        if (response.case !== 'sendResult' || response.value.conversationId !== conv.id) throw new Error('invalid commit response')
+      } catch (e) {
+        if (!(e instanceof ApiError) || e.code !== Error_Code.EPOCH_CONFLICT) throw e
+        await this.d.db.secretDelete(slot)
+        return false
+      }
+      await this.saveGroup(convId, { state: mls.decodeState(unb64(pending.state)), processed: 0n })
+      await this.d.db.secretDelete(slot)
+      return true
+    })
   }
 
   /**
@@ -438,7 +473,7 @@ export class E2ee {
   async seal(convId: string, clientMsgId: bigint, plain: Plain): Promise<{ epoch: bigint; mlsMessage: Uint8Array }> {
     return this.lock(convId, async () => {
       const rec = await this.loadGroup(convId)
-      if (!rec) throw new ApiError(Error_Code.INVALID, t('This device is not in this encrypted conversation yet'))
+      if (!rec || mls.epochOf(rec.state) === 0n) throw new ApiError(Error_Code.INVALID, t('This device is not in this encrypted conversation yet'))
       const bytes = toBinary(PlainSchema, plain)
       const r = await mls.encrypt(rec.state, bytes)
       await this.d.db.secretPut(`own:${clientMsgId}`, bytes)
