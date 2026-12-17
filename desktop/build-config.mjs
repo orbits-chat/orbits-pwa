@@ -30,7 +30,10 @@ export function createBuildConfig({ target = 'linux', flavor = 'prod', edition =
   }
   const customId = edition === 'self-hosted' && url ? createHash('sha256').update(url.origin).digest('hex').slice(0, 12) : ''
   const suffix = edition === 'official' ? '.official' : customId ? `.fixed.${customId}` : ''
-  const productName = edition === 'official' ? `${f.productName} Official` : customId ? `${f.productName} Fixed ${customId}` : f.productName
+  const displayName = f.productName.replace(/^orbits\b/, 'Orbits')
+  // Keep the original profile directory when changing the visible app/bundle name.
+  const profileName = edition === 'official' ? `${f.productName} Official` : customId ? `${f.productName} Fixed ${customId}` : f.productName
+  const productName = edition === 'official' ? displayName : customId ? profileName : `${displayName} Self-hosted`
   const executable = edition === 'official' ? `${f.executable}-official` : customId ? `${f.executable}-fixed-${customId}` : f.executable
   const artifactName = `${customId ? `${executable}-custom` : stem}-\${version}-\${arch}.\${ext}`
   const sandboxedAppImage = target === 'linux-appimage'
@@ -41,7 +44,7 @@ export function createBuildConfig({ target = 'linux', flavor = 'prod', edition =
     productName,
     extraMetadata: {
       // Unique package names as well as app IDs: Debian packages must also coexist.
-      name: executable, productName, desktopName: `${executable}.desktop`, flavor,
+      name: executable, productName, profileName, desktopName: `${executable}.desktop`, flavor,
       edition: customId ? 'custom' : edition, defaultServer: f.server,
       fixedServer: url?.origin ?? '', requireSandbox: sandboxedAppImage,
     },

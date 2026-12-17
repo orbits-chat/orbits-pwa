@@ -14,7 +14,12 @@ const META = require('./package.json')
 const FLAVOR = META.flavor || 'prod'
 const FIXED_SERVER = META.fixedServer || ''
 const icon = name => path.join(__dirname, 'icons', FLAVOR, name)
-if (process.env.ORBITS_DESKTOP_USER_DATA) app.setPath('userData', process.env.ORBITS_DESKTOP_USER_DATA)
+// Display names can change without moving existing sessions/settings into a new profile.
+const userData = process.env.ORBITS_DESKTOP_USER_DATA || (META.profileName ? path.join(app.getPath('appData'), META.profileName) : '')
+if (userData) {
+  fs.mkdirSync(userData, { recursive: true })
+  app.setPath('userData', userData)
+}
 
 const STRINGS = {
   en: { open: 'Open orbits', server: 'Change server…', quit: 'Quit' },

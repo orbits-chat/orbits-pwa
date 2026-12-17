@@ -18,7 +18,7 @@ for (const flavor of ['prod', 'stg', 'dev']) {
 
 test('all four public apps have distinct identities, profiles, package names, executables and artifacts', () => {
   const configs = PUBLIC_FLAVORS.flatMap(flavor => EDITIONS.map(edition => createBuildConfig({ flavor, edition })))
-  for (const select of [c => c.appId, c => c.productName, c => c.extraMetadata.name,
+  for (const select of [c => c.appId, c => c.productName, c => c.extraMetadata.profileName, c => c.extraMetadata.name,
     c => c.extraMetadata.desktopName, c => c.linux.executableName, c => c.linux.artifactName]) {
     assert.equal(new Set(configs.map(select)).size, 4)
   }
@@ -39,9 +39,20 @@ test('artifact names are readable and consistent across platforms', () => {
   }
 })
 
-test('self-hosted prod/stg names remain compatible with the existing desktop smoke suite', () => {
-  assert.equal(createBuildConfig().productName, 'orbits')
-  assert.equal(createBuildConfig({ flavor: 'stg' }).productName, 'orbits STG')
+test('official app names omit Official; self-hosted apps remain visually distinct and retain their profiles', () => {
+  for (const [flavor, suffix] of [['prod', ''], ['stg', ' STG'], ['dev', ' DEV']]) {
+    const official = createBuildConfig({ flavor, edition: 'official' })
+    const selfHosted = createBuildConfig({ flavor, edition: 'self-hosted' })
+    assert.equal(official.productName, `Orbits${suffix}`)
+    assert.equal(selfHosted.productName, `Orbits${suffix} Self-hosted`)
+    assert.equal(official.extraMetadata.productName, official.productName)
+    assert.equal(selfHosted.extraMetadata.productName, selfHosted.productName)
+    assert.equal(official.extraMetadata.profileName, `orbits${suffix} Official`)
+    assert.equal(selfHosted.extraMetadata.profileName, `orbits${suffix}`)
+    assert.notEqual(official.productName.toLowerCase(), selfHosted.productName.toLowerCase())
+    assert.equal(official.appId, `me.startupme.orbits.desktop${flavor === 'prod' ? '' : `.${flavor}`}.official`)
+    assert.equal(selfHosted.appId, `me.startupme.orbits.desktop${flavor === 'prod' ? '' : `.${flavor}`}`)
+  }
 })
 
 test('custom fixed-server builds retain isolated identities', () => {
@@ -49,6 +60,7 @@ test('custom fixed-server builds retain isolated identities', () => {
   const other = createBuildConfig({ fixedServer: 'https://other.example.com' })
   assert.equal(custom.extraMetadata.fixedServer, 'https://chat.example.com')
   assert.equal(custom.extraMetadata.edition, 'custom')
+  assert.equal(custom.extraMetadata.profileName, custom.productName)
   assert.notEqual(custom.appId, other.appId)
   assert.match(custom.linux.artifactName, /-custom-/)
   assert.notEqual(custom.appId, createBuildConfig({ edition: 'official' }).appId)

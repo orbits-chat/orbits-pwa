@@ -138,6 +138,17 @@ PROD and STG official apps connect to the **same server**, not isolated environm
 same source code, with separate names, icons, app/package IDs and profiles. All four apps can coexist.
 DEV is available for local builds but is not part of the public release matrix.
 
+Installed app names (download filename stems above remain unchanged):
+
+| Edition | PROD | STG |
+|---|---|---|
+| Official | **Orbits** | **Orbits STG** |
+| Self-hosted | **Orbits Self-hosted** | **Orbits STG Self-hosted** |
+
+The official app name does not include "Official". Self-hosted names stay distinct even on case-insensitive
+filesystems. App IDs, package names, executable names and existing profile directories are unchanged;
+`profileName` in the packaged metadata keeps login sessions and settings across display-name changes.
+
 Choose a flavor and edition when building locally (Node 22):
 
 ```sh
@@ -191,9 +202,10 @@ Three flavors, each with its own icon: `prod`, `stg` and `dev` (sources in `bran
 
 - **Web:** `ORBITS_FLAVOR=stg npm run build` (or `docker build --build-arg ORBITS_FLAVOR=stg .`) uses that flavor's
   icons and names the installed app "orbits STG". The default is prod.
-- **Desktop:** every flavor is its own app (app id, name, executable, icon, profile), so they install side by side:
-  `npm run dist:stg`, `npm run dist:mac:dev`, and so on. `desktop/flavors.json` can set each flavor's server, which
-  the first-run screen then fills in.
+- **Desktop:** every flavor/edition is its own app (app id, name, executable, icon, profile), so they install side by side:
+  `npm run dist:stg`, `npm run dist:mac:dev`, and so on. `desktop/flavors.json` supplies legacy profile names,
+  executable stems and icons; `desktop/build-config.mjs` derives display names and pins existing profile directories.
+  A flavor's `server` value, when set, prefills the first-run screen for self-hosted apps.
 
 ## Layout
 

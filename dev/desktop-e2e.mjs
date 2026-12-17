@@ -50,7 +50,10 @@ if (process.env.ORBITS_EXPECT_FIXED_SERVER === '1') {
   assert.equal(await win.evaluate(() => window.spaceDesktop.getServer()), new URL(APP).origin)
   console.log('✓ fixed build: opens the embedded server and rejects changes')
 } else {
-  assert.equal(await app.evaluate(({ app }) => app.getName()), { prod: 'orbits', stg: 'orbits STG', dev: 'orbits DEV' }[flavor])
+  const expectedName = process.env.ORBITS_ELECTRON
+    ? { prod: 'Orbits Self-hosted', stg: 'Orbits STG Self-hosted', dev: 'Orbits DEV Self-hosted' }[flavor]
+    : 'orbits' // npm start uses the unpackaged desktop/package.json
+  assert.equal(await app.evaluate(({ app }) => app.getName()), expectedName)
   assert.ok((await win.locator('#logo').getAttribute('src')).includes(`icons/${flavor}/`), 'the flavor\'s icon on the first-run screen')
   await win.waitForFunction(() => document.querySelector('#logo').naturalWidth > 0)
   await win.locator('#url').fill(APP)
