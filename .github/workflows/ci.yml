@@ -30,6 +30,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      - run: node --test desktop/test/*.mjs
       - run: npm run build
 
   # The whole app in Chrome against the released server and the locally built PWA image.
