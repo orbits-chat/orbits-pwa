@@ -78,7 +78,7 @@ when the shell's bridge is present. It closes to the tray to stay connected, not
 has no push service), sets the launcher badge, and opens links in the system browser.
 
 ```sh
-cd desktop && npm install && npm run dist   # desktop/dist/orbits-<version>-x86_64.AppImage (dist:stg, dist:dev)
+cd desktop && npm install && npm run dist   # desktop/dist/orbits-self-hosted-<version>-x86_64.AppImage (dist:stg, dist:dev)
 npm start                                   # run it unpacked
 npm run e2e:desktop                         # from the repo root, against the dev stack (resets its database)
 ```
@@ -109,7 +109,7 @@ Build on a Mac (Node 22): it makes one universal app for Intel and Apple Silicon
 cd desktop && npm ci
 npm run dist:mac          # internal builds: ad-hoc signed, no Apple account needed (dist:mac:stg, dist:mac:dev)
 npm run dist:mac:signed   # distribution: Developer ID signing and notarization (below)
-open dist/                # orbits-<version>-universal.dmg
+open dist/                # orbits-self-hosted-<version>-universal.dmg
 ```
 
 An ad-hoc signed app is not notarized, so macOS refuses it on first open: allow it once in System Settings →
@@ -127,28 +127,60 @@ npm run dist:win          # unsigned x64 NSIS installer for testing
 npm run dist:win:signed   # signed x64 NSIS installer
 ```
 
-The [desktop release workflow](.github/workflows/desktop-release.yml) builds the Linux `.deb` and `.AppImage`,
-the universal macOS `.dmg` and `.zip`, and the Windows `.exe`. For a stable desktop release, match the version in
-`desktop/package.json` and push a `desktop-vX.Y.Z` tag (e.g. `desktop-v0.1.1`). This does not publish a web image.
-The weekly schedule and manual runs on the default branch publish prereleases. Releases include `SHA256SUMS`.
+The [desktop release workflow](.github/workflows/desktop-release.yml) publishes **four apps per platform**:
 
-For a macOS-only test release, push `desktop-vX.Y.Z-macos` matching `desktop/package.json`
-(e.g. `desktop-v0.1.1-macos`). It builds only the signed, notarized universal macOS app and publishes a
-prerelease without changing the latest stable release. Other platforms' signing secrets are not needed.
-After publication, tag-specific download URLs remain available while the release and assets are retained:
-`https://github.com/orbits-chat/orbits-pwa/releases/download/desktop-v0.1.1-macos/orbits-0.1.1-universal.dmg`
-(and the same filename with `.zip`). GitHub Actions artifacts are temporary; use the release assets for links.
+| Edition | PROD | STG | Server behavior |
+|---|---|---|---|
+| Official | `orbits-official` | `orbits-stg-official` | Fixed to `https://orbits-app.startupme.me` |
+| Self-hosted | `orbits-self-hosted` | `orbits-stg-self-hosted` | User chooses and can change the server |
 
-For a Linux-only test release, push `desktop-vX.Y.Z-linux` matching `desktop/package.json`
-(e.g. `desktop-v0.1.1-linux`). It checks the client and builds only the amd64 `.deb` and `.AppImage`,
-then publishes a prerelease with `SHA256SUMS` without changing the latest stable release.
-No signing certificates or additional secrets are required. After publication, the tag-specific downloads are:
-- [Debian package](https://github.com/orbits-chat/orbits-pwa/releases/download/desktop-v0.1.1-linux/orbits-0.1.1-amd64.deb)
-- [AppImage](https://github.com/orbits-chat/orbits-pwa/releases/download/desktop-v0.1.1-linux/orbits-0.1.1-x86_64.AppImage)
+PROD and STG official apps connect to the **same server**, not isolated environments. They currently use the
+same source code, with separate names, icons, app/package IDs and profiles. All four apps can coexist.
+DEV is available for local builds but is not part of the public release matrix.
 
-Configure `MAC_CSC_LINK`, `MAC_CSC_KEY_PASSWORD`, the three Apple notarization secrets above, and `WIN_CSC_LINK`
-with `WIN_CSC_KEY_PASSWORD` in the release repository. The workflow does not publish if a platform build, signing,
-or verification fails.
+Choose a flavor and edition when building locally (Node 22):
+
+```sh
+cd desktop
+node build.mjs linux-deb prod official
+node build.mjs linux-appimage stg self-hosted
+node build.mjs mac-signed stg official
+# Existing npm commands default to self-hosted; this also selects the official edition:
+ORBITS_EDITION=official npm run dist:mac:signed
+```
+
+`ORBITS_FIXED_SERVER_URL` is still supported for custom self-hosted builds, with isolated identities and filenames.
+Official builds always use the official server; conflicting URL overrides are rejected.
+
+Tags must match `desktop/package.json`:
+
+| Tag | Platforms | Release type |
+|---|---|---|
+| `desktop-vX.Y.Z` | Linux, macOS, Windows | Stable |
+| `desktop-vX.Y.Z-linux` | Linux only | Prerelease |
+| `desktop-vX.Y.Z-macos` | macOS only | Prerelease |
+
+For example, `desktop-v0.1.2-linux` produces eight installers: four apps × (`.deb` + `.AppImage`). Linux needs
+no signing certificates or additional secrets. macOS produces signed, notarized Universal `.dmg` and `.zip`
+files; Windows produces signed x64 `.exe` installers. Platform-only tags do not require other platforms' secrets.
+The weekly schedule and manual runs on the default branch publish all-platform previews. Desktop tags do not
+publish web images.
+
+Each release includes `SHA256SUMS` and a generated download page with channel/edition tables, installation
+instructions, shared-server warnings and source/build links. Publication fails if any expected variant is missing
+or an unexpected installer (including DEV) is present. The generator is
+[`desktop/release-notes.mjs`](desktop/release-notes.mjs); test the build/release contract with
+`node --test desktop/test/*.mjs`.
+
+Tag-specific URLs remain available while the release and assets are retained. For example:
+`https://github.com/orbits-chat/orbits-pwa/releases/download/desktop-v0.1.2-linux/orbits-official-0.1.2-amd64.deb`.
+Other Linux filenames use the edition stems above plus `-<version>-amd64.deb` or `-<version>-x86_64.AppImage`;
+macOS uses `-<version>-universal.dmg` / `.zip` and Windows `-<version>-x64.exe`.
+GitHub Actions artifacts are temporary; use release assets for public download links.
+
+Configure `MAC_CSC_LINK`, `MAC_CSC_KEY_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`,
+and `WIN_CSC_LINK` / `WIN_CSC_KEY_PASSWORD` for signed releases of those platforms. Publication waits for every
+selected platform, flavor and edition to build and pass signing/verification.
 
 ## Flavors and icons
 
