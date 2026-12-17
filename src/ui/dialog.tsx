@@ -8,7 +8,7 @@ interface Ask {
   body?: string
   confirm: string
   danger?: boolean
-  input?: { value: string; label: string }
+  input?: { value: string; label: string; maxLength?: number }
   done(result: string | null): void // null = cancelled; '' = confirmed without input
 }
 
@@ -22,8 +22,8 @@ export function confirmDialog(o: { title: string; body?: string; confirm: string
 }
 
 /** Resolves the entered text (trimmed), or null when cancelled. */
-export function promptDialog(o: { title: string; label: string; value?: string; confirm: string }): Promise<string | null> {
-  return new Promise(resolve => show({ title: o.title, confirm: o.confirm, input: { value: o.value ?? '', label: o.label }, done: r => resolve(r === null ? null : r.trim()) }))
+export function promptDialog(o: { title: string; label: string; value?: string; confirm: string; body?: string; danger?: boolean; maxLength?: number }): Promise<string | null> {
+  return new Promise(resolve => show({ ...o, input: { value: o.value ?? '', label: o.label, maxLength: o.maxLength }, done: r => resolve(r === null ? null : r.trim()) }))
 }
 
 export function DialogHost() {
@@ -44,7 +44,7 @@ export function DialogHost() {
         onKeyDown={e => { if (e.key === 'Escape') { e.preventDefault(); close(null) } }}>
         <h2 id="dialog-title">{ask.title}</h2>
         {ask.body && <p>{ask.body}</p>}
-        {ask.input && <label>{ask.input.label}<input value={value} onChange={e => setValue(e.target.value)} maxLength={80} /></label>}
+        {ask.input && <label>{ask.input.label}<input value={value} onChange={e => setValue(e.target.value)} maxLength={ask.input.maxLength ?? 80} /></label>}
         <div className="dialog-actions">
           <button type="button" className="ghost" onClick={() => close(null)}>{t('Cancel')}</button>
           <button type="submit" className={`send${ask.danger ? ' danger-fill' : ''}`} disabled={!!ask.input && !value.trim()}>{ask.confirm}</button>

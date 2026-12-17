@@ -8,6 +8,7 @@ import type { Pick } from '../lib/text'
 import { getState, nameOf, searchMembers, stopTyping, typing } from '../store/client'
 import type { OutboxAttachment } from '../store/db'
 import { Avatar } from './common'
+import { Icon } from './Icon'
 
 const MAX_TEXT_BYTES = 16 * 1024
 const MAX_ATTACHMENTS = 10
@@ -241,7 +242,7 @@ export function Composer(props: {
           <>
             <input ref={fileInput} type="file" multiple hidden aria-label={t('Attach files')}
               onChange={e => { if (e.target.files) addFiles(e.target.files); e.target.value = '' }} />
-            <button type="button" className="clip" onClick={() => fileInput.current?.click()} disabled={props.disabled} title={t('Attach files')} aria-label={t('Attach files')}>📎</button>
+            <button type="button" className="clip" onClick={() => fileInput.current?.click()} disabled={props.disabled} title={t('Attach files')} aria-label={t('Attach files')}><Icon name="attach" /></button>
           </>
         )}
         {tooLong ? <span className="err">{t('The message is too long (16 KiB at most)')}</span>

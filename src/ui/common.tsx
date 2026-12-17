@@ -4,6 +4,7 @@ import { locale, t } from '../i18n'
 import { PresenceStatus } from '../gen/orbits/v1/frame_pb'
 import { platform } from '../platform'
 import { avatarOf, closeMain, useStore } from '../store/client'
+import { Icon } from './Icon'
 
 const COLORS = ['#d9734e', '#4e8ad9', '#5b9e6a', '#9e5b8a', '#9e8a5b', '#5b8a9e', '#7c6cff', '#c2577a']
 
@@ -55,7 +56,7 @@ export function ThemeButton() {
   const [theme, toggle] = useTheme()
   return (
     <button className="theme-btn" onClick={toggle} title={t('Switch theme')}>
-      {theme === 'dark' ? t('☀️ Light') : t('🌙 Dark')}
+      <Icon name={theme === 'dark' ? 'sun' : 'moon'} /> {theme === 'dark' ? t('Light') : t('Dark')}
     </button>
   )
 }
@@ -93,5 +94,5 @@ export function formatDay(ms: bigint) {
 
 /** Small screens only (CSS hides it otherwise): back to the conversation list. */
 export function BackButton() {
-  return <button className="back" onClick={closeMain} aria-label={t('Back to the list')}>‹</button>
+  return <button className="back" onClick={closeMain} aria-label={t('Back to the list')}><Icon name="back" /></button>
 }

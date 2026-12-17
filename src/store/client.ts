@@ -402,7 +402,7 @@ async function ensureTimeline(id: string) {
     const plains = (await e2ee?.plaintexts(id)) ?? new Map<bigint, Plain>()
     for (let i = 0; i < cached.length; i++) {
       const p = plains.get(cached[i].seq)
-      if (p) cached[i] = withPlain(cached[i], p)
+      if (p && cached[i].body.case === 'ciphertext') cached[i] = withPlain(cached[i], p)
     }
   }
   if (cached.length) {
@@ -562,7 +562,7 @@ async function processE2ee(id: string) {
   const map = new Map(cur.events)
   for (const [seq, p] of plains) {
     const e = map.get(key(seq))
-    if (!e) continue
+    if (!e || e.body.case !== 'ciphertext') continue
     map.set(key(seq), withPlain(e, p))
     maybeNotify(id, withPlain(e, p))
   }
@@ -593,15 +593,22 @@ const gapTimers = new Map<string, number>()
 function handleEvents(events: Event[], live: boolean) {
   let convs = state.convs
   let timelines = state.timelines
-  let unknown = false
+  let needsRefresh = false
+  let jump = state.jump
   const changedConvs: Conversation[] = []
   const gaps = new Set<string>()
   for (const e of events) {
     const id = key(e.conversationId)
     const conv = convs.get(id)
-    if (!conv) { unknown = true; continue }
+    if (!conv) { needsRefresh = true; continue }
+    const moderatedSeq = e.body.case === 'redacted' && e.body.value.moderationReason ? e.body.value.targetSeq : 0n
+    if (moderatedSeq) {
+      needsRefresh = true // the wiped message no longer contributes to previews or unread counts
+      if (jump?.convId === id && jump.events?.has(key(moderatedSeq))) jump = { ...jump, events: withEntry(jump.events, key(e.seq), e) }
+    }
     if (live && e.seq > conv.lastSeq) {
       const c = create(ConversationSchema, { ...conv, lastSeq: e.seq, lastActivityAt: e.createdAt })
+      if (moderatedSeq && c.lastMessage?.seq === moderatedSeq) c.lastMessage = undefined
       // shortcut: a ciphertext from someone else counts as unread before we know what it is (could be a reaction);
       // ReadState and the next ListConversations correct it, since the server counts with counts_as_unread
       if (isTopLevelMessage(e) || (e.body.case === 'ciphertext' && e.senderId !== state.me?.id)) {
@@ -630,11 +637,11 @@ function handleEvents(events: Event[], live: boolean) {
     const k = e.body.case === 'plain' && e.body.value.kind.case === 'message' ? e.body.value.kind.value.streamId : 0n
     if (k !== 0n) streams = without(streams, `${key(e.conversationId)}:${k}`)
   }
-  set({ convs, timelines, streams })
+  set({ convs, timelines, streams, jump })
   void db?.saveConvs(changedConvs)
   afterEvents(events.filter(e => state.timelines.has(key(e.conversationId))))
   if (live) updateBadge()
-  if (unknown) void refreshConversations().catch(() => {})
+  if (needsRefresh) void refreshConversations().catch(() => {})
   for (const id of new Set(events.map(e => key(e.conversationId)))) {
     if (state.convs.get(id)?.e2ee) void processE2ee(id).catch(err => console.warn('e2ee', err))
   }
@@ -696,6 +703,12 @@ export async function editMessage(convId: string, seq: bigint, text: string, pic
 
 export async function deleteMessage(convId: string, seq: bigint) {
   await enqueue({ convId, kind: 'delete', text: '', targetSeq: key(seq) })
+}
+
+export async function moderateMessage(convId: string, seq: bigint, moderationReason: string) {
+  try {
+    await request({ case: 'redact', value: { conversationId: BigInt(convId), seq, moderationReason } })
+  } catch (e) { notice(errText(e)) }
 }
 
 /** Any member may stop an agent's reply; the agent may still store the partial answer. */
@@ -1029,7 +1042,9 @@ function onPush(f: ServerFrame) {
       if (b.value.userId === state.me?.id) return void refreshWorkspaces()
       return
     case 'workspaceUpdated':
-      return set({ workspaces: state.workspaces.map(w => (w.id === b.value.workspaceId ? create(WorkspaceSchema, { ...w, name: b.value.name }) : w)) })
+      return set({ workspaces: state.workspaces.map(w => w.id === b.value.workspaceId ? create(WorkspaceSchema, {
+        ...w, name: b.value.name, moderatorDeletionEnabled: b.value.moderatorDeletionEnabled ?? w.moderatorDeletionEnabled,
+      }) : w) })
     case 'workspaceRemoved':
       return void refreshWorkspaces()
     default:

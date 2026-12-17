@@ -8,6 +8,7 @@ import {
   type State, useView,
 } from '../store/client'
 import { Avatar, BackButton, ThemeButton } from './common'
+import { Icon } from './Icon'
 import { platform } from '../platform'
 import { confirmDialog, promptDialog } from './dialog'
 import { msg, t } from '../i18n'
@@ -136,7 +137,7 @@ function Sidebar({ wsId, convId, browsing }: { wsId?: string; convId?: string; b
           <button className="ghost" onClick={() => platform.openUrl(platform.appLink('/admin/'))} title={t('Admin console (new window)')}>{t('Admin')}</button>
         )}
       </header>
-      <button className="search" onClick={openSearch}><span>{t('🔍 Search')}</span><kbd>Ctrl K</kbd></button>
+      <button className="search" onClick={openSearch} aria-label={t('Search')}><span><Icon name="search" /> {t('Search')}</span><kbd>Ctrl K</kbd></button>
       <div className="nav">
         <div className="sec">
           <span>{t('Channels')}</span>
@@ -181,7 +182,7 @@ function Sidebar({ wsId, convId, browsing }: { wsId?: string; convId?: string; b
         <Avatar id={me.id} ws={wsId} name={me.displayName || me.handle} presence={s.conn === 'online' ? PresenceStatus.ONLINE : PresenceStatus.OFFLINE} />
         <div><b>{me.displayName || me.handle}</b><small>@{me.handle}</small></div>
         <div className="ic">
-          <button onClick={openSettings} title={t('Settings')} aria-label={t('Settings')}>⚙</button>
+          <button onClick={openSettings} title={t('Settings')} aria-label={t('Settings')}><Icon name="settings" /></button>
           <button onClick={() => void logout()} title={t('Sign out')} aria-label={t('Sign out')}>⎋</button>
         </div>
       </div>
@@ -238,7 +239,7 @@ function ConversationView({ conv }: { conv: Conversation }) {
           <button className="topic" onClick={() => setEditingTopic(true)} title={t('Edit the topic')}>{conv.topic || t('Add a topic')}</button>
         )}
         <div className="tools">
-          <button className="members-btn" onClick={toggleMembers} title={t('Members')} aria-label={t('{n} members', { n: conv.memberCount })}>👥 {conv.memberCount}</button>
+          <button className="members-btn" onClick={toggleMembers} title={t('Members')} aria-label={t('{n} members', { n: conv.memberCount })}><Icon name="members" /> {conv.memberCount}</button>
           <ConversationLevel convId={id} />
           <ConversationMenu conv={conv} label={label} />
           <ThemeButton />

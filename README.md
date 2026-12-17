@@ -13,7 +13,7 @@ npm run e2e         # browser smoke test against the dev stack; RESETS its datab
 npm run gen         # regenerate src/gen from ../orbits/proto
 ```
 
-Keep the backend checkout in `../orbits` at `v0.1.1`, the server version CI verifies. `dev/.env.orbits` holds the
+Keep the backend checkout in `../orbits` at `v0.1.2`, the server version CI verifies. `dev/.env.orbits` holds the
 new dev stack's secrets (not committed). Create it like the backend's `scripts/setup.sh` does,
 with `ORBITS_PUBLIC_URL=http://localhost:5173` and `ORBITS_S3_PUBLIC_ENDPOINT=http://localhost:28333`.
 The first account to sign up becomes server admin and can create a workspace.

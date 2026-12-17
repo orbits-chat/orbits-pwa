@@ -123,12 +123,20 @@ console.log('✓ typing indicator and live message A<-B')
 await A.page.locator('.members .mem', { hasText: '밥' }).waitFor()
 console.log('✓ member panel')
 
-// read receipts: Bob's avatar moves under the newest message he has read
+// Read receipts overlay the newest message without adding a line.
 await A.page.locator('.main .composer textarea').fill('읽음 확인용')
 await A.page.keyboard.press('Enter')
 await B.page.locator('.body', { hasText: '읽음 확인용' }).waitFor()
 await A.page.locator('.msg', { hasText: '읽음 확인용' }).locator('.read-heads [title="밥 읽음"]').waitFor()
 assert.equal(await A.page.locator('.read-heads [title="밥 읽음"]').count(), 1, 'one read marker per member')
+assert.ok(await A.page.locator('.msg', { hasText: '읽음 확인용' }).evaluate(row => {
+  const receipt = row.querySelector('.read-heads')
+  const height = row.getBoundingClientRect().height
+  receipt.style.display = 'none'
+  const unchanged = row.getBoundingClientRect().height === height
+  receipt.style.display = ''
+  return unchanged
+}), 'read receipt does not add height')
 console.log('✓ read receipts')
 
 // tabs share one WebSocket (GUIDE 3): a second tab rides on the first, and takes over when it closes
@@ -226,10 +234,11 @@ await B.page.locator('.msg.hl .mention', { hasText: '@밥' }).waitFor()
 console.log('✓ mention autocomplete, highlighted for the mentioned user')
 
 // delete
+const deletedPlainSeq = await msgRow(B.page, '확인 부탁해요').getAttribute('data-seq')
 await act(A.page, '확인 부탁해요', '삭제')
 await answer(A.page, '삭제')
-await B.page.locator('.body .del').first().waitFor()
-console.log('✓ delete')
+await B.page.locator(`.msg[data-seq="${deletedPlainSeq}"]`).waitFor({ state: 'detached' })
+console.log('✓ delete removes a message without a thread')
 
 // topic
 await A.page.getByRole('button', { name: '주제 추가' }).click()
@@ -416,9 +425,10 @@ const e2eeDm = (await json('POST', '/v1/rpc', aliceToken, { reqId: '955', listCo
 const onServer = JSON.stringify(await json('POST', '/v1/rpc', aliceToken, { reqId: '956', getHistory: { conversationId: e2eeDm.id } }))
 assert.ok(!onServer.includes('secret-') && !onServer.includes('image/png'), 'no file names or types on the server')
 console.log('✓ e2ee attachments: encrypted upload, decrypted thumbnail, original and download; nothing readable on the server')
+const encSeq = await msgRow(B.page, '암호화 첨부').getAttribute('data-seq')
 await act(A.page, '암호화 첨부', '삭제')
 await answer(A.page, '삭제')
-await B.page.locator('.body .del', { hasText: '삭제된 메시지입니다' }).waitFor()
+await B.page.locator(`.msg[data-seq="${encSeq}"]`).waitFor({ state: 'detached' })
 for (let i = 0; ; i++) {
   const h = await json('POST', '/v1/rpc', aliceToken, { reqId: String(957 + i), getHistory: { conversationId: e2eeDm.id } })
   if (h.events.events.some(e => e.redacted)) break
@@ -512,12 +522,45 @@ await A.page.getByRole('button', { name: '이름 변경' }).click()
 await answer(A.page, '바꾸기', '비밀2')
 await A.page.locator('.top b', { hasText: '비밀2' }).waitFor()
 await A.page.getByLabel('대화 메뉴').click()
-await A.page.getByRole('button', { name: '삭제' }).click()
+await A.page.locator('.menu').getByRole('button', { name: '삭제', exact: true }).click()
 await answer(A.page, '삭제')
 await A.page.locator('.side .ch', { hasText: '비밀2' }).waitFor({ state: 'detached' })
 await A.page.locator('.side .ch', { hasText: 'general' }).click()
 await B.page.locator('.side .ch', { hasText: 'general' }).click()
 console.log('✓ rename and delete from the conversation menu, through in-app dialogs')
+
+await composerA.fill('지울 스레드 원문')
+await composerA.press('Enter')
+await act(A.page, '지울 스레드 원문', '스레드에 답글')
+await A.page.locator('.thread-panel textarea').fill('남겨 둘 답글')
+await A.page.locator('.thread-panel textarea').press('Enter')
+await A.page.locator('.thread-panel .body', { hasText: '남겨 둘 답글' }).waitFor()
+await A.page.getByRole('button', { name: '스레드 닫기' }).click()
+const threadRootSeq = await msgRow(B.page, '지울 스레드 원문').getAttribute('data-seq')
+await act(A.page, '지울 스레드 원문', '삭제')
+await answer(A.page, '삭제')
+const threadTombstone = B.page.locator(`.msg[data-seq="${threadRootSeq}"]`)
+await threadTombstone.getByText('삭제된 메시지입니다').waitFor()
+await threadTombstone.getByRole('button', { name: /답글 1개/ }).click()
+await B.page.locator('.thread-panel .body', { hasText: '남겨 둘 답글' }).waitFor()
+await B.page.getByRole('button', { name: '스레드 닫기' }).click()
+console.log('✓ a deleted thread root keeps only its placeholder and replies')
+
+await B.page.locator('.main .composer textarea').fill('모더레이션 테스트 메시지')
+await B.page.locator('.main .composer textarea').press('Enter')
+const toModerate = msgRow(A.page, '모더레이션 테스트 메시지')
+await toModerate.hover()
+assert.equal(await toModerate.getByRole('button', { name: '모더레이터로 삭제' }).count(), 0)
+await json('PUT', `/v1/workspaces/${ws.id}`, aliceToken, { moderatorDeletionEnabled: true })
+await act(A.page, '모더레이션 테스트 메시지', '모더레이터로 삭제')
+const moderationDialog = A.page.getByRole('dialog', { name: '모더레이터로 삭제' })
+assert.ok(await moderationDialog.getByRole('button', { name: '삭제', exact: true }).isDisabled())
+await answer(A.page, '삭제', '반복 광고')
+await B.page.getByText('모더레이터에 의해 삭제됨 · 반복 광고', { exact: true }).waitFor()
+assert.equal(await msgRow(B.page, '모더레이션 테스트 메시지').count(), 0)
+await json('PUT', `/v1/workspaces/${ws.id}`, aliceToken, { moderatorDeletionEnabled: false })
+console.log('✓ workspace moderation policy, required reason and live placeholder')
+
 const consoleTab = A.ctx.waitForEvent('page')
 await A.page.getByRole('button', { name: '관리', exact: true }).click()
 const adminPage = await consoleTab
@@ -639,12 +682,12 @@ if (await B.page.locator('.jump-bar').count()) {
   await B.page.getByRole('button', { name: '최신 메시지로 ↓' }).click()
   await B.page.locator('.body', { hasText: 'bulk 69' }).waitFor()
 }
-await B.page.getByRole('button', { name: '🔍 검색' }).click()
+await B.page.getByRole('button', { name: '검색', exact: true }).click()
 await B.page.getByLabel('메시지 검색').fill('스레드 답글')
 await B.page.locator('.hit', { hasText: '스레드 답글입니다' }).click()
 await B.page.locator('.thread-panel .body', { hasText: '스레드 답글입니다' }).waitFor()
 await B.page.getByRole('button', { name: '스레드 닫기' }).click()
-await B.page.getByRole('button', { name: '🔍 검색' }).click()
+await B.page.getByRole('button', { name: '검색', exact: true }).click()
 await B.page.getByLabel('메시지 검색').fill('비밀 메시지')
 await B.page.locator('.hit', { hasText: '🔒' }).click()
 await B.page.locator('.msg.flash', { hasText: '비밀 메시지' }).waitFor()

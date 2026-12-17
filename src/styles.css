@@ -148,16 +148,21 @@ input, textarea { font: inherit; color: var(--tx); }
 /* phase 2: message actions, threads, mentions, browser */
 .app.with-thread { grid-template-columns: 68px 248px 1fr 380px; }
 .msg-main { min-width: 0; flex: 1; }
-.acts { display: none; position: absolute; right: 18px; top: -14px; background: var(--bg2); border: 1px solid var(--line); border-radius: 8px; padding: 2px; z-index: 2; }
-.msg:hover .acts, .acts.open, .acts:focus-within { display: flex; }
-.acts > button { padding: 4px 7px; border-radius: 6px; color: var(--tx2); }
-.acts > button:hover { background: var(--bg3); }
+.icon { display: inline-block; flex: none; vertical-align: middle; }
+.msg:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+.acts { display: flex; position: absolute; right: 18px; top: -14px; background: var(--bg1); border: 1px solid var(--line); border-radius: 9px; padding: 2px; z-index: 2; visibility: hidden; }
+.msg:hover .acts, .msg:focus-within .acts, .acts.open { visibility: visible; }
+.acts > button { display: grid; place-items: center; width: 32px; height: 30px; border-radius: 6px; color: var(--tx2); }
+.acts > .react-trigger { color: var(--brand2); }
+.acts > button:hover, .acts > button[aria-expanded='true'] { background: var(--bg3); }
+.acts button:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
 .quick { position: absolute; right: 0; bottom: calc(100% + 4px); display: flex; gap: 2px; background: var(--bg2); border: 1px solid var(--line); border-radius: 8px; padding: 3px; }
 .quick button { font-size: 16px; padding: 3px 5px; border-radius: 6px; }
 .quick button:hover { background: var(--bg3); }
 button.re { cursor: pointer; color: var(--tx); }
 button.re:hover { border-color: var(--brand); }
 button.thread { display: block; padding: 0; }
+.thread .icon { width: 13px; height: 13px; margin-inline-end: 2px; }
 .thread span { color: var(--tx3); font-weight: 400; }
 .thread:hover { text-decoration: underline; }
 .ghost { padding: 4px 10px; border-radius: 6px; border: 1px solid var(--line); color: var(--tx2); font-size: 12px; }
@@ -304,7 +309,7 @@ button.link { display: inline; padding: 0; }
 .back, .members-btn { display: none; }
 .members-btn { display: inline; padding: 2px 6px; border-radius: 6px; color: var(--tx2); white-space: nowrap; }
 .members-btn:hover { background: var(--bg3); }
-@media (hover: none) { .msg.tapped .acts { display: flex; } }
+@media (hover: none) { .msg.tapped .acts { visibility: visible; } }
 @media (max-width: 760px) {
   .app, .app.no-members, .app.with-thread { grid-template-columns: 68px 1fr; height: 100dvh; }
   .app .main, .app .members, .app .thread-panel { display: none; }
@@ -345,9 +350,11 @@ button.link { display: inline; padding: 0; }
 .safety-note { margin: 0; font-size: 13px; color: var(--away); }
 .safety .send { align-self: flex-start; margin-left: 0; }
 
-/* read receipts */
-.read-heads { display: flex; justify-content: flex-end; gap: 2px; margin-top: 4px; }
+/* Keep the receipt lane the same width before and after anyone reads the message. */
+.timeline-feed > .msg[data-seq] { padding-inline-end: 74px; }
+.read-heads { position: absolute; inset-inline-end: 12px; bottom: 4px; display: flex; align-items: center; gap: 2px; user-select: none; }
 .read-heads .av { width: 16px; height: 16px; border-radius: 50%; font-size: 8px; }
+.read-more { padding-inline: 3px; border-radius: 5px; background: var(--bg3); color: var(--tx2); font-size: 10px; line-height: 16px; font-variant-numeric: tabular-nums; }
 
 /* in-app dialogs */
 .dialog-back { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: grid; place-items: center; z-index: 50; padding: 16px; }

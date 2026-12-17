@@ -6,6 +6,7 @@ import {
   openSafety, revokeInvite, updateConversation, useStore,
 } from '../store/client'
 import { confirmDialog, promptDialog } from './dialog'
+import { Icon } from './Icon'
 import { locale, t } from '../i18n'
 
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e))
@@ -93,7 +94,7 @@ export function ConversationMenu({ conv, label }: { conv: Conversation; label: s
   if (items.length === 0) return null
   return (
     <details className="menu">
-      <summary aria-label={t('Conversation menu')} title={t('Conversation menu')}>⋯</summary>
+      <summary aria-label={t('Conversation menu')} title={t('Conversation menu')}><Icon name="more" /></summary>
       <div className="menu-items">
         {items.map(([label, fn]) => <button key={label} className={label === t('Delete') ? 'danger' : ''} onClick={e => { close(e); fn() }}>{label}</button>)}
       </div>

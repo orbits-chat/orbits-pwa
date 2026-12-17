@@ -10,6 +10,7 @@ export interface Msg {
   content?: Content
   edited: boolean
   deleted: boolean
+  moderationReason?: string
   replyCount: number
   lastReplyAt: bigint
   /** emoji -> user ids (as strings) */
@@ -55,20 +56,32 @@ export function foldAll(events: Iterable<Event>): { top: Msg[]; bySeq: Map<bigin
       }
       // action: not shown
     } else if (b.case === 'redacted') {
-      const m: Msg = { ...base, deleted: true }
+      if (b.value.targetSeq) { deferred.push(e); continue }
+      const m: Msg = { ...base, deleted: true, moderationReason: b.value.moderationReason || undefined }
       bySeq.set(e.seq, m)
-      top.push(m)
+      if (b.value.threadRootSeq) replies.push({ m, root: b.value.threadRootSeq })
+      else top.push(m)
     } else if (b.case === 'membership') {
       top.push({ ...base, system: { change: b.value.change, userId: b.value.userId, actorId: b.value.actorId } })
     }
     else if (b.case === 'ciphertext') {
       // decrypted ones arrive here as plain (the store swaps them); what is left cannot be read on this device
-      top.push({ ...base, undecryptable: true })
+      const m: Msg = { ...base, undecryptable: true }
+      bySeq.set(e.seq, m)
+      top.push(m)
     }
     // mls_commit: group changes, not shown
   }
 
   for (const e of deferred) {
+    if (e.body.case === 'redacted') {
+      const target = bySeq.get(e.body.value.targetSeq)
+      if (target && e.body.value.moderationReason) {
+        target.deleted = true
+        target.content = undefined
+        target.moderationReason = e.body.value.moderationReason
+      }
+    }
     if (e.body.case !== 'plain') continue
     const k = e.body.value.kind
     if (k.case === 'edit') {
@@ -77,10 +90,11 @@ export function foldAll(events: Iterable<Event>): { top: Msg[]; bySeq: Map<bigin
       if (t && !t.deleted && t.senderId === e.senderId) { t.content = k.value.content; t.edited = true }
     } else if (k.case === 'delete') {
       const t = bySeq.get(k.value.targetSeq)
-      if (t) { t.deleted = true; t.content = undefined }
+      // A decrypted peer event is not proof of moderator authority.
+      if (t && t.senderId === e.senderId) { t.deleted = true; t.content = undefined }
     } else if (k.case === 'reaction') {
       const t = bySeq.get(k.value.targetSeq)
-      if (!t) continue
+      if (!t || t.deleted) continue
       const who = String(e.senderId)
       let set = t.reactions.get(k.value.emoji)
       if (k.value.removed) {
@@ -95,10 +109,13 @@ export function foldAll(events: Iterable<Event>): { top: Msg[]; bySeq: Map<bigin
 
   const threads = new Map<string, Msg[]>()
   for (const { m, root: rootSeq } of replies) {
+    if (m.deleted && !m.moderationReason) continue
     const root = bySeq.get(rootSeq)
-    if (root && !m.deleted) { root.replyCount++; if (m.createdAt > root.lastReplyAt) root.lastReplyAt = m.createdAt }
+    if (root) { root.replyCount++; if (m.createdAt > root.lastReplyAt) root.lastReplyAt = m.createdAt }
     const k = String(rootSeq)
-    threads.set(k, [...(threads.get(k) ?? []), m])
+    const thread = threads.get(k)
+    if (thread) thread.push(m)
+    else threads.set(k, [m])
   }
-  return { top, bySeq, threads }
+  return { top: top.filter(m => !m.deleted || m.replyCount > 0 || m.moderationReason), bySeq, threads }
 }

@@ -387,6 +387,7 @@ export class E2ee {
       if (!rec) return { plains, membership, commits }
       let { state, processed } = rec
       const me = this.d.me()
+      const bySeq = new Map(events.map(e => [e.seq, e]))
       for (const e of [...events].sort((a, b) => (a.seq < b.seq ? -1 : 1))) {
         if (e.seq <= processed) continue
         if (e.seq !== processed + 1n) break // a gap: wait for Sync to fill it
@@ -414,10 +415,13 @@ export class E2ee {
             try {
               const plain = fromBinary(PlainSchema, bytes)
               plains.set(e.seq, plain)
-              // a deleted message's plaintext does not stay on this device either
-              if (plain.kind.case === 'delete') await this.d.db.secretDelete(`pt:${convId}:${pad(plain.kind.value.targetSeq)}`)
+              if (plain.kind.case === 'delete' && bySeq.get(plain.kind.value.targetSeq)?.senderId === e.senderId) {
+                await this.d.db.secretDelete(`pt:${convId}:${pad(plain.kind.value.targetSeq)}`)
+              }
             } catch { /* not a Plain */ }
           }
+        } else if (b.case === 'redacted' && b.value.moderationReason) {
+          await this.d.db.secretDelete(`pt:${convId}:${pad(b.value.targetSeq || e.seq)}`)
         } else if (b.case === 'membership' && b.value.change !== Membership_Change.CHANGE_UNSPECIFIED) {
           membership = true
         }

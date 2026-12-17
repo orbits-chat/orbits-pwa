@@ -7,6 +7,7 @@ import { buildMentions, parseBlocks, parseInline, safeHref, splitMentions } from
 const ev = (seq: number, sender: number, kind: Record<string, unknown>): Event =>
   create(EventSchema, { conversationId: 1n, seq: BigInt(seq), senderId: BigInt(sender), body: { case: 'plain', value: { kind } } } as never)
 const msg = (text: string, threadRootSeq = 0n) => ({ case: 'message', value: { content: { text }, threadRootSeq } })
+const redacted = (seq: bigint) => create(EventSchema, { seq, body: { case: 'redacted', value: {} } })
 
 describe('fold', () => {
   it('applies edits, deletes and reactions, even when they arrive before the target', () => {
@@ -21,11 +22,12 @@ describe('fold', () => {
       ev(8, 3, { case: 'reaction', value: { targetSeq: 1n, emoji: '👍', removed: true } }),
       ev(9, 2, { case: 'edit', value: { targetSeq: 1n, content: { text: 'hijack' } } }), // not the sender: ignored
     ]
-    const [a, b] = fold(events)
+    const visible = fold(events)
+    expect(visible.map(m => m.seq)).toEqual([1n])
+    const [a] = visible
     expect(a.content?.text).toBe('v3')
     expect(a.edited).toBe(true)
     expect([...a.reactions.get('👍')!]).toEqual(['2'])
-    expect(b.deleted).toBe(true)
   })
 
   it('counts thread replies on the root and hides them from the main timeline', () => {
@@ -34,13 +36,42 @@ describe('fold', () => {
     expect(out[0].replyCount).toBe(2)
   })
 
-  it('shows membership and redacted events', () => {
-    const out = fold([
+  it('keeps membership but shows a redacted message only when it anchors a visible thread', () => {
+    const events = [
       create(EventSchema, { seq: 1n, body: { case: 'membership', value: { change: 1, userId: 7n, actorId: 7n } } }),
-      create(EventSchema, { seq: 2n, body: { case: 'redacted', value: {} } }),
-    ])
+      redacted(2n), redacted(3n), ev(4, 2, msg('reply', 3n)),
+    ]
+    const out = fold(events)
+    expect(out.map(m => m.seq)).toEqual([1n, 3n])
     expect(out[0].system?.userId).toBe(7n)
-    expect(out[1].deleted).toBe(true)
+    expect(out[1]).toMatchObject({ deleted: true, replyCount: 1 })
+    const deletedReply = ev(5, 2, { case: 'delete', value: { targetSeq: 4n } })
+    expect(fold([...events, deletedReply]).map(m => m.seq)).toEqual([1n])
+  })
+})
+
+describe('moderation', () => {
+  const marker = (seq: bigint, targetSeq = 0n, threadRootSeq = 0n) => create(EventSchema, {
+    seq, body: { case: 'redacted', value: { moderationReason: 'Spam', targetSeq, threadRootSeq } },
+  })
+
+  it('ignores a peer delete but keeps one moderator placeholder after a live removal or reload', () => {
+    const original = ev(1, 1, msg('removed'))
+    const forged = ev(2, 2, { case: 'delete', value: { targetSeq: 1n } })
+    expect(fold([original, forged])[0].content?.text).toBe('removed')
+    for (const first of [original, marker(1n)]) {
+      const visible = fold([first, marker(3n, 1n)])
+      expect(visible).toHaveLength(1)
+      expect(visible[0]).toMatchObject({ seq: 1n, deleted: true, moderationReason: 'Spam' })
+      expect(visible[0].content).toBeUndefined()
+    }
+  })
+
+  it('keeps a removed reply in its plain thread after history reload', () => {
+    const { top, threads } = foldAll([ev(1, 1, msg('root')), marker(2n, 0n, 1n), marker(3n, 2n)])
+    expect(top.map(m => m.seq)).toEqual([1n])
+    expect(top[0].replyCount).toBe(1)
+    expect(threads.get('1')?.[0]).toMatchObject({ seq: 2n, moderationReason: 'Spam' })
   })
 })
 
@@ -92,6 +123,6 @@ describe('phase 2', () => {
 
   it('collects thread replies per root', () => {
     const { threads } = foldAll([ev(1, 1, msg('root')), ev(2, 2, msg('r1', 1n)), ev(3, 2, { case: 'delete', value: { targetSeq: 2n } }), ev(4, 1, msg('r2', 1n))])
-    expect(threads.get('1')!.map(m => [m.content?.text, m.deleted])).toEqual([[undefined, true], ['r2', false]])
+    expect(threads.get('1')!.map(m => m.content?.text)).toEqual(['r2'])
   })
 })

@@ -7,14 +7,15 @@ import { splitMentions, type Pick } from '../lib/text'
 import { platform } from '../platform'
 import {
   closeThread, deleteMessage, discardSend, editMessage, getState, hasScope, invokeAction, leaveJump, loadOlder,
-  loadOlderInJump, markRead, nameOf, openThread, react, retrySend, sendMessage, stopStream, threadKey, useStore, type State, type Stream,
+  loadOlderInJump, markRead, moderateMessage, nameOf, openThread, react, retrySend, sendMessage, stopStream, threadKey, useStore, type State, type Stream,
 } from '../store/client'
 import type { OutboxItem } from '../store/db'
 import { Avatar, formatDay, formatTime } from './common'
+import { Icon } from './Icon'
 import { Attachments } from './Attachments'
 import { Composer } from './Composer'
 import { MessageText } from './Message'
-import { confirmDialog } from './dialog'
+import { confirmDialog, promptDialog } from './dialog'
 import { t } from '../i18n'
 
 type Folded = ReturnType<typeof foldAll>
@@ -30,13 +31,17 @@ const QUICK = ['👍', '❤️', '😂', '🎉', '👀', '🙏', '🔥', '✅']
 
 interface Ctx { convId: string; wsId: string; meId?: bigint; canModerate: boolean; inThread?: boolean }
 
+function canModerateIn(s: State, wsId: string) {
+  return s.workspaces.some(w => String(w.id) === wsId && w.moderatorDeletionEnabled) && hasScope(s, wsId, 'messages:moderate')
+}
+
 export function Timeline({ conv }: { conv: Conversation }) {
   const id = String(conv.id)
   const wsId = String(conv.workspaceId)
   const tl = useStore(s => s.timelines.get(id))
   const outbox = useStore(s => s.outbox)
   const me = useStore(s => s.me)
-  const canModerate = useStore(s => hasScope(s, wsId, 'messages:moderate'))
+  const canModerate = useStore(s => canModerateIn(s, wsId))
   useStore(s => s.members) // re-render when names change
   const pending = useMemo(() => outbox.filter(o => o.convId === id && (o.kind ?? 'message') === 'message' && !o.threadRootSeq), [outbox, id])
   const streams = useStore(s => s.streams)
@@ -95,7 +100,7 @@ export function Timeline({ conv }: { conv: Conversation }) {
     tryRead()
   }
 
-  // read receipts (CG 10, conversations of up to 50 members): each member's avatar under the newest message they read
+  // Each member's receipt belongs to the newest visible message they've read (CG 10).
   const readAt = useMemo(() => {
     const out = new Map<bigint, string>() // message seq -> comma-joined user ids
     if (past) return out
@@ -126,7 +131,7 @@ export function Timeline({ conv }: { conv: Conversation }) {
   }
 
   return (
-    <div className="feed" ref={feed} onScroll={onScroll} role="log" aria-live="polite">
+    <div className="feed timeline-feed" ref={feed} onScroll={onScroll} role="log" aria-live="polite">
       {(past ? !jump!.hasMore && !jump!.loading : tl && !tl.hasMore) && <div className="feed-top">{t('This is the start of the conversation')}</div>}
       {(past ? jump!.loading : tl?.loading) && <div className="feed-top">{t('Loading…')}</div>}
       {rows}
@@ -214,29 +219,37 @@ type RowProps = { m: Msg; cont: boolean; ctx: Ctx; readers?: string }
 function sameRow(a: RowProps, b: RowProps) {
   const x = a.m, y = b.m
   return a.cont === b.cont && a.ctx === b.ctx && a.readers === b.readers && x.seq === y.seq && x.content === y.content && x.edited === y.edited &&
-    x.deleted === y.deleted && x.undecryptable === y.undecryptable && x.replyCount === y.replyCount &&
+    x.deleted === y.deleted && x.moderationReason === y.moderationReason && x.undecryptable === y.undecryptable && x.replyCount === y.replyCount &&
     x.lastReplyAt === y.lastReplyAt && reactionsKey(x) === reactionsKey(y)
 }
 
 const MessageRow = memo(function MessageRow({ m, cont, ctx, readers }: { m: Msg; cont: boolean; ctx: Ctx; readers?: string }) {
   const [editing, setEditing] = useState(false)
   const [picker, setPicker] = useState(false)
+  const reactButton = useRef<HTMLButtonElement>(null)
   const [tapped, setTapped] = useState(false) // touch screens have no hover: a tap shows the actions
   useStore(s => s.members)
   const name = (uid: bigint) => nameOf(getState(), ctx.wsId, uid)
   const mine = m.senderId === ctx.meId
   const mentioned = m.content?.mentions.some(x => x.target.case === 'userId' && x.target.value === ctx.meId)
   const alive = !m.deleted && !!m.content
+  const readerIds = readers?.split(',') ?? []
+  const readLabel = readerIds.length ? t('Read by {names}', { names: readerIds.map(u => name(BigInt(u))).join(', ') }) : undefined
+
+  function closePicker() {
+    setPicker(false)
+    reactButton.current?.focus()
+  }
 
   function toggle(emoji: string) {
     const users = m.reactions.get(emoji)
     void react(ctx.convId, m.seq, emoji, !!ctx.meId && !!users?.has(String(ctx.meId)))
-    setPicker(false)
+    if (picker) closePicker()
   }
 
   return (
     <div className={`msg${cont ? ' cont' : ''}${mentioned ? ' hl' : ''}${tapped ? ' tapped' : ''}`} data-seq={String(m.seq)}
-      onClick={e => { if (!(e.target as HTMLElement).closest('button, a, select, textarea, input')) setTapped(!tapped) }}>
+      tabIndex={alive && !editing ? 0 : undefined} onClick={e => { if (!(e.target as HTMLElement).closest('button, a, select, textarea, input')) setTapped(!tapped) }}>
       {cont ? <span className="gut">{formatTime(m.createdAt, true)}</span> : <Avatar id={m.senderId} ws={ctx.wsId} name={name(m.senderId)} />}
       <div className="msg-main">
         {!cont && (
@@ -254,19 +267,15 @@ const MessageRow = memo(function MessageRow({ m, cont, ctx, readers }: { m: Msg;
         ) : (
           <div className="body">
             {alive ? <MessageText content={m.content!} nameOf={name} />
-              : m.undecryptable ? <span className="del">{t('🔒 An encrypted message this device cannot read')}</span>
+              : m.moderationReason ? <span className="del">{t('Deleted by a moderator')} · {m.moderationReason}</span>
+              : !m.deleted && m.undecryptable ? <span className="del">{t('🔒 An encrypted message this device cannot read')}</span>
               : <span className="del">{t('This message was deleted')}</span>}
             {m.edited && alive && <span className="edited">{t('(edited)')}</span>}
           </div>
         )}
         {alive && <Attachments list={m.content!.attachments} />}
         {alive && !editing && <Blocks key={m.edited ? 'e' : 'o'} blocks={m.content!.blocks} ctx={ctx} seq={m.seq} />}
-        {readers && (
-          <div className="read-heads" aria-label={t('Read by {names}', { names: readers.split(',').map(u => name(BigInt(u))).join(', ') })}>
-            {readers.split(',').map(u => <span key={u} title={t('{name} read this', { name: name(BigInt(u)) })}><Avatar id={BigInt(u)} ws={ctx.wsId} name={name(BigInt(u))} /></span>)}
-          </div>
-        )}
-        {m.reactions.size > 0 && (
+        {alive && m.reactions.size > 0 && (
           <div className="reacts">
             {[...m.reactions].map(([emoji, users]) => (
               <button key={emoji} className={`re${ctx.meId && users.has(String(ctx.meId)) ? ' mine' : ''}`}
@@ -278,18 +287,31 @@ const MessageRow = memo(function MessageRow({ m, cont, ctx, readers }: { m: Msg;
         )}
         {m.replyCount > 0 && !ctx.inThread && (
           <button className="thread" onClick={() => void openThread(ctx.convId, m.seq)}>
-            {t('{n} replies', { n: m.replyCount })} <span>· {t('last reply {time}', { time: formatTime(m.lastReplyAt) })}</span>
+            <Icon name="thread" /> {t('{n} replies', { n: m.replyCount })} <span>· {t('last reply {time}', { time: formatTime(m.lastReplyAt) })}</span>
           </button>
         )}
       </div>
+      {readLabel && (
+        <div className="read-heads" role="img" aria-label={readLabel}>
+          {readerIds.slice(0, 2).map(u => <span key={u} title={t('{name} read this', { name: name(BigInt(u)) })}><Avatar id={BigInt(u)} ws={ctx.wsId} name={name(BigInt(u))} /></span>)}
+          {readerIds.length > 2 && <span className="read-more" title={readLabel}>+{readerIds.length - 2}</span>}
+        </div>
+      )}
       {alive && !editing && (
-        <div className={`acts${picker ? ' open' : ''}`}>
+        <div className={`acts${picker ? ' open' : ''}`} onKeyDown={e => { if (picker && e.key === 'Escape') closePicker() }}>
+          <button ref={reactButton} className="react-trigger" onClick={() => setPicker(!picker)} title={t('React')} aria-label={t('React')} aria-expanded={picker}><Icon name="reaction" /></button>
           {picker && <div className="quick">{QUICK.map(e => <button key={e} onClick={() => toggle(e)} aria-label={t('React with {emoji}', { emoji: e })}>{e}</button>)}</div>}
-          <button onClick={() => setPicker(!picker)} title={t('React')} aria-label={t('React')}>😀</button>
-          {!ctx.inThread && <button onClick={() => void openThread(ctx.convId, m.seq)} title={t('Reply in thread')} aria-label={t('Reply in thread')}>🧵</button>}
-          {mine && <button onClick={() => setEditing(true)} title={t('Edit')} aria-label={t('Edit')}>✎</button>}
-          {(mine || ctx.canModerate) && (
-            <button onClick={async () => { if (await confirmDialog({ title: t('Delete message'), body: t('Delete this message? This cannot be undone.'), confirm: t('Delete'), danger: true })) void deleteMessage(ctx.convId, m.seq) }} title={t('Delete')} aria-label={t('Delete')}>🗑</button>
+          {!ctx.inThread && <button onClick={() => void openThread(ctx.convId, m.seq)} title={t('Reply in thread')} aria-label={t('Reply in thread')}><Icon name="thread" /></button>}
+          {mine && <button onClick={() => setEditing(true)} title={t('Edit')} aria-label={t('Edit')}><Icon name="edit" /></button>}
+          {mine && (
+            <button onClick={async () => { if (await confirmDialog({ title: t('Delete message'), body: t('Delete this message? This cannot be undone.'), confirm: t('Delete'), danger: true })) void deleteMessage(ctx.convId, m.seq) }} title={t('Delete')} aria-label={t('Delete')}><Icon name="delete" /></button>
+          )}
+          {!mine && ctx.canModerate && (
+            <button onClick={async () => {
+              const reason = await promptDialog({ title: t('Delete as moderator'), label: t('Removal reason'),
+                body: t('The reason will be visible to everyone in this conversation.'), confirm: t('Delete'), danger: true, maxLength: 240 })
+              if (reason) void moderateMessage(ctx.convId, m.seq, reason)
+            }} title={t('Delete as moderator')} aria-label={t('Delete as moderator')}><Icon name="delete" /></button>
           )}
         </div>
       )}
@@ -337,12 +359,13 @@ export function ThreadPanel({ conv, rootSeq }: { conv: Conversation; rootSeq: bi
   const extra = useStore(s => s.threadEvents.get(threadKey(convId, rootSeq)))
   const outbox = useStore(s => s.outbox)
   const me = useStore(s => s.me)
-  const canModerate = useStore(s => hasScope(s, wsId, 'messages:moderate'))
+  const canModerate = useStore(s => canModerateIn(s, wsId))
   const ctx = useMemo<Ctx>(() => ({ convId, wsId, meId: me?.id, canModerate, inThread: true }), [convId, wsId, me?.id, canModerate])
   const events = useMemo(() => new Map([...(extra ?? []), ...(tl?.events ?? [])]), [tl?.events, extra])
   const f = useMemo(() => foldAll(events.values()), [events])
   const root = f.bySeq.get(rootSeq)
   const replies = f.threads.get(String(rootSeq)) ?? []
+  const shownRoot = root?.deleted && !root.moderationReason && !replies.length ? undefined : root
   const pending = outbox.filter(o => o.convId === convId && o.threadRootSeq === String(rootSeq) && (o.kind ?? 'message') === 'message')
   const streams = useStore(s => s.streams)
   const live = [...streams.values()].filter(st => st.convId === convId && st.threadRootSeq === rootSeq)
@@ -351,10 +374,11 @@ export function ThreadPanel({ conv, rootSeq }: { conv: Conversation; rootSeq: bi
 
   return (
     <aside className="thread-panel" aria-label={t('Thread')}>
-      <div className="top"><b>{t('Thread')}</b><div className="tools"><button onClick={closeThread} aria-label={t('Close the thread')}>✕</button></div></div>
+      <div className="top"><b>{t('Thread')}</b><div className="tools"><button onClick={closeThread} aria-label={t('Close the thread')}><Icon name="close" /></button></div></div>
       <div className="feed">
-        {root ? <MessageRow m={root} cont={false} ctx={ctx} /> : <div className="feed-top">{t('Loading…')}</div>}
-        {replies.length > 0 && <div className="day">{t('{n} replies', { n: replies.filter(r => !r.deleted).length })}</div>}
+        {!root && <div className="feed-top">{t('Loading…')}</div>}
+        {shownRoot && <MessageRow m={shownRoot} cont={false} ctx={ctx} />}
+        {replies.length > 0 && <div className="day">{t('{n} replies', { n: replies.length })}</div>}
         {replies.map((r, i) => (
           <MessageRow key={String(r.seq)} m={r} ctx={ctx}
             cont={i > 0 && replies[i - 1].senderId === r.senderId && r.createdAt - replies[i - 1].createdAt < GROUP_MS} />
@@ -363,7 +387,7 @@ export function ThreadPanel({ conv, rootSeq }: { conv: Conversation; rootSeq: bi
         {pending.map(o => <PendingRow key={o.id} item={o} me={me ? { id: me.id, name: nameOf(getState(), wsId, me.id), ws: wsId } : undefined} />)}
         <div ref={end} />
       </div>
-      <Composer key={`t${convId}:${rootSeq}`} convId={convId} wsId={wsId} placeholder={t('Reply in the thread')} disabled={conv.archived} encrypted={conv.e2ee}
+      <Composer key={`t${convId}:${rootSeq}`} convId={convId} wsId={wsId} placeholder={t('Reply in the thread')} disabled={conv.archived || (root?.deleted === true && !conv.e2ee)} encrypted={conv.e2ee}
         onSubmit={(text, picks, atts) => void sendMessage(convId, text, picks, rootSeq, atts)} />
       <div style={{ height: 10 }} />
     </aside>
