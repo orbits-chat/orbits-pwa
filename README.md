@@ -139,6 +139,13 @@ After publication, tag-specific download URLs remain available while the release
 `https://github.com/orbits-chat/orbits-pwa/releases/download/desktop-v0.1.1-macos/orbits-0.1.1-universal.dmg`
 (and the same filename with `.zip`). GitHub Actions artifacts are temporary; use the release assets for links.
 
+For a Linux-only test release, push `desktop-vX.Y.Z-linux` matching `desktop/package.json`
+(e.g. `desktop-v0.1.1-linux`). It checks the client and builds only the amd64 `.deb` and `.AppImage`,
+then publishes a prerelease with `SHA256SUMS` without changing the latest stable release.
+No signing certificates or additional secrets are required. After publication, the tag-specific downloads are:
+- [Debian package](https://github.com/orbits-chat/orbits-pwa/releases/download/desktop-v0.1.1-linux/orbits-0.1.1-x64.deb)
+- [AppImage](https://github.com/orbits-chat/orbits-pwa/releases/download/desktop-v0.1.1-linux/orbits-0.1.1-x64.AppImage)
+
 Configure `MAC_CSC_LINK`, `MAC_CSC_KEY_PASSWORD`, the three Apple notarization secrets above, and `WIN_CSC_LINK`
 with `WIN_CSC_KEY_PASSWORD` in the release repository. The workflow does not publish if a platform build, signing,
 or verification fails.

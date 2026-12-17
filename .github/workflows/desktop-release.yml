@@ -20,6 +20,8 @@ jobs:
           ${{ fromJSON(
             github.ref_type == 'tag' && endsWith(github.ref_name, '-macos')
             && '[{"platform":"macos","runner":"macos-latest","assets":"desktop/dist/*.dmg\ndesktop/dist/*.zip"}]'
+            || github.ref_type == 'tag' && endsWith(github.ref_name, '-linux')
+            && '[{"platform":"linux","runner":"ubuntu-latest","assets":"desktop/dist/*.deb\ndesktop/dist/*.AppImage"}]'
             || '[{"platform":"linux","runner":"ubuntu-latest","assets":"desktop/dist/*.deb\ndesktop/dist/*.AppImage"},
                  {"platform":"macos","runner":"macos-latest","assets":"desktop/dist/*.dmg\ndesktop/dist/*.zip"},
                  {"platform":"windows","runner":"windows-latest","assets":"desktop/dist/*.exe"}]'
@@ -34,7 +36,7 @@ jobs:
           cache-dependency-path: desktop/package-lock.json
       - name: Check release version
         if: startsWith(github.ref, 'refs/tags/')
-        run: node -e "if (process.env.GITHUB_REF_NAME.replace(/-macos$/, '') !== 'desktop-v' + require('./desktop/package.json').version) process.exit(1)"
+        run: node -e "if (process.env.GITHUB_REF_NAME.replace(/-(macos|linux)$/, '') !== 'desktop-v' + require('./desktop/package.json').version) process.exit(1)"
       - name: Check the client
         if: matrix.platform == 'linux'
         run: |
@@ -109,7 +111,7 @@ jobs:
           sha256sum -- "${assets[@]}" > SHA256SUMS
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
             release_args=()
-            if [[ "$GITHUB_REF_NAME" == *-macos ]]; then
+            if [[ "$GITHUB_REF_NAME" == *-macos || "$GITHUB_REF_NAME" == *-linux ]]; then
               release_args+=(--prerelease --latest=false)
             fi
             gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
