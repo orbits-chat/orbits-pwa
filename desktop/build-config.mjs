@@ -49,7 +49,7 @@ export function createBuildConfig({ target = 'linux', flavor = 'prod', edition =
       fixedServer: url?.origin ?? '', requireSandbox: sandboxedAppImage,
     },
     linux: {
-      ...base.linux, icon: `icons/${flavor}/icon-1024.png`, artifactName, executableName: executable,
+      ...base.linux, icon: `icons/${flavor}/icon-512.png`, artifactName, executableName: executable,
       ...(target === 'linux-deb' ? { target: 'deb' } : {}),
     },
     ...(sandboxedAppImage ? { appImage: { executableArgs: [] } } : {}),

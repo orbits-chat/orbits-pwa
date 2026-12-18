@@ -97,6 +97,7 @@ def main():
         save(icon, desk / 'icon-1024.png')
         save(macos_tile(icon), desk / 'icon-mac-1024.png')
         save(icon.resize((192, 192), Image.LANCZOS), desk / 'icon-192.png')
+        save(icon.resize((512, 512), Image.LANCZOS), desk / 'icon-512.png')  # Linux: hicolor stops at 512x512
     for f in (ROOT / 'branding/prod/web').iterdir():
         save(Image.open(f), ROOT / 'public/icons' / f.name)
     save(silhouette(prod_source, 36), ROOT / 'desktop/icons/tray-template.png')  # 18 pt at 2x

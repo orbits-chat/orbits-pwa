@@ -1,10 +1,13 @@
 {
   "name": "orbits-desktop",
   "productName": "orbits",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "orbits desktop app: the orbits PWA from your server in its own window",
   "main": "main.js",
-  "author": { "name": "Startup Meme Lab", "email": "orbits-admin@startupme.me" },
+  "author": {
+    "name": "Startup Meme Lab",
+    "email": "orbits-admin@startupme.me"
+  },
   "homepage": "https://github.com/orbits-chat/orbits-pwa",
   "license": "Apache-2.0",
   "private": true,
@@ -32,15 +35,23 @@
       "icons/**"
     ],
     "extraResources": [
-      { "from": "../LICENSE", "to": "LICENSE" },
-      { "from": "../NOTICE", "to": "NOTICE" }
+      {
+        "from": "../LICENSE",
+        "to": "LICENSE"
+      },
+      {
+        "from": "../NOTICE",
+        "to": "NOTICE"
+      }
     ],
     "linux": {
       "target": "AppImage",
       "category": "Network;InstantMessaging",
       "syncDesktopName": true
     },
-    "win": { "target": "nsis" },
+    "win": {
+      "target": "nsis"
+    },
     "mac": {
       "target": [
         {
