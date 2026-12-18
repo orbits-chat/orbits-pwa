@@ -98,6 +98,16 @@ describe('text', () => {
     expect(firstPreviewUrl('```\nhttps://skip.example\n``` mailto:foo@example.com')).toBeUndefined()
   })
 
+  it('links bare domains on well-known TLDs only', () => {
+    expect(parseInline('see youtube.com/watch?v=x, ok')).toEqual([
+      { t: 'text', v: 'see ' }, { t: 'link', v: 'youtube.com/watch?v=x', href: 'https://youtube.com/watch?v=x' }, { t: 'text', v: ', ok' },
+    ])
+    expect(parseInline('naver.co.kr.')[0]).toEqual({ t: 'link', v: 'naver.co.kr', href: 'https://naver.co.kr/' })
+    for (const plain of ['notes.txt', 'install.sh', 'a@b.com', 'v0.1.5', 'example.community', 'foo.combo'])
+      expect(parseInline(plain)).toEqual([{ t: 'text', v: plain }])
+    expect(firstPreviewUrl('watch youtu.be/abc')).toBe('https://youtu.be/abc')
+  })
+
   it('parses lightweight markdown without HTML', () => {
     expect(parseInline('a **b** `c` *d* https://x.io/p.')).toEqual([
       { t: 'text', v: 'a ' }, { t: 'bold', v: [{ t: 'text', v: 'b' }] }, { t: 'text', v: ' ' }, { t: 'code', v: 'c' },

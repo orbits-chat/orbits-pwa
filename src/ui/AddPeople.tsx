@@ -1,6 +1,6 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import type { Member } from '../gen/orbits/v1/auth_pb'
-import { Conversation_Kind, type Conversation } from '../gen/orbits/v1/timeline_pb'
+import type { Conversation } from '../gen/orbits/v1/timeline_pb'
 import { addMembers, createInvite, getState, hasScope, nameOf, notice, searchMembers, useStore } from '../store/client'
 import { Avatar } from './common'
 import { InviteLinks } from './Manage'
@@ -65,41 +65,49 @@ export function MemberPicker({ wsId, action, e2eeOption, exclude = [], onDone, o
   )
 }
 
-type Tab = 'members' | 'email' | 'link'
-
-/** "Add members" from a conversation's member list: people already in the workspace, or new people by email or link. */
+/** "Add members" from a conversation's member list: only people already in the workspace. */
 export function AddPeopleDialog({ conv, onClose }: { conv: Conversation; onClose(): void }) {
   const wsId = String(conv.workspaceId)
   const canInvite = useStore(s => hasScope(s, wsId, 'members:invite'))
-  const canAdd = conv.kind !== Conversation_Kind.DM
-  const tabs = ([['members', t('Workspace members'), canAdd], ['email', t('Invite by email'), canInvite], ['link', t('Invite link'), canInvite]] as const)
-    .filter(x => x[2])
-  const [tab, setTab] = useState<Tab>(tabs[0]?.[0] ?? 'members')
+  const [inviting, setInviting] = useState(false)
+  if (inviting) return <InviteDialog wsId={wsId} onClose={onClose} />
+  return (
+    <Modal title={t('Add members')} onClose={onClose}>
+      <MemberPicker wsId={wsId} action={t('Add')} exclude={conv.memberIds} onClose={onClose}
+        onInvite={canInvite ? () => setInviting(true) : undefined}
+        onDone={ids => { onClose(); addMembers(String(conv.id), ids).catch(e => notice(errMsg(e))) }} />
+    </Modal>
+  )
+}
+
+/** "Invite people" next to the workspace name: new people by email or a reusable link. */
+export function InviteDialog({ wsId, onClose }: { wsId: string; onClose(): void }) {
+  const [tab, setTab] = useState<'email' | 'link'>('email')
+  return (
+    <Modal title={t('Invite people')} onClose={onClose}>
+      <div className="tabs" role="tablist">
+        {([['email', t('Invite by email')], ['link', t('Invite link')]] as const).map(([id, label]) =>
+          <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>)}
+      </div>
+      {tab === 'email' ? <EmailInvite wsId={wsId} onSent={onClose} /> : <InviteLinks wsId={wsId} />}
+    </Modal>
+  )
+}
+
+function Modal({ title, onClose, children }: { title: string; onClose(): void; children: ReactNode }) {
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     document.addEventListener('keydown', k)
     return () => document.removeEventListener('keydown', k)
   }, [onClose])
-
   return (
     <div className="dialog-back" onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}>
       <div className="dialog wide" role="dialog" aria-modal="true" aria-labelledby="add-people-title">
         <div className="dialog-head">
-          <h2 id="add-people-title">{t('Add members')}</h2>
+          <h2 id="add-people-title">{title}</h2>
           <button className="ghost" onClick={onClose} aria-label={t('Close')}>✕</button>
         </div>
-        {tabs.length > 1 && (
-          <div className="tabs" role="tablist">
-            {tabs.map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>)}
-          </div>
-        )}
-        {tab === 'members' && (
-          <MemberPicker wsId={wsId} action={t('Add')} exclude={conv.memberIds} onClose={onClose}
-            onInvite={canInvite ? () => setTab('email') : undefined}
-            onDone={ids => { onClose(); addMembers(String(conv.id), ids).catch(e => notice(errMsg(e))) }} />
-        )}
-        {tab === 'email' && <EmailInvite wsId={wsId} onSent={onClose} />}
-        {tab === 'link' && <InviteLinks wsId={wsId} />}
+        {children}
       </div>
     </div>
   )
@@ -128,7 +136,7 @@ function EmailInvite({ wsId, onSent }: { wsId: string; onSent(): void }) {
       <label>{t('Email addresses')}
         <textarea autoFocus rows={3} value={text} onChange={e => setText(e.target.value)} placeholder="name@example.com, …" />
       </label>
-      <p className="muted small">{t('Each person gets a link to join the workspace, valid for 7 days. Add them to this conversation once they have joined.')}</p>
+      <p className="muted small">{t('Each person gets a link to join the workspace, valid for 7 days.')}</p>
       {bad.length > 0 && <div className="err" role="alert">{t('Not an email address: {list}', { list: bad.join(', ') })}</div>}
       {emails.length > MAX_EMAILS && <div className="err" role="alert">{t('At most {n} addresses at a time', { n: MAX_EMAILS })}</div>}
       {error && <div className="err" role="alert">{error}</div>}

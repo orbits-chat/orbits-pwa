@@ -244,6 +244,7 @@ async function startSession(token: string, deviceId: bigint) {
     wsId: workspaces[0] ? key(workspaces[0].id) : undefined,
   })
   if (state.wsId) void loadMembers(state.wsId)
+  restoreOnConnect = true // after the first sync, once E2EE is ready to read the timeline
 
   // MLS state must advance in one place: only one tab of this browser handles E2EE (GUIDE 9). A reload briefly
   // overlaps with the old page, so wait a moment before telling the user another tab has it.
@@ -295,6 +296,7 @@ async function startSession(token: string, deviceId: bigint) {
 // ================= connection lifecycle (CG 6)
 
 let pendingOpen: string | undefined
+let restoreOnConnect = false
 let pushRegistered = false
 
 async function onConnected() {
@@ -307,7 +309,9 @@ async function onConnected() {
     await Promise.all(ids.map(id => catchUp(id)))
     void maintainE2ee()
     if (pendingOpen && state.convs.has(pendingOpen)) void selectConversation(pendingOpen)
+    else if (restoreOnConnect && !state.convId && !state.panel && state.wsId) restoreView(state.wsId)
     pendingOpen = undefined
+    restoreOnConnect = false
     flushOutbox()
     void subscribePresence()
     // register this device for pushes on every start: cheap and idempotent (GUIDE 5)
@@ -374,12 +378,35 @@ function setTimeline(id: string, tl: Timeline) {
 
 const FAR_BEHIND = 200n
 
+// Where the user was in each workspace, so switching back (or reloading) reopens it. Per account, in this browser.
+type LastView = { convId: string; threadRootSeq?: string }
+const lastViewKey = () => `orbits:lastView:${state.me?.id ?? ''}`
+function lastViews(): Record<string, LastView> {
+  try { return JSON.parse(localStorage.getItem(lastViewKey()) ?? '{}') ?? {} } catch { return {} }
+}
+function rememberView() {
+  const conv = state.convId ? state.convs.get(state.convId) : undefined
+  if (!conv) return
+  const thread = state.thread?.convId === state.convId ? String(state.thread!.rootSeq) : undefined
+  try { localStorage.setItem(lastViewKey(), JSON.stringify({ ...lastViews(), [key(conv.workspaceId)]: { convId: state.convId, threadRootSeq: thread } })) } catch { /* storage full or blocked */ }
+}
+function restoreView(wsId: string) {
+  const v = lastViews()[wsId]
+  const conv = v && state.convs.get(v.convId)
+  if (!conv || key(conv.workspaceId) !== wsId || conv.archived) return
+  void selectConversation(v.convId)
+  if (v.threadRootSeq) void openThread(v.convId, BigInt(v.threadRootSeq))
+}
+
 export async function selectConversation(id: string) {
   const conv = state.convs.get(id)
-  if (conv) set({
-    convId: id, wsId: key(conv.workspaceId), panel: undefined,
-    thread: state.thread?.convId === id ? state.thread : undefined, jump: state.jump?.convId === id ? state.jump : undefined,
-  })
+  if (conv) {
+    set({
+      convId: id, wsId: key(conv.workspaceId), panel: undefined,
+      thread: state.thread?.convId === id ? state.thread : undefined, jump: state.jump?.convId === id ? state.jump : undefined,
+    })
+    rememberView()
+  }
   if (state.timelines.has(id)) {
     void subscribePresence()
     return
@@ -1081,6 +1108,7 @@ export const threadKey = (convId: string, rootSeq: bigint) => `${convId}:${rootS
 
 export async function openThread(convId: string, rootSeq: bigint) {
   set({ thread: { convId, rootSeq } })
+  rememberView()
   const conv = state.convs.get(convId)
   if (!conv || conv.e2ee) return
   const k = threadKey(convId, rootSeq)
@@ -1101,7 +1129,7 @@ export async function openThread(convId: string, rootSeq: bigint) {
   }
 }
 
-export function closeThread() { set({ thread: undefined }) }
+export function closeThread() { set({ thread: undefined }); rememberView() }
 
 // ================= channels, DMs, conversation management
 
@@ -1238,7 +1266,12 @@ export async function updateProfile(wsId: string, v: { displayName?: string; tit
 
 export async function updateMe(v: { displayName?: string; locale?: string }) {
   const me = await rest('PUT', '/v1/me', MeSchema, { schema: UpdateMeSchema, value: v })
-  set({ me: me.user, account: me })
+  const id = me.user ? key(me.user.id) : undefined
+  const members = new Map([...state.members].map(([ws, m]) => {
+    const mine = id ? m.get(id) : undefined
+    return [ws, mine && me.user ? withEntry(m, id!, { ...mine, user: me.user }) : m]
+  }))
+  set({ me: me.user, account: me, members }) // the sidebar and messages read names from members
   if (v.locale !== undefined) applyLocale(me.locale)
 }
 
@@ -1426,6 +1459,7 @@ export function selectWorkspace(id: string) {
   set({ wsId: id, convId: undefined, thread: undefined, panel: undefined })
   void loadMembers(id)
   void subscribePresence()
+  restoreView(id)
 }
 
 async function loadMembers(wsId: string) {

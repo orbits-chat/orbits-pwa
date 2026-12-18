@@ -263,6 +263,10 @@ button.blk:hover:not(:disabled) { border-color: var(--brand); }
 /* invites, members, conversation menu */
 .side header .ghost { padding: 2px 8px; font-size: 11px; white-space: nowrap; flex: none; }
 .side header .ghost:first-of-type { margin-left: auto; }
+.side header .icon-btn { flex: none; display: grid; place-items: center; color: var(--tx3); padding: 3px; border-radius: 6px; margin-right: auto; }
+.side header .icon-btn ~ .ghost { margin-left: 0; }
+.side header .icon-btn:hover { background: var(--bg3); color: var(--tx); }
+.side header .icon-btn svg { width: 17px; height: 17px; }
 .invite-made { margin-top: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg2); display: flex; flex-direction: column; gap: 8px; }
 .invite-made p { margin: 0; color: var(--tx2); font-size: 13px; }
 .invite-made code { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; background: var(--bg0); padding: 4px 8px; border-radius: 6px; overflow-wrap: anywhere; }

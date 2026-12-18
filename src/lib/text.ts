@@ -80,7 +80,10 @@ export type Inline =
 
 export type Block = { t: 'para'; v: Inline[] } | { t: 'pre'; v: string }
 
-const INLINE = /(`[^`\n]+`)|(\*\*[^*\n]+\*\*)|(\*[^*\n]+\*|_[^_\n]+_)|((?:https?:\/\/|mailto:)[^\s<>]+[^\s<>.,;:!?)\]'"])/
+// Bare domains link only on well-known TLDs, so file names (`notes.txt`, `install.sh`) and words stay text.
+const TLDS = 'com|net|org|edu|gov|io|dev|app|ai|co|me|kr|jp|de|uk|us|fr|cn|tw|hk|sg|eu|ca|au|tv|fm|gg|xyz|info|biz|page|site|blog|news|tech|cloud|online|store|shop|link|ly|be|ch|nl|es|se|fi|pl|ru|br|vn|th|ph|nz'
+const BARE = `(?<![\\w@./:-])((?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+(?:${TLDS})(?::\\d{1,5})?(?:[/?#][^\\s<>]*[^\\s<>.,;:!?)\\]'"])?)(?![\\w-])`
+const INLINE = new RegExp(String.raw`(\`[^\`\n]+\`)|(\*\*[^*\n]+\*\*)|(\*[^*\n]+\*|_[^_\n]+_)|((?:https?:\/\/|mailto:)[^\s<>]+[^\s<>.,;:!?)\]'"])|` + BARE, 'i')
 
 /** Lightweight markdown (CG 7): code blocks, inline code, bold, italics, autolinks. Produces data, never HTML. */
 export function parseInline(s: string): Inline[] {
@@ -94,7 +97,7 @@ export function parseInline(s: string): Inline[] {
     else if (m[2]) out.push({ t: 'bold', v: parseInline(tok.slice(2, -2)) })
     else if (m[3]) out.push({ t: 'italic', v: parseInline(tok.slice(1, -1)) })
     else {
-      const href = safeHref(tok)
+      const href = safeHref(m[5] ? `https://${tok}` : tok)
       out.push(href ? { t: 'link', v: tok, href } : { t: 'text', v: tok })
     }
     s = s.slice(m.index + tok.length)

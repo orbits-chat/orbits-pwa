@@ -14,7 +14,7 @@ import { confirmDialog } from './dialog'
 import { msg, t } from '../i18n'
 import { Composer } from './Composer'
 import { ConversationMenu } from './Manage'
-import { AddPeopleDialog, MemberPicker } from './AddPeople'
+import { AddPeopleDialog, InviteDialog, MemberPicker } from './AddPeople'
 import { SafetyPanel } from './Safety'
 import { SearchPanel } from './Search'
 import { ConversationLevel, SettingsPanel } from './Settings'
@@ -112,6 +112,7 @@ function Sidebar({ wsId, convId, browsing }: { wsId?: string; convId?: string; b
   const ws = s.workspaces.find(w => String(w.id) === wsId)
   const [creating, setCreating] = useState(false)
   const [dmPicking, setDmPicking] = useState(false)
+  const [inviting, setInviting] = useState(false)
   const { channels, dms } = useMemo(() => {
     const mine = [...s.convs.values()].filter(c => String(c.workspaceId) === wsId && !c.archived)
     return {
@@ -133,6 +134,10 @@ function Sidebar({ wsId, convId, browsing }: { wsId?: string; convId?: string; b
     <aside className="side">
       <header>
         <b>{ws?.name}</b>
+        {wsId && hasScope(s, wsId, 'members:invite') && (
+          <button className="icon-btn" onClick={() => setInviting(true)} title={t('Invite people')} aria-label={t('Invite people')}><Icon name="invite" /></button>
+        )}
+        {inviting && wsId && <InviteDialog wsId={wsId} onClose={() => setInviting(false)} />}
         {s.conn !== 'online' && <span className={`conn ${s.conn}`}>{s.conn === 'connecting' ? t('Connecting…') : t('Offline')}</span>}
         {(hasScope(s, wsId, 'workspace:admin') || s.serverScopes.includes('server:admin')) && (
           <button className="ghost" onClick={() => platform.openUrl(platform.appLink('/admin/'))} title={t('Admin console (new window)')}>{t('Admin')}</button>
@@ -180,8 +185,8 @@ function Sidebar({ wsId, convId, browsing }: { wsId?: string; convId?: string; b
         </div>
       )}
       <div className="me">
-        <Avatar id={me.id} ws={wsId} name={me.displayName || me.handle} presence={s.conn === 'online' ? PresenceStatus.ONLINE : PresenceStatus.OFFLINE} />
-        <div><b>{me.displayName || me.handle}</b><small>@{me.handle}</small></div>
+        <Avatar id={me.id} ws={wsId} name={nameOf(s, wsId, me.id)} presence={s.conn === 'online' ? PresenceStatus.ONLINE : PresenceStatus.OFFLINE} />
+        <div><b>{nameOf(s, wsId, me.id)}</b><small>@{me.handle}</small></div>
         <div className="ic">
           <button onClick={openSettings} title={t('Settings')} aria-label={t('Settings')}><Icon name="settings" /></button>
           <button onClick={() => void logout()} title={t('Sign out')} aria-label={t('Sign out')}>⎋</button>
