@@ -84,6 +84,8 @@ export interface State {
   e2eeWaiting: string[] // E2EE conversations this device asked to join and is not in yet
   safetyConv?: string // the conversation whose members the safety panel shows
   push: ReturnType<typeof platform.push.permission>
+  pushRegistered: boolean
+  pushBusy: boolean
   notif?: NotificationSettings
   e2eeBlocked: boolean // another tab or window of this browser owns the MLS state
 }
@@ -91,7 +93,7 @@ export interface State {
 const initial: State = {
   phase: 'boot', conn: 'offline', deviceId: 0n, serverScopes: [], workspaces: [],
   convs: new Map(), timelines: new Map(), members: new Map(), presence: new Map(), typing: new Map(), outbox: [],
-  threadEvents: new Map(), push: 'unsupported', streams: new Map(), e2eeBlocked: false, membersOpen: false, e2eePending: [], e2eeWaiting: [],
+  threadEvents: new Map(), push: 'unsupported', pushRegistered: false, pushBusy: false, streams: new Map(), e2eeBlocked: false, membersOpen: false, e2eePending: [], e2eeWaiting: [],
 }
 
 // ---- tiny store: immutable snapshots, React reads them with useSyncExternalStore
@@ -197,7 +199,6 @@ export async function logout() {
 
 async function endSession(message?: string) {
   const me = state.me
-  pushRegistered = false
   void platform.push.unsubscribe()
   platform.shareSession(null)
   socket?.close()
@@ -297,7 +298,6 @@ async function startSession(token: string, deviceId: bigint) {
 
 let pendingOpen: string | undefined
 let restoreOnConnect = false
-let pushRegistered = false
 
 async function onConnected() {
   set({ streams: new Map() }) // deltas sent while we were away are gone; finals come with Sync
@@ -315,7 +315,7 @@ async function onConnected() {
     flushOutbox()
     void subscribePresence()
     // register this device for pushes on every start: cheap and idempotent (GUIDE 5)
-    if (!pushRegistered && state.push === 'granted') void enablePush(false)
+    if (!state.pushRegistered && platform.push.permission() === 'granted') void enablePush(false)
     void loadNotificationSettings()
     lastPresence = undefined
     presenceActivity(platform.isActive())
@@ -1220,26 +1220,32 @@ function maybeNotify(convId: string, e: Event) {
 
 /** Subscribes this browser and registers it with the server. `ask` shows the permission prompt (user gesture only). */
 export async function enablePush(ask: boolean) {
+  const session = db
+  if (!session || state.pushBusy || state.pushRegistered) return
+  set({ pushBusy: true })
   try {
+    if (ask && platform.push.permission() === 'default') await platform.push.requestPermission?.()
+    if (db !== session || platform.push.permission() !== 'granted') return
     const { publicKey } = await rest('GET', '/v1/push/vapid-public-key', VapidKeySchema)
-    const sub = await platform.push.subscribe(publicKey, ask)
-    set({ push: platform.push.permission() })
-    if (!sub) return
+    if (db !== session) return
+    const sub = await platform.push.subscribe(publicKey)
+    if (!sub || db !== session) return
     await rest('PUT', '/v1/devices/current/push', null, {
       schema: PushRegistrationSchema,
       value: { channel: PushRegistration_Channel.WEB_PUSH, address: sub.endpoint, p256dh: sub.p256dh, auth: sub.auth },
     })
-    pushRegistered = true
+    if (db === session) set({ pushRegistered: true })
   } catch (e) {
-    set({ push: platform.push.permission() })
-    if (!unreachable(e)) notice(t('Could not turn on notifications: {error}', { error: errText(e) }))
+    if (db === session && (ask || !unreachable(e))) notice(t('Could not turn on notifications: {error}', { error: errText(e) }))
+  } finally {
+    if (db === session) set({ push: platform.push.permission(), pushBusy: false })
   }
 }
 
 export async function disablePush() {
   await rest('DELETE', '/v1/devices/current/push', null).catch(() => {})
   await platform.push.unsubscribe()
-  pushRegistered = false
+  set({ pushRegistered: false })
 }
 
 async function loadNotificationSettings() {

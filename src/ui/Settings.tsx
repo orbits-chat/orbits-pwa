@@ -16,9 +16,11 @@ function save(v: Parameters<typeof updateNotificationSettings>[0]) {
 
 export function PushStatus() {
   const push = useStore(s => s.push)
+  const registered = useStore(s => s.pushRegistered)
+  const busy = useStore(s => s.pushBusy)
   if (push === 'unsupported') return <p className="muted">{t('This browser does not support push notifications. On iOS they work only in the app added to the Home Screen.')}</p>
   if (push === 'denied') return <p className="muted">{t('Notifications are blocked in this browser. Allow them in the site settings.')}</p>
-  if (push === 'default') return <button className="send" onClick={() => void enablePush(true)}>{t('Turn on notifications on this device')}</button>
+  if (!registered) return <button className="send" disabled={busy} onClick={() => void enablePush(true)}>{busy ? t('Loading…') : t('Turn on notifications on this device')}</button>
   return (
     <div className="row-inline">
       <span>{t('✅ This device gets notifications')}</span>

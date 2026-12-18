@@ -885,6 +885,13 @@ console.log('✓ notification settings saved on the server')
 await B.ctx.grantPermissions(['notifications'], { origin: APP })
 // headless Chrome has no push service: stub the browser's subscribe() with a real P-256 key and auth secret
 await B.page.addInitScript(() => {
+  let permission = 'default'
+  Object.defineProperty(Notification, 'permission', { get: () => permission })
+  Notification.requestPermission = async () => {
+    if (!navigator.userActivation.isActive) throw new Error('Notification prompt requires a user gesture')
+    permission = 'granted'
+    return permission
+  }
   let sub = null
   PushManager.prototype.getSubscription = async () => sub
   PushManager.prototype.subscribe = async function (options) {
@@ -895,11 +902,21 @@ await B.page.addInitScript(() => {
     return sub
   }
 })
+let promptBeforeKeyFetch = false
+await B.page.route('**/v1/push/vapid-public-key', async route => {
+  promptBeforeKeyFetch = await B.page.evaluate(() => Notification.permission === 'granted')
+  await route.continue()
+}, { times: 1 })
+await B.page.route('**/v1/devices/current/push', route => route.fulfill({ status: 503 }), { times: 1 })
 await B.page.reload()
 await B.page.getByRole('button', { name: '설정', exact: true }).click()
 await B.page.getByRole('tab', { name: '알림' }).click()
 const enable = B.page.getByRole('button', { name: '이 기기에서 알림 켜기' })
-if (await enable.count()) await enable.click()
+await enable.click()
+await enable.waitFor()
+assert.ok(promptBeforeKeyFetch, 'permission prompt ran before fetching the server key')
+assert.equal(await B.page.getByText('이 기기에서 알림을 받습니다').count(), 0, 'failed registration does not claim success')
+await enable.click()
 await B.page.getByText('이 기기에서 알림을 받습니다').waitFor({ timeout: 15000 })
 let devices
 for (let i = 0; i < 30; i++) {
@@ -909,7 +926,7 @@ for (let i = 0; i < 30; i++) {
 }
 if (!devices.devices.find(d => d.current)?.pushChannel) console.log('debug:', await B.page.evaluate(async () => [Notification.permission, String(PushManager.prototype.subscribe).slice(0, 40), await navigator.serviceWorker.ready.then(r => r.pushManager.getSubscription()).then(s => s && s.endpoint)]), errors.slice(-5), 'toast:', await B.page.locator('.toast').textContent().catch(() => 'none'), JSON.stringify(devices))
 assert.equal(devices.devices.find(d => d.current).pushChannel, 'WEB_PUSH')
-console.log('✓ web push subscription registered with the server (browser push service stubbed)')
+console.log('✓ web push: permission before network, failed registration does not look active, and retry succeeds')
 
 // push handler in the service worker: shows when no window is focused, READ clears it
 const sw = B.ctx.serviceWorkers()[0] ?? await B.ctx.waitForEvent('serviceworker')

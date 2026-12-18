@@ -27,17 +27,15 @@ function b64url(s: string): Uint8Array<ArrayBuffer> {
   return Uint8Array.from(b, c => c.charCodeAt(0))
 }
 
-async function subscribe(vapidPublicKey: string, ask: boolean): Promise<PushSubscriptionInfo | null> {
-  if (!pushSupported()) return null
-  if (Notification.permission === 'default' && ask) await Notification.requestPermission()
-  if (Notification.permission !== 'granted') return null
+async function subscribe(vapidPublicKey: string): Promise<PushSubscriptionInfo | null> {
+  if (!pushSupported() || Notification.permission !== 'granted') return null
   const reg = await swReady
-  if (!reg) return null
+  if (!reg) throw new Error('Service worker registration failed')
   const key = b64url(vapidPublicKey)
   let sub = await reg.pushManager.getSubscription()
   // a subscription made for another server key cannot be reused
   const old = sub?.options.applicationServerKey
-  if (sub && old && !new Uint8Array(old).every((b, i) => b === key[i])) { await sub.unsubscribe(); sub = null }
+  if (sub && (!old || old.byteLength !== key.byteLength || !new Uint8Array(old).every((b, i) => b === key[i]))) { await sub.unsubscribe(); sub = null }
   sub ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key })
   return {
     channel: 'WEB_PUSH',
@@ -81,6 +79,7 @@ export const webPlatform: Platform = {
   },
   push: {
     permission: () => (pushSupported() ? Notification.permission : 'unsupported'),
+    requestPermission: () => Notification.requestPermission(),
     subscribe,
     unsubscribe: async () => {
       const reg = await swReady

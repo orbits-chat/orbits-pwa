@@ -29,8 +29,9 @@ export interface Platform {
   /** Push support. 'unsupported' where the platform has none (a desktop shell may add its own). */
   push: {
     permission(): 'granted' | 'denied' | 'default' | 'unsupported'
-    /** Asks for permission if needed (call from a user gesture) and subscribes. Null if refused or unsupported. */
-    subscribe(vapidPublicKey: string, ask: boolean): Promise<PushSubscriptionInfo | null>
+    /** Must be called from a user gesture, before network requests. */
+    requestPermission?(): Promise<NotificationPermission>
+    subscribe(vapidPublicKey: string): Promise<PushSubscriptionInfo | null>
     unsubscribe(): Promise<void>
   }
   /** Removes shown notifications with this tag (a conversation's collapse key). */
