@@ -136,3 +136,6 @@ jobs:
           sha256sum -- "${assets[@]}" > SHA256SUMS
           gh release create "$release_tag" --repo "$GITHUB_REPOSITORY" "${release_args[@]}" \
             --title "$title" --notes-file "$notes" -- "${assets[@]}" SHA256SUMS
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            bash ../desktop/publish-latest.sh "$GITHUB_REF_NAME" . "$GITHUB_REPOSITORY"
+          fi
