@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent } from 'react'
 import { uploadBlob } from '../api/upload'
 import type { Member } from '../gen/orbits/v1/auth_pb'
+import { Conversation_Kind } from '../gen/orbits/v1/timeline_pb'
 import { sealFile } from '../e2ee/files'
 import { t } from '../i18n'
 import { formatSize, prepareImage, sha256 } from '../lib/media'
-import type { Pick } from '../lib/text'
-import { getState, nameOf, searchMembers, stopTyping, typing } from '../store/client'
+import { mentionQuery, type Pick } from '../lib/text'
+import { getState, nameOf, searchMembers, stopTyping, typing, useStore } from '../store/client'
 import type { OutboxAttachment } from '../store/db'
 import { Avatar } from './common'
 import { Icon } from './Icon'
@@ -62,12 +63,6 @@ async function runUpload(u: Upload, update: (patch: Partial<Upload>) => void, en
 
 interface Suggestion { label: string; hint: string; target: Pick['target']; id: bigint }
 
-/** The `@query` being typed right before the caret, if any. */
-function mentionQuery(text: string, caret: number): { start: number; query: string } | null {
-  const m = /(^|\s)@([^\s@]{0,32})$/.exec(text.slice(0, caret))
-  return m ? { start: caret - m[2].length - 1, query: m[2] } : null
-}
-
 export function Composer(props: {
   convId: string
   wsId: string
@@ -84,7 +79,8 @@ export function Composer(props: {
   const [text, setText] = useState(props.initial?.text ?? '')
   const picks = useRef<Pick[]>(props.initial?.picks ?? [])
   const area = useRef<HTMLTextAreaElement>(null)
-  const [mq, setMq] = useState<{ start: number; query: string } | null>(null)
+  const [mq, setMq] = useState<ReturnType<typeof mentionQuery>>(null)
+  const conversations = useStore(s => s.convs)
   const [members, setMembers] = useState<Member[]>([])
   const [active, setActive] = useState(0)
   const editing = !!props.initial
@@ -135,15 +131,18 @@ export function Composer(props: {
 
   // member search for the autocomplete, debounced
   useEffect(() => {
-    if (!mq) return
+    if (mq?.prefix !== '@') return
     let live = true
     const t = window.setTimeout(() => {
       searchMembers(wsId, mq.query).then(m => { if (live) setMembers(m) }).catch(() => {})
     }, 150)
     return () => { live = false; clearTimeout(t) }
-  }, [mq?.query, wsId]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [mq?.prefix, mq?.query, wsId]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const suggestions: Suggestion[] = mq ? [
+  const suggestions: Suggestion[] = mq?.prefix === '#' ? [...conversations.values()]
+    .filter(c => String(c.workspaceId) === wsId && c.kind === Conversation_Kind.CHANNEL && !c.archived && c.name.toLowerCase().includes(mq.query.toLowerCase()))
+    .sort((a, b) => a.name.localeCompare(b.name)).slice(0, 10)
+    .map(c => ({ id: c.id, label: `#${c.name}`, hint: '', target: { case: 'channelId', value: c.id } })) : mq ? [
     ...members.filter(m => m.user).map(m => ({
       label: `@${nameOf(getState(), wsId, m.user!.id)}`, hint: `@${m.user!.handle}`,
       target: { case: 'userId' as const, value: m.user!.id }, id: m.user!.id,
@@ -210,7 +209,7 @@ export function Composer(props: {
           {suggestions.map((s, i) => (
             <button type="button" role="option" aria-selected={i === active} key={String(s.id)} className={i === active ? 'on' : ''}
               onMouseDown={e => { e.preventDefault(); pick(s) }}>
-              {s.id > 0n ? <Avatar id={s.id} name={s.label.slice(1)} ws={wsId} /> : <span className="av at">@</span>}
+              {s.target.case === 'userId' ? <Avatar id={s.id} name={s.label.slice(1)} ws={wsId} /> : <span className="av at">{mq.prefix}</span>}
               <b>{s.label}</b><small>{s.hint}</small>
             </button>
           ))}
@@ -229,7 +228,7 @@ export function Composer(props: {
           setText(v)
           const q = mentionQuery(v, e.target.selectionStart)
           setMq(q)
-          if (q?.query !== mq?.query) setActive(0)
+          if (q?.query !== mq?.query || q?.prefix !== mq?.prefix) setActive(0)
           if (editing) return
           if (v) typing(convId)
           else stopTyping(convId)

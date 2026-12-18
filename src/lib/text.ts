@@ -32,7 +32,13 @@ export function splitMentions(text: string, mentions: Mention[]): Segment[] {
 }
 
 /** A mention picked in the composer: the label inserted into the text and what it points at. */
-export interface Pick { label: string; target: { case: 'userId'; value: bigint } | { case: 'channel' | 'here'; value: true } }
+export interface Pick { label: string; target: { case: 'userId' | 'channelId'; value: bigint } | { case: 'channel' | 'here'; value: true } }
+
+/** Ignore fragments inside URLs and never treat ## as a channel mention. */
+export function mentionQuery(text: string, caret: number) {
+  const m = /(^|\s)([@#])([^\s@#]{0,32})$/.exec(text.slice(0, caret))
+  return m ? { start: caret - m[3].length - 1, prefix: m[2], query: m[3] } : null
+}
 
 /**
  * Turns picked mentions into UTF-8 byte ranges (CG 7). Each pick claims the next occurrence of its label after the
@@ -94,6 +100,24 @@ export function parseInline(s: string): Inline[] {
     s = s.slice(m.index + tok.length)
   }
   return out
+}
+
+export function firstPreviewUrl(text: string): string | undefined {
+  function fromInline(nodes: Inline[]): string | undefined {
+    for (const node of nodes) {
+      if (node.t === 'bold' || node.t === 'italic') {
+        const url = fromInline(node.v)
+        if (url) return url
+      } else if (node.t === 'link' && /^https?:\/\//.test(node.href)) {
+        const url = new URL(node.href)
+        if (!url.username && !url.password) return url.href
+      }
+    }
+  }
+  for (const block of parseBlocks(text)) {
+    const url = block.t === 'para' ? fromInline(block.v) : undefined
+    if (url) return url
+  }
 }
 
 export function parseBlocks(s: string): Block[] {

@@ -18,7 +18,7 @@ export interface OutboxItem {
   removed?: boolean
   actionId?: string
   value?: string
-  mentions?: { userId?: string; channel?: boolean; here?: boolean; offset: number; length: number }[]
+  mentions?: { userId?: string; channelId?: string; channel?: boolean; here?: boolean; offset: number; length: number }[]
   attachments?: OutboxAttachment[]
 }
 

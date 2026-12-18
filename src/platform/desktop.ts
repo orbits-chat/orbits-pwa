@@ -9,6 +9,8 @@ export interface DesktopBridge {
   setBadge(n: number): void
   focus(): void
   openExternal(url: string): void
+  saveDownload?(bytes: Uint8Array, name: string): Promise<string | null>
+  openDownload?(token: string, inFolder: boolean): Promise<void>
 }
 
 const OS: Record<string, string> = { linux: 'Linux', darwin: 'macOS', win32: 'Windows' }
@@ -19,6 +21,8 @@ export function desktopPlatform(bridge: DesktopBridge): Platform {
     deviceName: () => `orbits Desktop on ${OS[bridge.os] ?? bridge.os}`,
     openUrl: url => bridge.openExternal(url),
     setBadge: n => bridge.setBadge(n),
+    saveNativeDownload: bridge.saveDownload ? async (blob, name) => bridge.saveDownload!(new Uint8Array(await blob.arrayBuffer()), name) : undefined,
+    openNativeDownload: bridge.openDownload,
     push: { permission: () => 'unsupported', subscribe: async () => null, unsubscribe: async () => {} },
     notify: ({ title, body, tag, onClick }) => {
       const n = new Notification(title, { body, tag, icon: '/icons/icon-192.png' })

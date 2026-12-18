@@ -1,6 +1,14 @@
 import { memo, type ReactNode } from 'react'
 import type { Content } from '../gen/orbits/v1/timeline_pb'
 import { parseBlocks, parseInline, splitMentions, type Inline } from '../lib/text'
+import { Conversation_Kind } from '../gen/orbits/v1/timeline_pb'
+import { selectConversation, useStore } from '../store/client'
+
+function ChannelMention({ id, wsId, label }: { id: bigint; wsId?: string; label: string }) {
+  const channel = useStore(s => s.convs.get(String(id)))
+  if (channel?.kind !== Conversation_Kind.CHANNEL || String(channel.workspaceId) !== wsId) return <span className="mention">{label}</span>
+  return <button className="mention mention-link" onClick={() => void selectConversation(String(id))}>#{channel.name}</button>
+}
 
 function renderInline(nodes: Inline[]): ReactNode[] {
   return nodes.map((n, i) => {
@@ -15,7 +23,7 @@ function renderInline(nodes: Inline[]): ReactNode[] {
 }
 
 /** Message text as React nodes: lightweight markdown and mentions, never HTML (CG 7). */
-export const MessageText = memo(function MessageText({ content, nameOf }: { content: Content; nameOf: (id: bigint) => string }) {
+export const MessageText = memo(function MessageText({ content, nameOf, wsId }: { content: Content; nameOf: (id: bigint) => string; wsId?: string }) {
   if (content.mentions.length === 0) {
     return <>{parseBlocks(content.text).map((b, i) => (b.t === 'pre' ? <pre key={i}>{b.v}</pre> : <span key={i}>{renderInline(b.v)}</span>))}</>
   }
@@ -25,6 +33,7 @@ export const MessageText = memo(function MessageText({ content, nameOf }: { cont
       {splitMentions(content.text, content.mentions).map((s, i) => {
         if (!('mention' in s)) return <span key={i}>{renderInline(parseInline(s.text))}</span>
         const t = s.mention.target
+        if (t.case === 'channelId') return <ChannelMention key={i} id={t.value} wsId={wsId} label={s.text} />
         const label = t.case === 'userId' ? `@${nameOf(t.value)}` : t.case === 'channel' ? '@channel' : t.case === 'here' ? '@here' : s.text
         return <span key={i} className="mention">{label}</span>
       })}

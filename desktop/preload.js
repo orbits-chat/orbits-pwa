@@ -8,6 +8,8 @@ contextBridge.exposeInMainWorld('spaceDesktop', {
   setBadge: n => ipcRenderer.send('badge', n),
   focus: () => ipcRenderer.send('focus'),
   openExternal: url => ipcRenderer.send('open-external', url),
+  saveDownload: (bytes, name) => ipcRenderer.invoke('download:save', bytes, name),
+  openDownload: (token, inFolder) => ipcRenderer.invoke('download:open', token, inFolder),
   getServer: () => ipcRenderer.invoke('server:get'),
   setServer: url => ipcRenderer.invoke('server:set', url),
   changeServer: () => ipcRenderer.send('server:change'),

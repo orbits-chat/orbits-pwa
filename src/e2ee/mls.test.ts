@@ -26,7 +26,8 @@ describe('mls', () => {
     const first = await addMembers(initial.state, [])
     expect(first.welcome).toBeUndefined()
     expect(epochOf(first.state)).toBe(1n)
-    const g = await addMembers(first.state, [bobKp.wire, carolKp.wire])
+    const earlier = await encrypt(first.state, te.encode('before approval'))
+    const g = await addMembers(earlier.state, [bobKp.wire, carolKp.wire])
     expect(epochOf(g.state)).toBe(2n)
     const refs = welcomeRefs(g.welcome!)
     expect(refs).toContain(bobKp.keep.ref)
@@ -36,6 +37,7 @@ describe('mls', () => {
     const carol = await join(g.welcome!, carolKp.keep)
     expect(epochOf(bob)).toBe(2n)
     expect(leaves(bob).map(l => l.deviceId)).toEqual([10n, 20n, 30n])
+    await expect(process(bob, earlier.message)).rejects.toThrow()
 
     const m1 = await encrypt(alice, te.encode('안녕 🔐'))
     alice = m1.state

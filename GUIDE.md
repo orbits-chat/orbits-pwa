@@ -150,6 +150,11 @@ Tauri or Electron only if you need things a PWA cannot do (global shortcuts, tra
   max 720 px, WebP), compute a blurhash (`blurhash` package) and `sha256` (`crypto.subtle.digest`). Upload the
   thumbnail as its own upload, then the original.
 - Show upload progress with `XMLHttpRequest.upload.onprogress` (`fetch` has no upload progress).
+- Downloads report bytes as they arrive and keep a completion card. The browser hands the file to its download
+  manager and can open a safe image or text preview; Electron saves to a user-selected path and offers to open the
+  saved file or reveal it in its folder. The in-app download limit is 128 MiB.
+- Link cards preview the first HTTP(S) URL in a visible non-E2EE message. The server fetches public metadata and
+  returns raster bytes; recipients never load the remote thumbnail directly. E2EE URLs are not sent for previews.
 - E2EE: `crypto.subtle.generateKey({name: 'AES-GCM', length: 256}, true, ...)`, a 12-byte nonce, encrypt before the PUT,
   decrypt after fetching, and show the result through `URL.createObjectURL`.
 

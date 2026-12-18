@@ -4,8 +4,7 @@ import { openFile } from '../e2ee/files'
 import { t } from '../i18n'
 import type { Attachment } from '../gen/orbits/v1/timeline_pb'
 import { blurhashUrl, fit, formatSize } from '../lib/media'
-import { platform } from '../platform'
-import { notice } from '../store/client'
+import { readDownload, startDownload } from './Downloads'
 
 const SHOWABLE = /^image\/(png|jpeg|gif|webp|avif|bmp)$/
 
@@ -16,16 +15,16 @@ const opened = new Map<string, Promise<Blob>>()
 const urls = new Map<string, Promise<string>>()
 
 /** An E2EE attachment (or its thumbnail): download the ciphertext, decrypt it with the key from the message. */
-function decryptedBlob(a: Attachment, thumb: boolean): Promise<Blob> {
+function decryptedBlob(a: Attachment, thumb: boolean, progress?: (fraction?: number) => void): Promise<Blob> {
   const useThumb = thumb && !!a.thumbnailUploadId
   const id = useThumb ? a.thumbnailUploadId : a.uploadId
   const k = String(id)
   let p = opened.get(k)
   if (!p) {
     p = (async () => {
-      const res = await fetch(await fileUrl(id))
-      if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      const plain = await openFile(await res.arrayBuffer(), useThumb ? a.key!.thumbnailKey : a.key!.key, useThumb ? a.key!.thumbnailNonce : a.key!.nonce)
+      const url = await fileUrl(id)
+      const data = await readDownload(url, useThumb ? 0n : a.size + 16n, progress ?? (() => {}))
+      const plain = await openFile(await data.arrayBuffer(), useThumb ? a.key!.thumbnailKey : a.key!.key, useThumb ? a.key!.thumbnailNonce : a.key!.nonce)
       return new Blob([plain], { type: useThumb ? 'image/webp' : a.mime })
     })()
     p.catch(() => opened.delete(k))
@@ -66,13 +65,10 @@ function useVisibleUrl(uploadId: bigint, a?: Attachment, thumb = false) {
   return { ref, url, failed }
 }
 
-async function openOriginal(a: Attachment) {
-  try {
-    if (encrypted(a)) platform.saveFile(await decryptedBlob(a, false), a.name)
-    else platform.openUrl(await fileUrl(a.uploadId))
-  } catch (e) {
-    notice(e instanceof Error ? e.message : String(e))
-  }
+function downloadOriginal(a: Attachment) {
+  return startDownload(a.name, a.mime, async progress => encrypted(a)
+    ? decryptedBlob(a, false, progress)
+    : readDownload(await fileUrl(a.uploadId), a.size, progress))
 }
 
 function ImageAttachment({ a, onOpen }: { a: Attachment; onOpen(): void }) {
@@ -97,7 +93,7 @@ function ImageAttachment({ a, onOpen }: { a: Attachment; onOpen(): void }) {
 function FileCard({ a }: { a: Attachment }) {
   const ext = (a.name.split('.').pop() ?? '').slice(0, 4).toUpperCase() || 'FILE'
   return (
-    <button className="file" onClick={() => void openOriginal(a)} title={t('Download')}>
+    <button className="file" onClick={() => void downloadOriginal(a)} title={t('Download')}>
       <span className="fi">{ext}</span>
       <span className="file-meta"><b>{a.name}</b><small>{formatSize(a.size)} · {t('Download')}</small></span>
     </button>
@@ -130,7 +126,7 @@ function Lightbox({ a, onClose }: { a: Attachment; onClose(): void }) {
       {url && <img src={url} alt={a.name} onClick={e => e.stopPropagation()} />}
       <div className="lb-bar" onClick={e => e.stopPropagation()}>
         <span>{a.name} · {formatSize(a.size)}</span>
-        <button onClick={() => void openOriginal(a)}>{encrypted(a) ? t('Save') : t('Open original')}</button>
+        <button onClick={() => { void downloadOriginal(a); onClose() }}>{t('Download')}</button>
         <button onClick={onClose} aria-label={t('Close')}>✕</button>
       </div>
     </div>

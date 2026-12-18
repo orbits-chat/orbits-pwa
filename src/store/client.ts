@@ -684,7 +684,8 @@ async function enqueue(draft: Draft) {
 const toMentions = (text: string, picks: Pick[]): OutboxItem['mentions'] =>
   buildMentions(text, picks).map(m => ({
     offset: m.offset, length: m.length,
-    ...(m.target.case === 'userId' ? { userId: key(m.target.value) } : { [m.target.case]: true }),
+    ...(m.target.case === 'userId' || m.target.case === 'channelId'
+      ? { [m.target.case]: key(m.target.value) } : { [m.target.case]: true }),
   }))
 
 export async function sendMessage(convId: string, text: string, picks: Pick[] = [], threadRootSeq?: bigint, attachments: OutboxAttachment[] = []) {
@@ -740,7 +741,9 @@ function plainOf(o: OutboxItem): MessageInitShape<typeof PlainSchema> {
     })),
     mentions: (o.mentions ?? []).map(m => ({
       offset: m.offset, length: m.length,
-      target: m.userId ? { case: 'userId' as const, value: BigInt(m.userId) } : m.channel ? { case: 'channel' as const, value: true } : { case: 'here' as const, value: true },
+      target: m.userId ? { case: 'userId' as const, value: BigInt(m.userId) }
+        : m.channelId ? { case: 'channelId' as const, value: BigInt(m.channelId) }
+          : m.channel ? { case: 'channel' as const, value: true } : { case: 'here' as const, value: true },
     })),
   })
   const target = BigInt(o.targetSeq ?? '0')

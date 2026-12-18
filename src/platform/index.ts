@@ -23,6 +23,9 @@ export interface Platform {
   openUrl(url: string): void
   /** Saves bytes the app made (a decrypted attachment) as a file. */
   saveFile(blob: Blob, name: string): void
+  /** Only a native shell can reveal a real saved file. The token never contains a filesystem path. */
+  saveNativeDownload?(blob: Blob, name: string): Promise<string | null>
+  openNativeDownload?(token: string, inFolder: boolean): Promise<void>
   /** Push support. 'unsupported' where the platform has none (a desktop shell may add its own). */
   push: {
     permission(): 'granted' | 'denied' | 'default' | 'unsupported'

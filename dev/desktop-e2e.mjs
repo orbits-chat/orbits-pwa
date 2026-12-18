@@ -11,7 +11,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const APP = process.env.APP ?? 'http://localhost:5173'
-const API = 'http://localhost:28080'
+const API = process.env.API ?? 'http://localhost:28080'
 const desktopDir = fileURLToPath(new URL('../desktop', import.meta.url))
 const compose = cmd => execSync(`docker compose --env-file .env.orbits -f compose.yaml ${cmd}`, { cwd: fileURLToPath(new URL('.', import.meta.url)), stdio: 'ignore' })
 const json = async (method, path, token, body) => {
@@ -90,6 +90,19 @@ await new Promise(r => setTimeout(r, 500))
 assert.deepEqual(await app.evaluate(() => global.spaceDesktopTest.opened), ['https://example.com/link', 'https://evil.example/phish'])
 assert.equal(new URL(win.url()).origin, new URL(APP).origin, 'the window stays on the server')
 console.log('✓ links open in the system browser; the window never leaves the server')
+
+if (!process.env.ORBITS_ELECTRON) {
+  const token = await win.evaluate(async () => {
+    const bridge = window.spaceDesktop
+    const token = await bridge.saveDownload(new TextEncoder().encode('saved attachment'), '../example.txt')
+    await bridge.openDownload(token, true)
+    await bridge.openDownload(token, false)
+    return token
+  })
+  assert.deepEqual(await app.evaluate(() => global.spaceDesktopTest.downloadActions), [{ token, inFolder: true }, { token, inFolder: false }])
+  await assert.rejects(win.evaluate(() => window.spaceDesktop.openDownload('/etc/hosts', false)), /Unknown download/)
+  console.log('✓ native download reveal/open requires a token for a saved file, not an arbitrary path')
+}
 
 await app.close()
 app = await launch()

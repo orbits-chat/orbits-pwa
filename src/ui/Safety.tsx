@@ -58,6 +58,7 @@ export function SafetyPanel() {
         <p className="muted small">
           {t('Compare a person\'s number on both of your screens. If they match, the server shows both of you the same devices, so no device was slipped in. New devices join encrypted conversations only after their number is checked and approved.')}
         </p>
+        <p className="muted small">{t('Approval lets a new device read messages sent after it joins. Earlier messages are not transferred to the new device.')}</p>
         {info.map(row)}
       </div>
     </>

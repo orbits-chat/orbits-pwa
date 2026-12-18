@@ -15,6 +15,7 @@ import { Icon } from './Icon'
 import { Attachments } from './Attachments'
 import { Composer } from './Composer'
 import { MessageText } from './Message'
+import { LinkThumbnail } from './LinkThumbnail'
 import { confirmDialog, promptDialog } from './dialog'
 import { t } from '../i18n'
 
@@ -29,7 +30,7 @@ function folded(events: Map<string, Event>): Folded {
 const GROUP_MS = 5n * 60_000n
 const QUICK = ['👍', '❤️', '😂', '🎉', '👀', '🙏', '🔥', '✅']
 
-interface Ctx { convId: string; wsId: string; meId?: bigint; canModerate: boolean; inThread?: boolean }
+interface Ctx { convId: string; wsId: string; meId?: bigint; canModerate: boolean; encrypted: boolean; inThread?: boolean }
 
 function canModerateIn(s: State, wsId: string) {
   return s.workspaces.some(w => String(w.id) === wsId && w.moderatorDeletionEnabled) && hasScope(s, wsId, 'messages:moderate')
@@ -50,7 +51,7 @@ export function Timeline({ conv }: { conv: Conversation }) {
   const past = jump?.events // a window of older history, apart from the held timeline
   const msgs = past ? folded(past).top : tl ? folded(tl.events).top : []
   const name = (uid: bigint) => nameOf(getState(), wsId, uid)
-  const ctx = useMemo<Ctx>(() => ({ convId: id, wsId, meId: me?.id, canModerate }), [id, wsId, me?.id, canModerate])
+  const ctx = useMemo<Ctx>(() => ({ convId: id, wsId, meId: me?.id, canModerate, encrypted: conv.e2ee }), [id, wsId, me?.id, canModerate, conv.e2ee])
 
   const feed = useRef<HTMLDivElement>(null)
   const atBottom = useRef(true)
@@ -207,7 +208,7 @@ function picksOf(m: Msg): Pick[] {
   return splitMentions(m.content.text, m.content.mentions).flatMap((s): Pick[] => {
     if (!('mention' in s)) return []
     const t = s.mention.target
-    return t.case === 'userId' ? [{ label: s.text, target: { case: 'userId' as const, value: t.value } }]
+    return t.case === 'userId' || t.case === 'channelId' ? [{ label: s.text, target: { case: t.case, value: t.value } }]
       : t.case === 'channel' || t.case === 'here' ? [{ label: s.text, target: { case: t.case, value: true as const } }] : []
   })
 }
@@ -266,13 +267,14 @@ const MessageRow = memo(function MessageRow({ m, cont, ctx, readers }: { m: Msg;
           />
         ) : (
           <div className="body">
-            {alive ? <MessageText content={m.content!} nameOf={name} />
+            {alive ? <MessageText content={m.content!} nameOf={name} wsId={ctx.wsId} />
               : m.moderationReason ? <span className="del">{t('Deleted by a moderator')} · {m.moderationReason}</span>
               : !m.deleted && m.undecryptable ? <span className="del">{t('🔒 An encrypted message this device cannot read')}</span>
               : <span className="del">{t('This message was deleted')}</span>}
             {m.edited && alive && <span className="edited">{t('(edited)')}</span>}
           </div>
         )}
+        {alive && !editing && !ctx.encrypted && <LinkThumbnail text={m.content!.text} convId={ctx.convId} />}
         {alive && <Attachments list={m.content!.attachments} />}
         {alive && !editing && <Blocks key={m.edited ? 'e' : 'o'} blocks={m.content!.blocks} ctx={ctx} seq={m.seq} />}
         {alive && m.reactions.size > 0 && (
@@ -360,7 +362,7 @@ export function ThreadPanel({ conv, rootSeq }: { conv: Conversation; rootSeq: bi
   const outbox = useStore(s => s.outbox)
   const me = useStore(s => s.me)
   const canModerate = useStore(s => canModerateIn(s, wsId))
-  const ctx = useMemo<Ctx>(() => ({ convId, wsId, meId: me?.id, canModerate, inThread: true }), [convId, wsId, me?.id, canModerate])
+  const ctx = useMemo<Ctx>(() => ({ convId, wsId, meId: me?.id, canModerate, encrypted: conv.e2ee, inThread: true }), [convId, wsId, me?.id, canModerate, conv.e2ee])
   const events = useMemo(() => new Map([...(extra ?? []), ...(tl?.events ?? [])]), [tl?.events, extra])
   const f = useMemo(() => foldAll(events.values()), [events])
   const root = f.bySeq.get(rootSeq)

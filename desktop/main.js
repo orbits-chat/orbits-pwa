@@ -5,6 +5,7 @@
 const { app, BrowserWindow, dialog, Menu, Tray, ipcMain, nativeImage, net, session, shell } = require('electron')
 const fs = require('node:fs')
 const path = require('node:path')
+const { randomUUID } = require('node:crypto')
 
 // Tests: a hidden window, no tray, nothing opened outside, an isolated profile.
 const TEST = process.env.ORBITS_DESKTOP_TEST === '1'
@@ -42,7 +43,8 @@ let win
 let tray
 let quitting = false
 const opened = [] // TEST: what would have gone to the system browser
-const test = { opened, badge: 0 }
+const test = { opened, badge: 0, downloadActions: [] }
+const savedDownloads = new Map()
 
 const serverOrigin = () => { try { return FIXED_SERVER || new URL(readConfig().server).origin } catch { return null } }
 
@@ -148,6 +150,50 @@ ipcMain.on('server:change', changeServer)
 ipcMain.on('badge', (_e, n) => { test.badge = Math.max(0, Number(n) || 0); app.setBadgeCount(test.badge) })
 ipcMain.on('focus', showWindow)
 ipcMain.on('open-external', (_e, url) => openExternal(String(url)))
+
+function downloadOrigin(event) {
+  const frame = event.senderFrame
+  if (event.sender !== win?.webContents || !frame || frame !== event.sender.mainFrame) throw new Error('Not the app window')
+  const origin = new URL(frame.url).origin
+  if (origin !== serverOrigin()) throw new Error('Downloads are only available on the configured server')
+  return origin
+}
+
+ipcMain.handle('download:save', async (event, bytes, name) => {
+  const origin = downloadOrigin(event)
+  if (!(bytes instanceof Uint8Array) || bytes.byteLength > 128 * 1024 * 1024 || typeof name !== 'string') throw new Error('Invalid download')
+  const leaf = name.replace(/[\\/\\\\:*?"<>|\x00-\x1f]/g, '_').trim().slice(0, 180)
+  const safeName = !leaf || leaf === '.' || leaf === '..' ? 'download' : leaf
+  const token = randomUUID()
+  const result = TEST ? { filePath: path.join(app.getPath('userData'), `${token}-${safeName}`) }
+    : await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath('downloads'), safeName) })
+  if (result.canceled || !result.filePath) return null
+  // Write beside the destination so a failed write never truncates an existing file.
+  const temp = path.join(path.dirname(result.filePath), `.orbits-${token}.download`)
+  try {
+    await fs.promises.writeFile(temp, bytes, { flag: 'wx', mode: 0o600 })
+    await fs.promises.rename(temp, result.filePath)
+  } finally { await fs.promises.rm(temp, { force: true }) }
+  savedDownloads.set(token, { path: result.filePath, origin })
+  if (savedDownloads.size > 24) savedDownloads.delete(savedDownloads.keys().next().value)
+  return token
+})
+
+ipcMain.handle('download:open', async (event, token, inFolder) => {
+  const origin = downloadOrigin(event)
+  const saved = savedDownloads.get(token)
+  if (!saved || saved.origin !== origin) throw new Error('Unknown download')
+  if (TEST) { test.downloadActions.push({ token, inFolder: !!inFolder }); return }
+  if (inFolder) shell.showItemInFolder(saved.path)
+  else {
+    const answer = await dialog.showMessageBox(win, {
+      type: 'question', message: path.basename(saved.path), buttons: ['Open', 'Cancel'], defaultId: 1, cancelId: 1,
+    })
+    if (answer.response !== 0) return
+    const error = await shell.openPath(saved.path)
+    if (error) throw new Error(error)
+  }
+})
 
 // ---- start
 

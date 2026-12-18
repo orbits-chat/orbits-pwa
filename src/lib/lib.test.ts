@@ -2,7 +2,7 @@ import { create } from '@bufbuild/protobuf'
 import { describe, expect, it } from 'vitest'
 import { EventSchema, MentionSchema, type Event } from '../gen/orbits/v1/timeline_pb'
 import { fold, foldAll } from './fold'
-import { buildMentions, parseBlocks, parseInline, safeHref, splitMentions } from './text'
+import { buildMentions, firstPreviewUrl, mentionQuery, parseBlocks, parseInline, safeHref, splitMentions } from './text'
 
 const ev = (seq: number, sender: number, kind: Record<string, unknown>): Event =>
   create(EventSchema, { conversationId: 1n, seq: BigInt(seq), senderId: BigInt(sender), body: { case: 'plain', value: { kind } } } as never)
@@ -83,6 +83,19 @@ describe('text', () => {
     const segs = splitMentions(text, [create(MentionSchema, { offset, length, target: { case: 'userId', value: 9n } })])
     expect(segs.map(s => s.text)).toEqual(['안녕 ', '@민지', ' hi'])
     expect('mention' in segs[1]).toBe(true)
+  })
+
+  it('suggests #channels without treating a URL fragment as a mention', () => {
+    expect(mentionQuery('봐요 #공지', 6)).toEqual({ start: 3, prefix: '#', query: '공지' })
+    expect(mentionQuery('https://ex.test/#공지', 19)).toBeNull()
+    expect(buildMentions('봐요 #공지', [{ label: '#공지', target: { case: 'channelId', value: 9n } }]))
+      .toEqual([{ target: { case: 'channelId', value: 9n }, offset: 7, length: 7 }])
+  })
+
+  it('selects one public-looking HTTP link to preview, ignoring links in code or with credentials', () => {
+    expect(firstPreviewUrl('`https://skip.example` https://u:p@skip.example **https://first.example/photo** https://other.example'))
+      .toBe('https://first.example/photo')
+    expect(firstPreviewUrl('```\nhttps://skip.example\n``` mailto:foo@example.com')).toBeUndefined()
   })
 
   it('parses lightweight markdown without HTML', () => {

@@ -20,6 +20,7 @@ import { SearchPanel } from './Search'
 import { ConversationLevel, SettingsPanel } from './Settings'
 import { ThreadPanel, Timeline } from './Timeline'
 import { WorkspaceAvatar, WorkspaceDirectoryDialog, WorkspaceEditor } from './Workspaces'
+import { clearDownloads, Downloads } from './Downloads'
 
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e))
 const canCreateWorkspace = (s: State) => s.account?.openWorkspaceCreation === true || s.serverScopes.includes('server:admin')
@@ -40,6 +41,7 @@ export function Shell() {
   const panel = useStore(s => s.panel)
   const thread = useStore(s => s.thread)
   const membersOpen = useStore(s => s.membersOpen)
+  useEffect(() => clearDownloads, [])
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openSearch() } }
     document.addEventListener('keydown', k)
@@ -63,6 +65,7 @@ export function Shell() {
           {conv && (thread && thread.convId === convId ? <ThreadPanel conv={conv} rootSeq={thread.rootSeq} /> : <MembersPanel conv={conv} />)}
         </div>
       )}
+      <Downloads />
       {toast && <div className="toast" role="status">{toast}<button onClick={() => notice()} aria-label={t('Close')}>✕</button></div>}
     </>
   )
@@ -248,7 +251,7 @@ function ConversationView({ conv }: { conv: Conversation }) {
         : <>
             {waiting && (
               <div className="e2ee-wait">
-                {t('🔐 This device is not in this encrypted conversation yet. Once another of your devices or a member checks the safety number and approves it, you can read and send from here.')}{' '}
+                {t('🔐 Check the safety number and approve this device from another device or ask a conversation member to approve it. After approval, this device can read new messages and send messages. Earlier messages are not transferred.')}{' '}
                 <button className="link" onClick={() => openSafety(id)}>{t('Show my safety number')}</button>
               </div>
             )}
