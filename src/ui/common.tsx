@@ -9,8 +9,8 @@ import { Icon } from './Icon'
 const COLORS = ['#d9734e', '#4e8ad9', '#5b9e6a', '#9e5b8a', '#9e8a5b', '#5b8a9e', '#7c6cff', '#c2577a']
 
 /** A user's avatar: their uploaded image when they have one (workspace profile first), else their initial. */
-export function Avatar({ id, name, presence, ws, className = 'av' }: { id: bigint; name: string; presence?: PresenceStatus; ws?: string; className?: string }) {
-  const uploadId = useStore(s => avatarOf(s, ws, id))
+export function Avatar({ id, name, presence, ws, className = 'av', upload }: { id: bigint; name: string; presence?: PresenceStatus; ws?: string; className?: string; upload?: bigint }) {
+  const uploadId = useStore(s => upload ?? avatarOf(s, ws, id))
   const [url, setUrl] = useState<string>()
   useEffect(() => {
     setUrl(undefined)

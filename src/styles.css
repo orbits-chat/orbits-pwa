@@ -375,6 +375,10 @@ button.link { display: inline; padding: 0; }
 /* in-app dialogs */
 .dialog-back { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: grid; place-items: center; z-index: 50; padding: 16px; }
 .dialog { width: min(400px, 100%); background: var(--bg1); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 12px 40px rgba(0,0,0,.35); }
+.profile-name { padding: 0; font-weight: 600; text-align: start; overflow-wrap: anywhere; }
+.profile-name:hover, .profile-name:focus-visible { text-decoration: underline; }
+.dialog.member-profile { width: min(400px, calc(100% - 32px)); margin: auto; color: var(--tx); overflow-wrap: anywhere; }
+.member-profile::backdrop { background: rgba(0,0,0,.5); }
 .dialog h2 { margin: 0; font-size: 17px; }
 .dialog p { margin: 0; color: var(--tx2); line-height: 1.5; }
 .dialog label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--tx2); }

@@ -1,0 +1,70 @@
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { rest } from '../api/rest'
+import { MemberSchema, type Member } from '../gen/orbits/v1/auth_pb'
+import { t } from '../i18n'
+import { openDm, useStore } from '../store/client'
+import { Avatar } from './common'
+
+export function ProfileName({ wsId, id, name, encrypted = false }: { wsId?: string; id: bigint; name: string; encrypted?: boolean }) {
+  const [open, setOpen] = useState(false)
+  if (!wsId || !id) return <b>{name}</b>
+  return <>
+    <button type="button" className="profile-name" aria-haspopup="dialog" onClick={() => setOpen(true)}>{name}</button>
+    {open && createPortal(<ProfileDialog key={`${wsId}:${id}`} wsId={wsId} id={id} encrypted={encrypted} onClose={() => setOpen(false)} />, document.body)}
+  </>
+}
+
+function ProfileDialog({ wsId, id, encrypted, onClose }: { wsId: string; id: bigint; encrypted: boolean; onClose(): void }) {
+  const box = useRef<HTMLDialogElement>(null)
+  const titleId = useId()
+  const mine = useStore(s => s.me?.id === id)
+  const [member, setMember] = useState<Member>()
+  const [unavailable, setUnavailable] = useState(false)
+  const [sending, setSending] = useState(false)
+  const [error, setError] = useState<string>()
+  useLayoutEffect(() => {
+    const dialog = box.current!
+    dialog.showModal()
+    return () => dialog.close()
+  }, [])
+  useEffect(() => {
+    let active = true
+    rest('GET', `/v1/workspaces/${wsId}/members/${id}`, MemberSchema).then(
+      result => { if (active) { setMember(result); setUnavailable(!result.user) } },
+      () => { if (active) setUnavailable(true) },
+    )
+    return () => { active = false }
+  }, [wsId, id])
+
+  const user = member?.user
+  const profile = member?.profile
+  const name = profile?.displayName || user?.displayName || user?.handle || ''
+  async function message() {
+    setSending(true)
+    setError(undefined)
+    try { await openDm(wsId, id, encrypted); onClose() }
+    catch (e) { setError(e instanceof Error ? e.message : String(e)); setSending(false) }
+  }
+
+  return (
+    <dialog ref={box} className="dialog member-profile" aria-labelledby={titleId} onCancel={e => { e.preventDefault(); onClose() }}>
+      <div className="dialog-head">
+        <h2 id={titleId}>{t('Profile')}</h2>
+        <button className="ghost" type="button" onClick={onClose} aria-label={t('Close')}>✕</button>
+      </div>
+      {unavailable ? <p role="alert">{t('Could not load this profile')}</p> : !user ? <p role="status">{t('Loading…')}</p> : (
+        <>
+          <div className="profile-row">
+            <Avatar id={id} ws={wsId} name={name} className="av big" upload={profile?.avatarUploadId || user.avatarUploadId} />
+            <div><strong>{name}</strong><p>@{user.handle}</p>{profile?.title && <p>{profile.title}</p>}</div>
+          </div>
+          {!mine && <div className="dialog-actions"><button className="send" type="button" disabled={sending} onClick={() => void message()}>
+            {encrypted ? t('Message securely') : t('Message')}
+          </button></div>}
+          {error && <p role="alert">{error}</p>}
+        </>
+      )}
+    </dialog>
+  )
+}

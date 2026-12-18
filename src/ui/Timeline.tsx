@@ -15,6 +15,7 @@ import { Icon } from './Icon'
 import { Attachments } from './Attachments'
 import { Composer } from './Composer'
 import { MessageText } from './Message'
+import { ProfileName } from './MemberProfile'
 import { LinkThumbnail } from './LinkThumbnail'
 import { confirmDialog, promptDialog } from './dialog'
 import { t } from '../i18n'
@@ -159,7 +160,7 @@ function StreamRow({ st, wsId }: { st: Stream; wsId: string }) {
       <Avatar id={st.senderId} ws={wsId} name={name} />
       <div className="msg-main">
         <div className="who">
-          <b>{name}</b><span className="tag">APP</span>
+          <ProfileName wsId={wsId} id={st.senderId} name={name} /><span className="tag">APP</span>
           {!st.ended && <button className="ghost stop" onClick={() => void stopStream(st)}>{t('■ Stop')}</button>}
         </div>
         <div className="body">
@@ -255,7 +256,7 @@ const MessageRow = memo(function MessageRow({ m, cont, ctx, readers }: { m: Msg;
       <div className="msg-main">
         {!cont && (
           <div className="who">
-            <b>{name(m.senderId)}</b>{isBot(getState(), ctx.wsId, m.senderId) && <span className="tag">APP</span>}<time>{formatTime(m.createdAt)}</time>
+            <ProfileName wsId={ctx.wsId} id={m.senderId} name={name(m.senderId)} encrypted={ctx.encrypted} />{isBot(getState(), ctx.wsId, m.senderId) && <span className="tag">APP</span>}<time>{formatTime(m.createdAt)}</time>
           </div>
         )}
         {editing && m.content ? (
