@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { locale, msg, t } from '../i18n'
 import { BadgeMode, NotificationLevel } from '../gen/orbits/v1/notify_pb'
 import { AccountSection, DevicesSection, ProfileSection } from './Account'
-import { disablePush, enablePush, notice, updateNotificationSettings, useStore } from '../store/client'
+import { disablePush, enablePush, hasScope, notice, updateNotificationSettings, useStore } from '../store/client'
 import { BackButton, ThemeButton } from './common'
+import { WorkspaceEditor } from './Workspaces'
 
 const toTime = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
 const fromTime = (t: string) => { const [h, m] = t.split(':').map(Number); return (h || 0) * 60 + (m || 0) }
@@ -33,6 +34,9 @@ let lastTab: Tab = 'profile' // a language switch remounts the UI: come back to 
 
 export function SettingsPanel({ wsId }: { wsId?: string }) {
   const [tab, setTabState] = useState<Tab>(lastTab)
+  const [editing, setEditing] = useState(false)
+  const workspace = useStore(s => s.workspaces.find(w => String(w.id) === wsId))
+  const canEdit = useStore(s => !!wsId && (hasScope(s, wsId, 'workspace:admin') || s.serverScopes.includes('server:admin')))
   const setTab = (t: Tab) => { lastTab = t; setTabState(t) }
   return (
     <>
@@ -45,7 +49,14 @@ export function SettingsPanel({ wsId }: { wsId?: string }) {
         <div className="tools"><ThemeButton /></div>
       </div>
       <div className="settings">
-        {tab === 'profile' && (wsId ? <ProfileSection wsId={wsId} /> : <p className="muted">{t('Choose a workspace')}</p>)}
+        {tab === 'profile' && (wsId ? <>
+          {workspace && canEdit && <section>
+            <h3>{t('Workspace settings')}</h3>
+            <button className="ghost" onClick={() => setEditing(true)}>{t('Edit workspace')}</button>
+            {editing && <WorkspaceEditor key={wsId} workspace={workspace} onClose={() => setEditing(false)} />}
+          </section>}
+          <ProfileSection wsId={wsId} />
+        </> : <p className="muted">{t('Choose a workspace')}</p>)}
         {tab === 'account' && <AccountSection />}
         {tab === 'devices' && <DevicesSection />}
         {tab === 'notifications' && <NotificationsSection />}

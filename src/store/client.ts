@@ -5,7 +5,7 @@ import { SharedConnection } from '../api/shared'
 import type { ConnState, Op } from '../api/socket'
 import {
   AuthResultSchema, LoginRequestSchema, MeSchema, MemberSchema, MembersSchema, SignupRequestSchema,
-  CreateInviteSchema, CreateWorkspaceSchema, InviteSchema, InvitesSchema, WorkspaceSchema, WorkspacesSchema,
+  CreateInviteSchema, CreateWorkspaceSchema, InviteSchema, InvitesSchema, UpdateWorkspaceSchema, WorkspaceDirectorySchema, WorkspaceSchema, WorkspacesSchema,
   ChangePasswordSchema, DevicesSchema, UpdateMeSchema, UpdateProfileSchema, type Device,
   type Invite, type InviteInfo, type Me, type Member, type Workspace,
 } from '../gen/orbits/v1/auth_pb'
@@ -1043,9 +1043,8 @@ function onPush(f: ServerFrame) {
       if (b.value.userId === state.me?.id) return void refreshWorkspaces()
       return
     case 'workspaceUpdated':
-      return set({ workspaces: state.workspaces.map(w => w.id === b.value.workspaceId ? create(WorkspaceSchema, {
-        ...w, name: b.value.name, moderatorDeletionEnabled: b.value.moderatorDeletionEnabled ?? w.moderatorDeletionEnabled,
-      }) : w) })
+      void refreshWorkspaces().catch(e => notice(e instanceof Error ? e.message : String(e)))
+      return
     case 'workspaceRemoved':
       return void refreshWorkspaces()
     default:
@@ -1458,10 +1457,26 @@ export function nameOf(s: State, wsId: string | undefined, userId: bigint): stri
   return `#${userId}`
 }
 
-export async function createWorkspace(name: string) {
-  const w = await rest('POST', '/v1/workspaces', WorkspaceSchema, { schema: CreateWorkspaceSchema, value: { name } })
+export async function createWorkspace(value: MessageInitShape<typeof CreateWorkspaceSchema>) {
+  const w = await rest('POST', '/v1/workspaces', WorkspaceSchema, { schema: CreateWorkspaceSchema, value })
   await refreshWorkspaces()
   selectWorkspace(key(w.id))
+}
+
+export async function updateWorkspace(id: bigint, value: MessageInitShape<typeof UpdateWorkspaceSchema>) {
+  const w = await rest('PUT', `/v1/workspaces/${id}`, WorkspaceSchema, { schema: UpdateWorkspaceSchema, value })
+  set({ workspaces: state.workspaces.map(row => row.id === id ? w : row) })
+}
+
+export function discoverWorkspaces(query: string, afterId = 0n) {
+  const params = new URLSearchParams({ query, after_id: String(afterId) })
+  return rest('GET', `/v1/workspaces/discover?${params}`, WorkspaceDirectorySchema)
+}
+
+export async function joinListedWorkspace(id: bigint) {
+  await rest('POST', `/v1/workspaces/${id}/join`, WorkspaceSchema)
+  await refreshWorkspaces()
+  selectWorkspace(key(id))
 }
 
 export async function acceptInvite(code: string) {

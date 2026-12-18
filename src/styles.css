@@ -372,6 +372,21 @@ button.link { display: inline; padding: 0; }
 .dialog .inline-form, .dialog .picker-actions { padding: 0; margin: 0; }
 .dialog textarea { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg2); outline: 0; resize: vertical; font: inherit; color: inherit; }
 .dialog textarea:focus { border-color: var(--brand); }
+.workspace-dialog:not([open]) { display: none; }
+.dialog.workspace-dialog { width: min(520px, calc(100% - 32px)); color: var(--tx); }
+.workspace-dialog::backdrop { background: rgba(0,0,0,.55); }
+.workspace-form { display: grid; gap: 10px; }
+.workspace-form .check { flex-direction: row; align-items: center; gap: 8px; }
+.workspace-form input[type=file] { max-width: min(54vw, 240px); }
+.workspace-form select { min-width: 0; padding: 8px; background: var(--bg2); color: inherit; border: 1px solid var(--line); border-radius: 8px; }
+.workspace-form p { overflow-wrap: anywhere; }
+.workspace-avatar { flex: none; width: 38px; height: 38px; display: grid; place-items: center; background: var(--bg2); border-radius: 10px; overflow: hidden; }
+.workspace-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.ws .workspace-avatar { background: transparent; }
+.workspace-directory { list-style: none; padding: 0; margin: 0; }
+.workspace-directory li { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.workspace-directory li p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.workspace-directory li b { overflow-wrap: anywhere; }
 .email-invite { display: flex; flex-direction: column; gap: 10px; }
 .invite-links { display: flex; flex-direction: column; gap: 4px; }
 .invite-links h3 { font-size: 13px; color: var(--tx2); margin: 6px 0 10px; text-transform: uppercase; letter-spacing: .05em; }

@@ -2,7 +2,7 @@ import { memo, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { PresenceStatus, Typing_Kind } from '../gen/orbits/v1/frame_pb'
 import { Conversation_Kind, type Conversation } from '../gen/orbits/v1/timeline_pb'
 import {
-  acceptInvite, createChannel, createGroup, createWorkspace, getState, hasScope, joinChannel, listChannels, logout,
+  acceptInvite, createChannel, createGroup, getState, hasScope, joinChannel, listChannels, logout,
   openSafety, openSearch, removeMember, toggleMembers,
   enablePush, nameOf, notice, openBrowser, openDm, openSettings, selectConversation, selectWorkspace, sendMessage, setTopic, useStore,
   type State, useView,
@@ -10,7 +10,7 @@ import {
 import { Avatar, BackButton, ThemeButton } from './common'
 import { Icon } from './Icon'
 import { platform } from '../platform'
-import { confirmDialog, promptDialog } from './dialog'
+import { confirmDialog } from './dialog'
 import { msg, t } from '../i18n'
 import { Composer } from './Composer'
 import { ConversationMenu } from './Manage'
@@ -19,6 +19,7 @@ import { SafetyPanel } from './Safety'
 import { SearchPanel } from './Search'
 import { ConversationLevel, SettingsPanel } from './Settings'
 import { ThreadPanel, Timeline } from './Timeline'
+import { WorkspaceAvatar, WorkspaceDirectoryDialog, WorkspaceEditor } from './Workspaces'
 
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e))
 const canCreateWorkspace = (s: State) => s.account?.openWorkspaceCreation === true || s.serverScopes.includes('server:admin')
@@ -73,13 +74,7 @@ function Rail() {
   const convs = useStore(s => s.convs)
   const canCreate = useStore(canCreateWorkspace)
   const [creating, setCreating] = useState(false)
-  async function addWorkspace() {
-    setCreating(true)
-    try {
-      const name = await promptDialog({ title: t('Create workspace'), label: t('New workspace name'), confirm: t('Create') })
-      if (name) await createWorkspace(name)
-    } catch (e) { notice(errMsg(e)) } finally { setCreating(false) }
-  }
+  const [discovering, setDiscovering] = useState(false)
   const unreadByWs = useMemo(() => {
     const m = new Map<string, number>()
     for (const c of convs.values()) m.set(String(c.workspaceId), (m.get(String(c.workspaceId)) ?? 0) + c.unreadCount)
@@ -91,13 +86,16 @@ function Rail() {
         const id = String(w.id)
         const n = id === wsId ? 0 : unreadByWs.get(id) ?? 0
         return (
-          <button key={id} className={`ws${id === wsId ? ' on' : ''}`} title={w.name} onClick={() => selectWorkspace(id)}>
-            {[...w.name].slice(0, 2).join('').toUpperCase()}
+          <button key={id} className={`ws${id === wsId ? ' on' : ''}`} title={w.name} aria-label={w.name} onClick={() => selectWorkspace(id)}>
+            <WorkspaceAvatar name={w.name} avatarJpeg={w.avatarJpeg} />
             {n > 0 && <span className="dot">{n > 99 ? '99+' : n}</span>}
           </button>
         )
       })}
-      {canCreate && <button className="ws add" title={t('Create workspace')} aria-label={t('Create workspace')} disabled={creating} onClick={addWorkspace}>+</button>}
+      {canCreate && <button className="ws add" title={t('Create workspace')} aria-label={t('Create workspace')} onClick={() => setCreating(true)}>+</button>}
+      <button className="ws" title={t('Browse workspaces')} aria-label={t('Browse workspaces')} onClick={() => setDiscovering(true)}><Icon name="search" /></button>
+      {creating && <WorkspaceEditor onClose={() => setCreating(false)} />}
+      {discovering && <WorkspaceDirectoryDialog onClose={() => setDiscovering(false)} />}
     </nav>
   )
 }
@@ -338,6 +336,8 @@ function MembersPanel({ conv }: { conv: Conversation }) {
 
 function NoWorkspace() {
   const canCreate = useStore(canCreateWorkspace)
+  const [creating, setCreating] = useState(false)
+  const [discovering, setDiscovering] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
   async function run(e: FormEvent<HTMLFormElement>, fn: (v: string) => Promise<void>) {
@@ -351,12 +351,10 @@ function NoWorkspace() {
     <div className="center">
       <div className="card">
         <h1>{t('You are in no workspace')}</h1>
-        {canCreate && (
-          <form onSubmit={e => run(e, createWorkspace)} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <label>{t('New workspace name')}<input name="v" maxLength={80} required /></label>
-            <button className="primary" disabled={busy}>{t('Create')}</button>
-          </form>
-        )}
+        <button className="primary" onClick={() => setDiscovering(true)}>{t('Browse workspaces')}</button>
+        {canCreate && <button className="primary" onClick={() => setCreating(true)}>{t('Create workspace')}</button>}
+        {creating && <WorkspaceEditor onClose={() => setCreating(false)} />}
+        {discovering && <WorkspaceDirectoryDialog onClose={() => setDiscovering(false)} />}
         <form onSubmit={e => run(e, acceptInvite)} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <label>{t('Join with an invite code')}<input name="v" required /></label>
           <button className="primary" disabled={busy}>{t('Join')}</button>

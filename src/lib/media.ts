@@ -43,13 +43,13 @@ export async function prepareImage(file: Blob): Promise<ImageMeta | null> {
 }
 
 /** A square, center-cropped 256px WebP for avatars. */
-export async function squareAvatar(file: Blob): Promise<Blob> {
+export async function squareAvatar(file: Blob, size = 256, type = 'image/webp'): Promise<Blob> {
   const bmp = await createImageBitmap(file)
   try {
     const side = Math.min(bmp.width, bmp.height)
-    const c = new OffscreenCanvas(256, 256)
-    c.getContext('2d')!.drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, 256, 256)
-    return await c.convertToBlob({ type: 'image/webp', quality: 0.85 })
+    const c = new OffscreenCanvas(size, size)
+    c.getContext('2d')!.drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, size, size)
+    return await c.convertToBlob({ type, quality: 0.85 })
   } finally {
     bmp.close()
   }

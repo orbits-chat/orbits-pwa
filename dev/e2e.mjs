@@ -6,7 +6,8 @@ import { fileURLToPath } from 'node:url'
 const compose = cmd => execSync(`docker compose --env-file .env.orbits -f compose.yaml ${cmd}`, { cwd: fileURLToPath(new URL('.', import.meta.url)), stdio: 'ignore' })
 
 const APP = process.env.APP ?? 'http://localhost:5173' // or the image: APP=http://localhost:28090
-const API = 'http://localhost:28080'
+const API = process.env.API ?? 'http://localhost:28080'
+const OBJECT_STORE = process.env.ORBITS_S3_ORIGIN ?? 'http://localhost:28333'
 const run = Date.now().toString(36)
 const shots = process.env.SHOTS || '/tmp'
 
@@ -53,12 +54,19 @@ await A.page.getByLabel('이메일').fill(`alice${run}@ex.com`)
 await A.page.getByLabel('비밀번호').fill('password123')
 await A.page.getByRole('button', { name: '가입하기' }).click()
 await A.page.getByText('워크스페이스가 없습니다').waitFor()
-await A.page.getByLabel('새 워크스페이스 이름').fill('Startup Meme Lab')
-await A.page.getByRole('button', { name: '만들기' }).click()
+await A.page.getByRole('button', { name: '워크스페이스 탐색' }).click()
+await A.page.getByText('공개된 워크스페이스를 찾지 못했습니다.').waitFor()
+await A.page.keyboard.press('Escape')
+await A.page.setViewportSize({ width: 320, height: 680 })
+await A.page.getByRole('button', { name: '워크스페이스 만들기' }).click()
+await A.page.getByLabel('워크스페이스 이름', { exact: true }).fill('Startup Meme Lab')
+assert.ok(await A.page.getByRole('dialog').evaluate(el => el.scrollWidth <= el.clientWidth), 'no horizontal scrolling in the workspace editor')
+await A.page.setViewportSize({ width: 1400, height: 820 })
+await A.page.getByRole('dialog').getByRole('button', { name: '만들기', exact: true }).click()
 await A.page.getByText('왼쪽에서 대화를 선택하세요').waitFor()
 await A.page.getByRole('button', { name: '워크스페이스 만들기' }).click()
 const createWorkspaceDialog = A.page.getByRole('dialog', { name: '워크스페이스 만들기' })
-await createWorkspaceDialog.getByLabel('새 워크스페이스 이름').waitFor()
+await createWorkspaceDialog.getByLabel('워크스페이스 이름', { exact: true }).waitFor()
 await createWorkspaceDialog.getByRole('button', { name: '취소' }).click()
 await A.page.getByRole('button', { name: '채널 만들기' }).click()
 await A.page.getByPlaceholder('새 채널 이름').fill('general')
@@ -97,6 +105,41 @@ await B.page.getByText('참여한 채널이 없습니다').waitFor()
 const convs = await json('POST', '/v1/rpc', aliceToken, { reqId: '1', listConversations: {} })
 const general = convs.conversations.conversations[0]
 const bobId = (await json('GET', '/v1/me', await B.page.evaluate(() => localStorage.getItem('token')))).user.id
+
+// Alice opts a second workspace into the directory. Bob finds it by its description and joins without an invite.
+await A.page.getByRole('button', { name: '워크스페이스 만들기' }).click()
+await createWorkspaceDialog.getByLabel('워크스페이스 이름', { exact: true }).fill('Orbits Directory')
+await createWorkspaceDialog.getByLabel(/워크스페이스 소개/).fill('Developer community')
+await createWorkspaceDialog.getByLabel('이 서버의 목록에 공개').check()
+await createWorkspaceDialog.getByLabel('누가 참여할 수 있나요?').selectOption('open')
+const avatar = await A.page.evaluate(() => {
+  const c = document.createElement('canvas'); c.width = c.height = 24
+  const ctx = c.getContext('2d'); ctx.fillStyle = 'purple'; ctx.fillRect(0, 0, 24, 24)
+  return c.toDataURL().split(',')[1]
+})
+await createWorkspaceDialog.getByLabel('워크스페이스 사진').setInputFiles({ name: 'avatar.png', mimeType: 'image/png', buffer: Buffer.from(avatar, 'base64') })
+await createWorkspaceDialog.locator('.workspace-avatar img').waitFor()
+await createWorkspaceDialog.getByRole('button', { name: '만들기', exact: true }).click()
+await A.page.getByRole('button', { name: 'Orbits Directory' }).waitFor()
+await B.page.getByRole('button', { name: '워크스페이스 탐색' }).click()
+const directory = B.page.getByRole('dialog', { name: '워크스페이스 탐색' })
+await directory.getByLabel('워크스페이스 이름 또는 소개로 검색').fill('developer')
+const directoryRow = directory.locator('li', { hasText: 'Orbits Directory' })
+await directoryRow.locator('img').waitFor()
+assert.equal(await directory.getByText('Startup Meme Lab').count(), 0)
+await directoryRow.getByRole('button', { name: '참여하기', exact: true }).click()
+await B.page.getByRole('button', { name: 'Orbits Directory' }).waitFor()
+await A.page.locator('.side').getByRole('button', { name: '설정', exact: true }).click()
+await A.page.getByRole('button', { name: '워크스페이스 편집' }).click()
+const editor = A.page.getByRole('dialog', { name: '워크스페이스 설정' })
+await editor.getByLabel('누가 참여할 수 있나요?').selectOption('invite')
+await editor.getByRole('button', { name: '저장', exact: true }).click()
+await editor.waitFor({ state: 'detached' })
+assert.equal((await json('GET', '/v1/workspaces/discover?query=developer', aliceToken)).workspaces[0].openJoin ?? false, false)
+await A.page.getByRole('button', { name: 'Startup Meme Lab' }).click()
+await B.page.getByRole('button', { name: 'Startup Meme Lab' }).click()
+console.log('✓ workspace directory: first-login browse, photo, description search, open join and admin can close it')
+
 await A.page.locator('.side .ch', { hasText: 'general' }).click()
 await A.page.locator('.members').getByRole('button', { name: '멤버 추가' }).click()
 await A.page.getByLabel('멤버 찾기').fill('밥')
@@ -313,7 +356,7 @@ const big = B.page.locator('.lightbox img')
 await big.waitFor()
 await B.page.waitForFunction(() => document.querySelector('.lightbox img')?.naturalWidth === 1600)
 await B.page.keyboard.press('Escape')
-const req = B.ctx.waitForEvent('request', r => r.url().includes(':28333') && r.url().includes('notes.txt'))
+const req = B.ctx.waitForEvent('request', r => r.url().startsWith(`${OBJECT_STORE}/`) && r.url().includes('notes.txt'))
 await B.page.locator('.msg', { hasText: '사진이에요' }).getByRole('button', { name: /notes\.txt/ }).click()
 const fileText = await (await fetch((await req).url())).text()
 assert.equal(fileText, 'hello attachment')
@@ -326,7 +369,7 @@ const botRes = await json('POST', `/v1/workspaces/${ws.id}/bots`, aliceToken, { 
 const botId = botRes.bot.user.id
 await json('POST', '/v1/rpc', aliceToken, { reqId: '900', createConversation: { kind: 'CHANNEL', name: 'agent', workspaceId: ws.id, memberIds: [bobId, botId] } })
 const agentPath = fileURLToPath(new URL('../../orbits/examples/agent/agent.mjs', import.meta.url))
-const agent = spawn('node', [agentPath], { env: { ...process.env, ORBITS_TOKEN: botRes.token, ORBITS_URL: 'ws://localhost:28080/v1/ws' }, stdio: 'ignore' })
+const agent = spawn('node', [agentPath], { env: { ...process.env, ORBITS_TOKEN: botRes.token, ORBITS_URL: `${API.replace(/^http/, 'ws')}/v1/ws` }, stdio: 'ignore' })
 await B.page.locator('.side .ch', { hasText: 'agent' }).click()
 await new Promise(r => setTimeout(r, 1000)) // agent connects
 await B.page.locator('.main .composer textarea').fill('안녕 봇')
