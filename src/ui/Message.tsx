@@ -3,6 +3,7 @@ import type { Content } from '../gen/orbits/v1/timeline_pb'
 import { parseBlocks, parseInline, splitMentions, type Inline } from '../lib/text'
 import { Conversation_Kind } from '../gen/orbits/v1/timeline_pb'
 import { selectConversation, useStore } from '../store/client'
+import { ProfileTrigger } from './MemberProfile'
 
 function ChannelMention({ id, wsId, label }: { id: bigint; wsId?: string; label: string }) {
   const channel = useStore(s => s.convs.get(String(id)))
@@ -23,7 +24,7 @@ function renderInline(nodes: Inline[]): ReactNode[] {
 }
 
 /** Message text as React nodes: lightweight markdown and mentions, never HTML (CG 7). */
-export const MessageText = memo(function MessageText({ content, nameOf, wsId }: { content: Content; nameOf: (id: bigint) => string; wsId?: string }) {
+export const MessageText = memo(function MessageText({ content, nameOf, wsId, encrypted }: { content: Content; nameOf: (id: bigint) => string; wsId?: string; encrypted?: boolean }) {
   if (content.mentions.length === 0) {
     return <>{parseBlocks(content.text).map((b, i) => (b.t === 'pre' ? <pre key={i}>{b.v}</pre> : <span key={i}>{renderInline(b.v)}</span>))}</>
   }
@@ -34,7 +35,9 @@ export const MessageText = memo(function MessageText({ content, nameOf, wsId }: 
         if (!('mention' in s)) return <span key={i}>{renderInline(parseInline(s.text))}</span>
         const t = s.mention.target
         if (t.case === 'channelId') return <ChannelMention key={i} id={t.value} wsId={wsId} label={s.text} />
-        const label = t.case === 'userId' ? `@${nameOf(t.value)}` : t.case === 'channel' ? '@channel' : t.case === 'here' ? '@here' : s.text
+        if (t.case === 'userId' && wsId && t.value) return <ProfileTrigger key={i} wsId={wsId} id={t.value}
+          name={`@${nameOf(t.value)}`} encrypted={encrypted} className="mention mention-link" />
+        const label = t.case === 'channel' ? '@channel' : t.case === 'here' ? '@here' : s.text
         return <span key={i} className="mention">{label}</span>
       })}
     </>

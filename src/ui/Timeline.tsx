@@ -15,7 +15,7 @@ import { Icon } from './Icon'
 import { Attachments } from './Attachments'
 import { Composer } from './Composer'
 import { MessageText } from './Message'
-import { ProfileName } from './MemberProfile'
+import { ProfileAvatar, ProfileTrigger } from './MemberProfile'
 import { LinkThumbnail } from './LinkThumbnail'
 import { confirmDialog, promptDialog } from './dialog'
 import { t } from '../i18n'
@@ -157,10 +157,10 @@ function StreamRow({ st, wsId }: { st: Stream; wsId: string }) {
   const name = nameOf(getState(), wsId, st.senderId)
   return (
     <div className="msg streaming" aria-busy={!st.ended}>
-      <Avatar id={st.senderId} ws={wsId} name={name} />
+      <ProfileAvatar id={st.senderId} ws={wsId} name={name} />
       <div className="msg-main">
         <div className="who">
-          <ProfileName wsId={wsId} id={st.senderId} name={name} /><span className="tag">APP</span>
+          <ProfileTrigger wsId={wsId} id={st.senderId} name={name} /><span className="tag">APP</span>
           {!st.ended && <button className="ghost stop" onClick={() => void stopStream(st)}>{t('■ Stop')}</button>}
         </div>
         <div className="body">
@@ -252,11 +252,11 @@ const MessageRow = memo(function MessageRow({ m, cont, ctx, readers }: { m: Msg;
   return (
     <div className={`msg${cont ? ' cont' : ''}${mentioned ? ' hl' : ''}${tapped ? ' tapped' : ''}`} data-seq={String(m.seq)}
       tabIndex={alive && !editing ? 0 : undefined} onClick={e => { if (!(e.target as HTMLElement).closest('button, a, select, textarea, input')) setTapped(!tapped) }}>
-      {cont ? <span className="gut">{formatTime(m.createdAt, true)}</span> : <Avatar id={m.senderId} ws={ctx.wsId} name={name(m.senderId)} />}
+      {cont ? <span className="gut">{formatTime(m.createdAt, true)}</span> : <ProfileAvatar id={m.senderId} ws={ctx.wsId} name={name(m.senderId)} encrypted={ctx.encrypted} />}
       <div className="msg-main">
         {!cont && (
           <div className="who">
-            <ProfileName wsId={ctx.wsId} id={m.senderId} name={name(m.senderId)} encrypted={ctx.encrypted} />{isBot(getState(), ctx.wsId, m.senderId) && <span className="tag">APP</span>}<time>{formatTime(m.createdAt)}</time>
+            <ProfileTrigger wsId={ctx.wsId} id={m.senderId} name={name(m.senderId)} encrypted={ctx.encrypted} />{isBot(getState(), ctx.wsId, m.senderId) && <span className="tag">APP</span>}<time>{formatTime(m.createdAt)}</time>
           </div>
         )}
         {editing && m.content ? (
@@ -268,7 +268,7 @@ const MessageRow = memo(function MessageRow({ m, cont, ctx, readers }: { m: Msg;
           />
         ) : (
           <div className="body">
-            {alive ? <MessageText content={m.content!} nameOf={name} wsId={ctx.wsId} />
+            {alive ? <MessageText content={m.content!} nameOf={name} wsId={ctx.wsId} encrypted={ctx.encrypted} />
               : m.moderationReason ? <span className="del">{t('Deleted by a moderator')} · {m.moderationReason}</span>
               : !m.deleted && m.undecryptable ? <span className="del">{t('🔒 An encrypted message this device cannot read')}</span>
               : <span className="del">{t('This message was deleted')}</span>}

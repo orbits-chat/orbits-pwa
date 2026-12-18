@@ -15,7 +15,7 @@ import { msg, t } from '../i18n'
 import { Composer } from './Composer'
 import { ConversationMenu } from './Manage'
 import { AddPeopleDialog, InviteDialog, MemberPicker } from './AddPeople'
-import { ProfileName } from './MemberProfile'
+import { ProfileAvatar, ProfileTrigger } from './MemberProfile'
 import { SafetyPanel } from './Safety'
 import { SearchPanel } from './Search'
 import { ConversationLevel, SettingsPanel } from './Settings'
@@ -186,8 +186,8 @@ function Sidebar({ wsId, convId, browsing }: { wsId?: string; convId?: string; b
         </div>
       )}
       <div className="me">
-        <Avatar id={me.id} ws={wsId} name={nameOf(s, wsId, me.id)} presence={s.conn === 'online' ? PresenceStatus.ONLINE : PresenceStatus.OFFLINE} />
-        <div><ProfileName wsId={wsId} id={me.id} name={nameOf(s, wsId, me.id)} /><small>@{me.handle}</small></div>
+        <ProfileAvatar id={me.id} ws={wsId} name={nameOf(s, wsId, me.id)} presence={s.conn === 'online' ? PresenceStatus.ONLINE : PresenceStatus.OFFLINE} />
+        <div><ProfileTrigger wsId={wsId} id={me.id} name={nameOf(s, wsId, me.id)} /><small>@{me.handle}</small></div>
         <div className="ic">
           <button onClick={openSettings} title={t('Settings')} aria-label={t('Settings')}><Icon name="settings" /></button>
           <button onClick={() => void logout()} title={t('Sign out')} aria-label={t('Sign out')}>⎋</button>
@@ -327,8 +327,8 @@ function MembersPanel({ conv }: { conv: Conversation }) {
               const name = nameOf(s, wsId, id)
               return (
                 <div key={String(id)} className={`mem${st === PresenceStatus.OFFLINE ? ' off' : ''}`}>
-                  <Avatar id={id} ws={wsId} name={name} presence={st} />
-                  <div><ProfileName wsId={wsId} id={id} name={name} encrypted={conv.e2ee} />{m?.user?.isBot ? <small>APP</small> : m?.profile?.title ? <small>{m.profile.title}</small> : null}</div>
+                  <ProfileAvatar id={id} ws={wsId} name={name} presence={st} encrypted={conv.e2ee} />
+                  <div><ProfileTrigger wsId={wsId} id={id} name={name} encrypted={conv.e2ee} />{m?.user?.isBot ? <small>APP</small> : m?.profile?.title ? <small>{m.profile.title}</small> : null}</div>
                   {canRemove && id !== s.me?.id && (
                     <button className="mem-x" title={t('Remove from the conversation')} aria-label={t('Remove {name}', { name })}
                       onClick={async () => { if (await confirmDialog({ title: t('Remove member'), body: t('Remove {name} from this conversation?', { name }), confirm: t('Remove'), danger: true })) removeMember(convId, id).catch(e => notice(errMsg(e))) }}>✕</button>

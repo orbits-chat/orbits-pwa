@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { rest } from '../api/rest'
 import { MemberSchema, type Member } from '../gen/orbits/v1/auth_pb'
@@ -6,13 +6,22 @@ import { t } from '../i18n'
 import { openDm, useStore } from '../store/client'
 import { Avatar } from './common'
 
-export function ProfileName({ wsId, id, name, encrypted = false }: { wsId?: string; id: bigint; name: string; encrypted?: boolean }) {
+export function ProfileTrigger({ wsId, id, name, encrypted = false, className = 'profile-name', label, children }: {
+  wsId?: string; id: bigint; name: string; encrypted?: boolean; className?: string; label?: string; children?: ReactNode
+}) {
   const [open, setOpen] = useState(false)
-  if (!wsId || !id) return <b>{name}</b>
+  if (!wsId || !id) return children ?? <b>{name}</b>
   return <>
-    <button type="button" className="profile-name" aria-haspopup="dialog" onClick={() => setOpen(true)}>{name}</button>
+    <button type="button" className={className} aria-label={label} aria-haspopup="dialog" onClick={() => setOpen(true)}>{children ?? name}</button>
     {open && createPortal(<ProfileDialog key={`${wsId}:${id}`} wsId={wsId} id={id} encrypted={encrypted} onClose={() => setOpen(false)} />, document.body)}
   </>
+}
+
+export function ProfileAvatar({ encrypted, ...avatar }: ComponentProps<typeof Avatar> & { encrypted?: boolean }) {
+  return <ProfileTrigger wsId={avatar.ws} id={avatar.id} name={avatar.name} encrypted={encrypted}
+    className="profile-avatar" label={t('View profile: {name}', { name: avatar.name })}>
+    <Avatar {...avatar} />
+  </ProfileTrigger>
 }
 
 function ProfileDialog({ wsId, id, encrypted, onClose }: { wsId: string; id: bigint; encrypted: boolean; onClose(): void }) {
