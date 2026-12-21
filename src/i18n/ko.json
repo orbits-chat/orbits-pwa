@@ -248,6 +248,7 @@
  "Valid for": "유효 기간",
  "Verification mail sent": "인증 메일을 보냈습니다",
  "View profile: {name}": "{name} 프로필 보기",
+ "View profile: {name} ({status})": "{name} 프로필 보기 ({status})",
  "View {name} larger": "{name} 크게 보기",
  "Workspaces": "워크스페이스",
  "Yesterday": "어제",

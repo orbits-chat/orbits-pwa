@@ -248,6 +248,7 @@
  "Valid for": "有効期間",
  "Verification mail sent": "確認メールを送りました",
  "View profile: {name}": "{name} のプロフィールを表示",
+ "View profile: {name} ({status})": "{name} のプロフィールを表示（{status}）",
  "View {name} larger": "{name} を大きく表示",
  "Workspaces": "ワークスペース",
  "Yesterday": "昨日",
