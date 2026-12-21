@@ -315,8 +315,18 @@ await A.page.keyboard.press('Tab')
 await A.page.keyboard.press('Enter')
 await B.page.locator('.body').getByRole('button', { name: '#general' }).click()
 await B.page.locator('.top b', { hasText: '# general' }).waitFor()
-await B.page.locator('.side .ch', { hasText: 'random' }).click()
 console.log('✓ channel mention: # autocomplete and opens the linked channel')
+
+// ORB-45: an unread channel moves above read ones (general, open here, counts as read); opened, it goes back to name order
+const channelOrder = async () => (await B.page.locator('.side .nav .ch .nm').allTextContents()).slice(0, 2)
+await A.page.locator('.main .composer textarea').fill('안 읽은 채널이 먼저')
+await A.page.keyboard.press('Enter')
+await B.page.locator('.side .nav .ch.unread', { hasText: 'random' }).waitFor()
+assert.deepEqual(await channelOrder(), ['random', 'general'])
+await B.page.locator('.side .ch', { hasText: 'random' }).click()
+await B.page.locator('.body', { hasText: '안 읽은 채널이 먼저' }).waitFor()
+await B.page.waitForFunction(() => document.querySelector('.side .nav .ch .nm')?.textContent === 'general')
+console.log('✓ unread channels first, read ones in name order')
 
 const thumbnailUrl = 'https://example.org/thumbnail-test'
 const thumbnailTitle = Buffer.from('Preview title')
