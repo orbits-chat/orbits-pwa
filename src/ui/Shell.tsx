@@ -123,11 +123,13 @@ function Sidebar({ wsId, convId, browsing }: { wsId?: string; convId?: string; b
   }, [wsId])
   const { channels, dms } = useMemo(() => {
     const mine = [...s.convs.values()].filter(c => String(c.workspaceId) === wsId && !c.archived)
+    // ORB-45: channels showing an unread badge first; sort is stable, so each group keeps the name order
+    const unread = (c: Conversation) => (c.unreadCount > 0 && String(c.id) !== convId ? 0 : 1)
     return {
-      channels: mine.filter(c => c.kind === Conversation_Kind.CHANNEL).sort((a, b) => a.name.localeCompare(b.name)),
+      channels: mine.filter(c => c.kind === Conversation_Kind.CHANNEL).sort((a, b) => a.name.localeCompare(b.name)).sort((a, b) => unread(a) - unread(b)),
       dms: mine.filter(c => c.kind !== Conversation_Kind.CHANNEL).sort((a, b) => (b.lastActivityAt > a.lastActivityAt ? 1 : -1)),
     }
-  }, [s.convs, wsId])
+  }, [s.convs, wsId, convId])
 
   async function onCreate(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()

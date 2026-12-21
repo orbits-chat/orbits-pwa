@@ -24,9 +24,15 @@ export function Avatar({ id, name, presence, ws, className = 'av', upload }: { i
   return (
     <span className={className} style={{ background: color }} aria-hidden>
       {url ? <img src={url} alt="" onError={() => setUrl(undefined)} /> : [...name][0]?.toUpperCase() ?? '?'}
-      {cls && <i className={`pres ${cls}`} />}
+      {cls && <i className={`pres ${cls}`} title={presenceLabel(presence)} />}
     </span>
   )
+}
+
+/** The presence as words, for labels and tooltips: never colour alone. Anything not online or away reads as offline. */
+export function presenceLabel(presence?: PresenceStatus) {
+  if (presence === undefined) return undefined
+  return presence === PresenceStatus.ONLINE ? t('Online') : presence === PresenceStatus.AWAY ? t('Away') : t('Offline')
 }
 
 type Theme = 'light' | 'dark'

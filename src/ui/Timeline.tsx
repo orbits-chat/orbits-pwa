@@ -238,6 +238,8 @@ const MessageRow = memo(function MessageRow({ m, cont, ctx, readers }: { m: Msg;
   const reactButton = useRef<HTMLButtonElement>(null)
   const [tapped, setTapped] = useState(false) // touch screens have no hover: a tap shows the actions
   useStore(s => s.members)
+  // ORB-43: only a status the server reported on a live connection; unknown or stale shows no dot, never "online"
+  const presence = useStore(s => (!cont && s.conn === 'online' ? s.presence.get(String(m.senderId)) : undefined))
   const name = (uid: bigint) => nameOf(getState(), ctx.wsId, uid)
   const mine = m.senderId === ctx.meId
   const mentioned = m.content?.mentions.some(x => x.target.case === 'userId' && x.target.value === ctx.meId)
@@ -259,7 +261,7 @@ const MessageRow = memo(function MessageRow({ m, cont, ctx, readers }: { m: Msg;
   return (
     <div className={`msg${cont ? ' cont' : ''}${mentioned ? ' hl' : ''}${tapped ? ' tapped' : ''}`} data-seq={String(m.seq)}
       tabIndex={alive && !editing ? 0 : undefined} onClick={e => { if (!(e.target as HTMLElement).closest('button, a, select, textarea, input')) setTapped(!tapped) }}>
-      {cont ? <span className="gut">{formatTime(m.createdAt, true)}</span> : <ProfileAvatar id={m.senderId} ws={ctx.wsId} name={name(m.senderId)} encrypted={ctx.encrypted} />}
+      {cont ? <span className="gut">{formatTime(m.createdAt, true)}</span> : <ProfileAvatar id={m.senderId} ws={ctx.wsId} name={name(m.senderId)} presence={presence} encrypted={ctx.encrypted} />}
       <div className="msg-main">
         {!cont && (
           <div className="who">

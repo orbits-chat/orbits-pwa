@@ -248,6 +248,7 @@
  "Valid for": "유효 기간",
  "Verification mail sent": "인증 메일을 보냈습니다",
  "View profile: {name}": "{name} 프로필 보기",
+ "View profile: {name} ({status})": "{name} 프로필 보기 ({status})",
  "View {name} larger": "{name} 크게 보기",
  "Workspaces": "워크스페이스",
  "Yesterday": "어제",
@@ -324,5 +325,9 @@
  "Bugs, ideas, anything that could be better": "버그, 아이디어, 더 좋아졌으면 하는 점 무엇이든",
  "Thanks! Your feedback was sent to the team.": "고마워요! 피드백을 팀에 전달했어요.",
  "Too many messages, try again in a minute": "너무 많이 보냈어요. 1분 뒤에 다시 시도해 주세요",
- "Send": "보내기"
+ "Send": "보내기",
+ "Bold": "굵게",
+ "Italic": "기울임",
+ "Code": "코드",
+ "Formatting": "서식"
 }

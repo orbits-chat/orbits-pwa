@@ -248,6 +248,7 @@
  "Valid for": "有効期間",
  "Verification mail sent": "確認メールを送りました",
  "View profile: {name}": "{name} のプロフィールを表示",
+ "View profile: {name} ({status})": "{name} のプロフィールを表示（{status}）",
  "View {name} larger": "{name} を大きく表示",
  "Workspaces": "ワークスペース",
  "Yesterday": "昨日",
@@ -324,5 +325,9 @@
  "Bugs, ideas, anything that could be better": "バグ、アイデア、改善してほしいことなど何でも",
  "Thanks! Your feedback was sent to the team.": "ありがとうございます。フィードバックをチームに送りました。",
  "Too many messages, try again in a minute": "送信が多すぎます。1分後にもう一度お試しください",
- "Send": "送信"
+ "Send": "送信",
+ "Bold": "太字",
+ "Italic": "斜体",
+ "Code": "コード",
+ "Formatting": "書式"
 }

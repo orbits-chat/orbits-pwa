@@ -186,6 +186,20 @@ assert.ok(await A.page.locator('.msg', { hasText: '읽음 확인용' }).evaluate
 }), 'read receipt does not add height')
 console.log('✓ read receipts')
 
+// ORB-2: a keyboard selection offers bold/italic/code; the result keeps the selection and renders for the reader
+const formatInput = A.page.locator('.main .composer textarea')
+await formatInput.fill('서식 hello world')
+assert.equal(await A.page.locator('.main .format-bar').count(), 0, 'no format bar without a selection')
+await formatInput.press('End')
+for (let i = 0; i < 5; i++) await formatInput.press('Shift+ArrowLeft')
+await A.page.locator('.main .format-bar').getByRole('button', { name: '굵게' }).click()
+assert.equal(await formatInput.inputValue(), '서식 hello **world**')
+assert.deepEqual(await formatInput.evaluate(el => [el.selectionStart, el.selectionEnd, el === document.activeElement]), [11, 16, true])
+assert.ok(await A.page.locator('.main .format-bar').getByRole('button', { name: '굵게' }).isDisabled(), 'no nested bold')
+await formatInput.press('Enter')
+await B.page.locator('.body strong', { hasText: 'world' }).waitFor()
+console.log('✓ composer formatting: selected text as bold, rendered for the reader')
+
 // tabs share one WebSocket (GUIDE 3): a second tab rides on the first, and takes over when it closes
 const X = await newUser()
 await X.page.goto(APP)
@@ -315,8 +329,18 @@ await A.page.keyboard.press('Tab')
 await A.page.keyboard.press('Enter')
 await B.page.locator('.body').getByRole('button', { name: '#general' }).click()
 await B.page.locator('.top b', { hasText: '# general' }).waitFor()
-await B.page.locator('.side .ch', { hasText: 'random' }).click()
 console.log('✓ channel mention: # autocomplete and opens the linked channel')
+
+// ORB-45: an unread channel moves above read ones (general, open here, counts as read); opened, it goes back to name order
+const channelOrder = async () => (await B.page.locator('.side .nav .ch .nm').allTextContents()).slice(0, 2)
+await A.page.locator('.main .composer textarea').fill('안 읽은 채널이 먼저')
+await A.page.keyboard.press('Enter')
+await B.page.locator('.side .nav .ch.unread', { hasText: 'random' }).waitFor()
+assert.deepEqual(await channelOrder(), ['random', 'general'])
+await B.page.locator('.side .ch', { hasText: 'random' }).click()
+await B.page.locator('.body', { hasText: '안 읽은 채널이 먼저' }).waitFor()
+await B.page.waitForFunction(() => document.querySelector('.side .nav .ch .nm')?.textContent === 'general')
+console.log('✓ unread channels first, read ones in name order')
 
 const thumbnailUrl = 'https://example.org/thumbnail-test'
 const thumbnailTitle = Buffer.from('Preview title')
@@ -380,7 +404,10 @@ await profile.getByText(`@alice${run}`, { exact: true }).waitFor()
 assert.equal(await profile.getByText(`alice${run}@ex.com`, { exact: true }).count(), 0)
 await B.page.keyboard.press('Escape')
 await profile.waitFor({ state: 'detached' })
-const authorAvatar = B.page.locator('.main').getByRole('button', { name: '앨리스 프로필 보기', exact: true }).last()
+// ORB-43: the timeline avatar shows the author's presence, in words as well as colour
+// (a headless page may count as idle: online or away, but a status the server reported, never a guess)
+const authorAvatar = B.page.locator('.main').getByRole('button', { name: /^앨리스 프로필 보기 \((온라인|자리 비움)\)$/ }).last()
+await authorAvatar.locator('.pres.on[title="온라인"], .pres.away[title="자리 비움"]').waitFor()
 await authorAvatar.click()
 await profile.getByText(`@alice${run}`, { exact: true }).waitFor()
 await profile.getByRole('button', { name: '메시지', exact: true }).waitFor()

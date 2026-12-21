@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent } from 'react'
 import { uploadBlob } from '../api/upload'
 import type { Member } from '../gen/orbits/v1/auth_pb'
 import { Conversation_Kind } from '../gen/orbits/v1/timeline_pb'
 import { sealFile } from '../e2ee/files'
-import { t } from '../i18n'
+import { msg, t } from '../i18n'
 import { formatSize, prepareImage, sha256 } from '../lib/media'
-import { mentionQuery, type Pick } from '../lib/text'
+import { applyInlineFormat, mentionQuery, type InlineFormat, type Pick } from '../lib/text'
 import { getState, nameOf, searchMembers, stopTyping, typing, useStore } from '../store/client'
 import type { OutboxAttachment } from '../store/db'
 import { Avatar } from './common'
@@ -13,6 +13,9 @@ import { Icon } from './Icon'
 
 const MAX_TEXT_BYTES = 16 * 1024
 const MAX_ATTACHMENTS = 10
+const FORMATS: { f: InlineFormat; label: string; mark: string }[] = [
+  { f: 'bold', label: msg('Bold'), mark: 'B' }, { f: 'italic', label: msg('Italic'), mark: 'I' }, { f: 'code', label: msg('Code'), mark: '</>' },
+]
 
 interface Upload {
   key: string
@@ -83,6 +86,7 @@ export function Composer(props: {
   const conversations = useStore(s => s.convs)
   const [members, setMembers] = useState<Member[]>([])
   const [active, setActive] = useState(0)
+  const [sel, setSel] = useState<[number, number]>([0, 0]) // the textarea's selection, for the format buttons
   const editing = !!props.initial
   const tooLong = new TextEncoder().encode(text).length > MAX_TEXT_BYTES
   const [uploads, setUploads] = useState<Upload[]>([])
@@ -163,6 +167,24 @@ export function Composer(props: {
     requestAnimationFrame(() => { area.current?.focus(); area.current?.setSelectionRange(pos, pos) })
   }
 
+  /** ORB-2: wraps the selection in markers the renderer reads, keeping it selected; picks still match their labels. */
+  function applyFormat(f: InlineFormat) {
+    const r = applyInlineFormat(text, sel[0], sel[1], f, picks.current)
+    if (!r) return
+    reselect.current = [r.start, r.end]
+    setText(r.text)
+    setSel([r.start, r.end])
+  }
+  // after the new text is in the textarea (which moved the caret to the end), select the formatted text again
+  const reselect = useRef<[number, number]>(undefined)
+  useLayoutEffect(() => {
+    const r = reselect.current
+    if (!r) return
+    reselect.current = undefined
+    area.current?.focus()
+    area.current?.setSelectionRange(r[0], r[1])
+  }, [text])
+
   function submit() {
     const t = text.trim()
     if (!canSend) return
@@ -170,6 +192,7 @@ export function Composer(props: {
     onSubmit(t, picks.current, uploads.flatMap(u => (u.att ? [u.att] : [])))
     if (!editing) {
       setText('')
+      setSel([0, 0])
       picks.current = []
       uploads.forEach(u => u.preview && URL.revokeObjectURL(u.preview))
       setUploads([])
@@ -233,9 +256,20 @@ export function Composer(props: {
           if (v) typing(convId)
           else stopTyping(convId)
         }}
+        onSelect={e => setSel([e.currentTarget.selectionStart, e.currentTarget.selectionEnd])}
         onBlur={() => setTimeout(() => setMq(null), 100)}
         onPaste={onPaste}
       />
+      {sel[0] !== sel[1] && !props.disabled && (
+        <div className="format-bar" role="toolbar" aria-label={t('Formatting')}>
+          {FORMATS.map(({ f, label, mark }) => (
+            // mousedown would move focus off the textarea and drop the selection on touch screens
+            <button key={f} type="button" className={`ghost fmt-${f}`} aria-label={t(label)} title={t(label)}
+              disabled={!applyInlineFormat(text, sel[0], sel[1], f, picks.current)}
+              onMouseDown={e => e.preventDefault()} onClick={() => applyFormat(f)}>{mark}</button>
+          ))}
+        </div>
+      )}
       <div className="row">
         {!editing && props.allowFiles !== false && (
           <>
