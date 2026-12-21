@@ -79,6 +79,8 @@ console.log('✓ alice: signup, workspace, channel, send')
 
 // --- Alice makes an invite in the UI; Bob opens the link, signs up (code prefilled); Alice adds him to #general
 const aliceToken = await A.page.evaluate(() => localStorage.getItem('token'))
+await json('PUT', '/v1/admin/server-policy', aliceToken, { publicServer: true })
+await A.page.reload()
 const { workspaces } = await json('GET', '/v1/workspaces', aliceToken)
 const ws = workspaces[0]
 // a channel's "add members" only picks workspace members; invites live next to the workspace name
@@ -405,9 +407,31 @@ assert.equal(await B.page.locator('.side .ch', { hasText: '앨리스' }).count()
 await A.page.locator('.side .ch', { hasText: '밥' }).click()
 await A.page.locator('.body', { hasText: '디엠입니다' }).waitFor()
 await A.page.locator('.side .ch.unread', { hasText: '밥' }).waitFor({ state: 'detached' })
+console.log('✓ member profile opens from the author name, hides email, and starts a DM without duplicates')
+
+await msgRow(A.page, '디엠입니다').getByRole('button', { name: '밥', exact: true }).click()
+const bobProfile = A.page.getByRole('dialog', { name: '프로필', exact: true })
+await bobProfile.getByRole('button', { name: '사용자 차단' }).click()
+await bobProfile.waitFor({ state: 'detached' }) // the message that opened it is hidden
+await A.page.getByText('이 다이렉트 메시지에는 보낼 수 없습니다').waitFor()
+assert.equal(await A.page.locator('.main .body', { hasText: '디엠입니다' }).count(), 0)
 await A.page.locator('.side .ch', { hasText: 'general' }).click()
 await B.page.locator('.side .ch', { hasText: 'general' }).click()
-console.log('✓ member profile opens from the author name, hides email, and starts a DM without duplicates')
+await B.page.locator('.main .composer textarea').fill('공유 채널 차단 테스트')
+await B.page.keyboard.press('Enter')
+await B.page.locator('.msg:not(.pending) .body', { hasText: '공유 채널 차단 테스트' }).waitFor()
+await A.page.reload()
+await A.page.locator('.top b', { hasText: '# general' }).waitFor()
+assert.equal(await A.page.locator('.main .body', { hasText: '공유 채널 차단 테스트' }).count(), 0)
+await A.page.getByRole('button', { name: '설정', exact: true }).click()
+await A.page.getByRole('tab', { name: '계정', exact: true }).click()
+const blockList = A.page.locator('section').filter({ has: A.page.getByRole('heading', { name: '차단한 사용자' }) })
+await blockList.getByText(`@bob${run}`, { exact: true }).waitFor()
+await blockList.getByRole('button', { name: '차단 해제' }).click()
+await blockList.getByText('차단한 사용자가 없습니다').waitFor()
+await A.page.locator('.side .ch', { hasText: 'general' }).click()
+await A.page.locator('.main .body', { hasText: '공유 채널 차단 테스트' }).waitFor()
+console.log('✓ personal blocks hide DM and shared channel messages, persist through reload, and can be removed from settings')
 
 // attachments: an image (thumbnail made locally) and a plain file, uploaded straight to S3
 const png = Buffer.from((await A.page.evaluate(() => {

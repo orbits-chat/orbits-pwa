@@ -1,6 +1,6 @@
 import { fromBinary, toBinary } from '@bufbuild/protobuf'
 import { deleteDB, openDB, type DBSchema, type IDBPDatabase } from 'idb'
-import { MembersSchema, MeSchema, WorkspacesSchema, type Me, type Members, type Workspaces } from '../gen/orbits/v1/auth_pb'
+import { BlockedUsersSchema, MembersSchema, MeSchema, WorkspacesSchema, type BlockedUsers, type Me, type Members, type Workspaces } from '../gen/orbits/v1/auth_pb'
 import { ConversationSchema, EventSchema, type Conversation, type Event } from '../gen/orbits/v1/timeline_pb'
 
 /** An unsent message (CG 8). Stored before the first attempt so a retry reuses the same client_msg_id. */
@@ -112,6 +112,15 @@ export class LocalDb {
   async loadAccount(): Promise<{ me: Me; workspaces: Workspaces } | null> {
     const [me, ws] = await Promise.all([this.db.get('kv', 'me'), this.db.get('kv', 'workspaces')])
     return me && ws ? { me: fromBinary(MeSchema, me), workspaces: fromBinary(WorkspacesSchema, ws) } : null
+  }
+
+  async saveBlocks(blocks: BlockedUsers) {
+    await this.db.put('kv', toBinary(BlockedUsersSchema, blocks), 'blocks')
+  }
+
+  async loadBlocks(): Promise<BlockedUsers | undefined> {
+    const b = await this.db.get('kv', 'blocks')
+    return b ? fromBinary(BlockedUsersSchema, b) : undefined
   }
 
   async saveMembers(wsId: string, members: Members) {

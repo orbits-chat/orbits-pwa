@@ -119,3 +119,25 @@ export function foldAll(events: Iterable<Event>): { top: Msg[]; bySeq: Map<bigin
   }
   return { top: top.filter(m => !m.deleted || m.replyCount > 0 || m.moderationReason), bySeq, threads }
 }
+
+/** A display-only filter: never drop stored events or disrupt thread roots and MLS ordering. */
+export function visiblePosts(folded: ReturnType<typeof foldAll>, blocked: ReadonlyMap<bigint, unknown>) {
+  if (!blocked.size) return folded
+  function removeReactions(m: Msg) {
+    if (!m.reactions.size) return m
+    const reactions = new Map<string, Set<string>>()
+    for (const [emoji, users] of m.reactions) {
+      const visible = [...users].filter(id => !blocked.has(BigInt(id)))
+      if (visible.length) reactions.set(emoji, new Set(visible))
+    }
+    return { ...m, reactions }
+  }
+  const threads = new Map([...folded.threads].map(([seq, replies]) => [seq, replies.filter(m => !blocked.has(m.senderId)).map(removeReactions)]))
+  const top = folded.top.flatMap(m => {
+    const replies = threads.get(String(m.seq))
+    if (replies?.length) return [{ ...removeReactions(m), replyCount: replies.length, lastReplyAt: replies.at(-1)!.createdAt }]
+    if (!m.system && (blocked.has(m.senderId) || (m.deleted && !m.moderationReason))) return []
+    return [{ ...removeReactions(m), replyCount: 0, lastReplyAt: 0n }]
+  })
+  return { top, threads, bySeq: folded.bySeq }
+}

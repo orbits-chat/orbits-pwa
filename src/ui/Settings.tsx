@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { locale, msg, t } from '../i18n'
 import { BadgeMode, NotificationLevel } from '../gen/orbits/v1/notify_pb'
 import { AccountSection, DevicesSection, ProfileSection } from './Account'
-import { disablePush, enablePush, hasScope, notice, updateNotificationSettings, useStore } from '../store/client'
+import { disablePush, enablePush, hasScope, notice, setUserBlock, updateNotificationSettings, useStore } from '../store/client'
 import { BackButton, ThemeButton } from './common'
 import { WorkspaceEditor } from './Workspaces'
 
@@ -59,12 +59,30 @@ export function SettingsPanel({ wsId }: { wsId?: string }) {
           </section>}
           <ProfileSection wsId={wsId} />
         </> : <p className="muted">{t('Choose a workspace')}</p>)}
-        {tab === 'account' && <AccountSection />}
+        {tab === 'account' && <><AccountSection /><BlockedUsersSection /></>}
         {tab === 'devices' && <DevicesSection />}
         {tab === 'notifications' && <NotificationsSection />}
       </div>
     </>
   )
+}
+
+function BlockedUsersSection() {
+  const blocked = useStore(s => s.blocked)
+  const publicServer = useStore(s => s.account?.publicServer)
+  const [busy, setBusy] = useState(false)
+  if (!publicServer && !blocked.size) return null
+  return <section>
+    <h3>{t('Blocked users')}</h3>
+    {!blocked.size && <p className="muted">{t('You have not blocked anyone')}</p>}
+    {[...blocked.values()].map(user => <div className="row-inline" key={String(user.id)}>
+      <span>{user.displayName || user.handle} <small className="muted">@{user.handle}</small></span>
+      <button className="ghost" disabled={busy} onClick={async () => {
+        setBusy(true)
+        try { await setUserBlock(user.id, false) } catch (e) { notice(errMsg(e)) } finally { setBusy(false) }
+      }}>{t('Unblock')}</button>
+    </div>)}
+  </section>
 }
 
 function NotificationsSection() {

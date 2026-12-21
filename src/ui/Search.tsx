@@ -29,6 +29,7 @@ async function open(r: Row) {
 export function SearchPanel({ wsId }: { wsId?: string }) {
   useStore(s => s.timelines)
   useStore(s => s.convs)
+  const blocked = useStore(s => s.blocked)
   const s = useView()
   const [q, setQ] = useState('')
   const [all, setAll] = useState(false) // every workspace, not just this one
@@ -68,7 +69,7 @@ export function SearchPanel({ wsId }: { wsId?: string }) {
       key: `${h.event!.conversationId}:${h.event!.seq}`, convId: String(h.event!.conversationId), wsId: String(h.workspaceId),
       event: h.event!, text: h.content?.text ?? '', edited: h.edited, local: false,
     })),
-  ]
+  ].filter(r => !blocked.has(r.event.senderId))
 
   return (
     <>

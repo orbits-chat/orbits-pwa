@@ -1,7 +1,7 @@
 import { create } from '@bufbuild/protobuf'
 import { describe, expect, it } from 'vitest'
 import { EventSchema, MentionSchema, type Event } from '../gen/orbits/v1/timeline_pb'
-import { fold, foldAll } from './fold'
+import { fold, foldAll, visiblePosts } from './fold'
 import { buildMentions, firstPreviewUrl, mentionQuery, parseBlocks, parseInline, safeHref, splitMentions } from './text'
 
 const ev = (seq: number, sender: number, kind: Record<string, unknown>): Event =>
@@ -34,6 +34,19 @@ describe('fold', () => {
     const out = fold([ev(1, 1, msg('root')), ev(2, 2, msg('r1', 1n)), ev(3, 2, msg('r2', 1n)), ev(4, 1, msg('next'))])
     expect(out.map(m => m.content?.text)).toEqual(['root', 'next'])
     expect(out[0].replyCount).toBe(2)
+  })
+
+  it('hides blocked posts and reactions without losing threads or mutating history', () => {
+    const history = foldAll([
+      ev(1, 1, msg('blocked root')), ev(2, 1, msg('blocked reply', 1n)), ev(3, 2, msg('visible reply', 1n)),
+      ev(4, 1, msg('blocked standalone')), ev(5, 2, msg('visible')), ev(6, 1, { case: 'reaction', value: { targetSeq: 5n, emoji: '👍' } }),
+    ])
+    const shown = visiblePosts(history, new Map([[1n, true]]))
+    expect(shown.top.map(m => m.seq)).toEqual([1n, 5n])
+    expect(shown.top[0].replyCount).toBe(1)
+    expect(shown.threads.get('1')?.map(m => m.seq)).toEqual([3n])
+    expect(shown.top[1].reactions.size).toBe(0)
+    expect(history.top[2].reactions.size).toBe(1)
   })
 
   it('keeps membership but shows a redacted message only when it anchors a visible thread', () => {

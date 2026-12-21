@@ -4,7 +4,7 @@ import { ApiError, rest, setOnUnauthenticated } from '../api/rest'
 import { SharedConnection } from '../api/shared'
 import type { ConnState, Op } from '../api/socket'
 import {
-  AuthResultSchema, LoginRequestSchema, MeSchema, MemberSchema, MembersSchema, SignupRequestSchema,
+  AuthResultSchema, BlockedUsersSchema, LoginRequestSchema, MeSchema, MemberSchema, MembersSchema, SignupRequestSchema,
   CreateInviteSchema, CreateWorkspaceSchema, InviteSchema, InvitesSchema, UpdateWorkspaceSchema, WorkspaceDirectorySchema, WorkspaceSchema, WorkspacesSchema,
   ChangePasswordSchema, DevicesSchema, UpdateMeSchema, UpdateProfileSchema, type Device,
   type Invite, type InviteInfo, type Me, type Member, type Workspace,
@@ -65,6 +65,7 @@ export interface State {
   deviceId: bigint
   serverScopes: string[]
   workspaces: Workspace[]
+  blocked: ReadonlyMap<bigint, User>
   wsId?: string
   convId?: string
   convs: Map<string, Conversation>
@@ -92,7 +93,7 @@ export interface State {
 
 const initial: State = {
   phase: 'boot', conn: 'offline', deviceId: 0n, serverScopes: [], workspaces: [],
-  convs: new Map(), timelines: new Map(), members: new Map(), presence: new Map(), typing: new Map(), outbox: [],
+  convs: new Map(), timelines: new Map(), members: new Map(), blocked: new Map(), presence: new Map(), typing: new Map(), outbox: [],
   threadEvents: new Map(), push: 'unsupported', pushRegistered: false, pushBusy: false, streams: new Map(), e2eeBlocked: false, membersOpen: false, e2eePending: [], e2eeWaiting: [],
 }
 
@@ -240,8 +241,10 @@ async function startSession(token: string, deviceId: bigint) {
   applyLocale(me.locale)
   const convs = new Map((await db.loadConvs()).map(c => [key(c.id), c]))
   const outbox = (await db.loadOutbox()).map(o => (o.state === 'sending' ? { ...o, state: 'pending' as const } : o))
+  const cachedBlocks = await db.loadBlocks()
   set({
     phase: 'ready', me: me.user, account: me, deviceId, serverScopes: me.scopes, workspaces, convs, outbox, push: platform.push.permission(),
+    blocked: new Map(cachedBlocks?.users.map(user => [user.id, user])),
     wsId: workspaces[0] ? key(workspaces[0].id) : undefined,
   })
   if (state.wsId) void loadMembers(state.wsId)
@@ -282,7 +285,10 @@ async function startSession(token: string, deviceId: bigint) {
   socket.connect()
   cleanups.push(
     platform.onOnline(() => socket?.wake()),
-    platform.onActiveChange(active => { if (active) socket?.wake(); presenceActivity(active) }),
+    platform.onActiveChange(active => {
+      if (active) { socket?.wake(); if (state.conn === 'online') void refreshBlocks().catch(() => {}) }
+      presenceActivity(active)
+    }),
     platform.onInput(() => presenceActivity(true)),
     platform.onDecryptRequest((convId, seq) => textForPush(convId, seq)),
     platform.onOpenConversation(t => {
@@ -303,6 +309,7 @@ async function onConnected() {
   set({ streams: new Map() }) // deltas sent while we were away are gone; finals come with Sync
   try {
     await refreshAccount()
+    await refreshBlocks().catch(() => {}) // an older server may not support personal blocks
     await refreshConversations()
     // catch up the timelines we hold; far-behind ones reload their newest page instead
     const ids = [...state.timelines.keys()]
@@ -1149,6 +1156,7 @@ export async function joinChannel(id: bigint) {
 
 /** Opens the DM with this user, creating it only if none exists (the server does not deduplicate DMs, CG 8). */
 export async function openDm(wsId: string, userId: bigint, encrypted = false) {
+  if (state.blocked.has(userId)) throw new Error(t('Direct messaging is unavailable'))
   const existing = [...state.convs.values()].find(c =>
     c.kind === Conversation_Kind.DM && c.e2ee === encrypted && key(c.workspaceId) === wsId && c.memberIds.includes(userId) &&
     (userId === state.me?.id ? c.memberIds.every(i => i === userId) : true))
@@ -1195,7 +1203,7 @@ export async function searchMembers(wsId: string, query: string): Promise<Member
  * shortcut: do-not-disturb hours are not applied here; the server applies them to pushes.
  */
 function maybeNotify(convId: string, e: Event) {
-  if (!platform.notify || e.senderId === state.me?.id) return
+  if (!platform.notify || e.senderId === state.me?.id || state.blocked.has(e.senderId)) return
   if (e.body.case !== 'plain' || e.body.value.kind.case !== 'message') return
   if (Date.now() - Number(e.createdAt) > 120_000) return // caught up by a Sync: not news
   if (platform.isActive() && state.convId === convId) return
@@ -1439,6 +1447,26 @@ export async function createGroup(wsId: string, userIds: bigint[], encrypted: bo
 }
 
 // ================= workspaces and members
+
+async function refreshBlocks() {
+  const session = db, before = state.blocked
+  const blocks = await rest('GET', '/v1/me/blocks', BlockedUsersSchema)
+  if (!session || db !== session || state.blocked !== before) return
+  set({ blocked: new Map(blocks.users.map(user => [user.id, user])) })
+  void session.saveBlocks(blocks).catch(() => {})
+}
+
+export async function setUserBlock(id: bigint, block: boolean) {
+  const session = db
+  const blocks = await rest(block ? 'PUT' : 'DELETE', `/v1/me/blocks/${id}`, BlockedUsersSchema)
+  if (!session || db !== session) return
+  set({ blocked: new Map(blocks.users.map(user => [user.id, user])) })
+  void session.saveBlocks(blocks).catch(() => {})
+}
+
+export function dmBlocked(conv: Conversation, blocked: ReadonlyMap<bigint, User>) {
+  return conv.kind === Conversation_Kind.DM && conv.memberIds.some(id => blocked.has(id))
+}
 
 /** After (re)connecting: the account and workspace scopes may have changed while we were away. */
 async function refreshAccount() {

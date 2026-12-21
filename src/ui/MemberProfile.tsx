@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { rest } from '../api/rest'
 import { MemberSchema, type Member } from '../gen/orbits/v1/auth_pb'
 import { t } from '../i18n'
-import { openDm, useStore } from '../store/client'
+import { openDm, setUserBlock, useStore } from '../store/client'
 import { Avatar } from './common'
 
 export function ProfileTrigger({ wsId, id, name, encrypted = false, className = 'profile-name', label, children }: {
@@ -28,6 +28,8 @@ function ProfileDialog({ wsId, id, encrypted, onClose }: { wsId: string; id: big
   const box = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const mine = useStore(s => s.me?.id === id)
+  const blocked = useStore(s => s.blocked.has(id))
+  const publicServer = useStore(s => s.account?.publicServer)
   const [member, setMember] = useState<Member>()
   const [unavailable, setUnavailable] = useState(false)
   const [sending, setSending] = useState(false)
@@ -56,6 +58,14 @@ function ProfileDialog({ wsId, id, encrypted, onClose }: { wsId: string; id: big
     catch (e) { setError(e instanceof Error ? e.message : String(e)); setSending(false) }
   }
 
+  async function toggleBlock() {
+    setSending(true)
+    setError(undefined)
+    try { await setUserBlock(id, !blocked) }
+    catch (e) { setError(e instanceof Error ? e.message : String(e)) }
+    finally { setSending(false) }
+  }
+
   return (
     <dialog ref={box} className="dialog member-profile" aria-labelledby={titleId} onCancel={e => { e.preventDefault(); onClose() }}>
       <div className="dialog-head">
@@ -68,9 +78,14 @@ function ProfileDialog({ wsId, id, encrypted, onClose }: { wsId: string; id: big
             <Avatar id={id} ws={wsId} name={name} className="av big" upload={profile?.avatarUploadId || user.avatarUploadId} />
             <div><strong>{name}</strong><p>@{user.handle}</p>{profile?.title && <p>{profile.title}</p>}</div>
           </div>
-          {!mine && <div className="dialog-actions"><button className="send" type="button" disabled={sending} onClick={() => void message()}>
-            {encrypted ? t('Message securely') : t('Message')}
-          </button></div>}
+          {!mine && <div className="dialog-actions">
+            {(publicServer || blocked) && <button className="ghost" type="button" disabled={sending} onClick={() => void toggleBlock()}>
+              {blocked ? t('Unblock') : t('Block user')}
+            </button>}
+            {!blocked && <button className="send" type="button" disabled={sending} onClick={() => void message()}>
+              {encrypted ? t('Message securely') : t('Message')}
+            </button>}
+          </div>}
           {error && <p role="alert">{error}</p>}
         </>
       )}

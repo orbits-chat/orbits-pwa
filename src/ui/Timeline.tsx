@@ -1,12 +1,12 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { create } from '@bufbuild/protobuf'
 import { Button_Style, ContentSchema, Membership_Change, type Block, type Conversation, type Event } from '../gen/orbits/v1/timeline_pb'
-import { foldAll, type Msg } from '../lib/fold'
+import { foldAll, visiblePosts, type Msg } from '../lib/fold'
 import { formatSize } from '../lib/media'
 import { splitMentions, type Pick } from '../lib/text'
 import { platform } from '../platform'
 import {
-  closeThread, deleteMessage, discardSend, editMessage, getState, hasScope, invokeAction, leaveJump, loadOlder,
+  closeThread, deleteMessage, discardSend, dmBlocked, editMessage, getState, hasScope, invokeAction, leaveJump, loadOlder,
   loadOlderInJump, markRead, moderateMessage, nameOf, openThread, react, retrySend, sendMessage, stopStream, threadKey, useStore, type State, type Stream,
 } from '../store/client'
 import type { OutboxItem } from '../store/db'
@@ -47,10 +47,12 @@ export function Timeline({ conv }: { conv: Conversation }) {
   useStore(s => s.members) // re-render when names change
   const pending = useMemo(() => outbox.filter(o => o.convId === id && (o.kind ?? 'message') === 'message' && !o.threadRootSeq), [outbox, id])
   const streams = useStore(s => s.streams)
-  const live = useMemo(() => [...streams.values()].filter(st => st.convId === id && st.threadRootSeq === 0n), [streams, id])
+  const blocked = useStore(s => s.blocked)
+  const live = useMemo(() => [...streams.values()].filter(st => st.convId === id && st.threadRootSeq === 0n && !blocked.has(st.senderId)), [streams, id, blocked])
   const jump = useStore(s => (s.jump?.convId === id ? s.jump : undefined))
   const past = jump?.events // a window of older history, apart from the held timeline
-  const msgs = past ? folded(past).top : tl ? folded(tl.events).top : []
+  const events = past ?? tl?.events
+  const msgs = useMemo(() => events ? visiblePosts(folded(events), blocked).top : [], [events, blocked])
   const name = (uid: bigint) => nameOf(getState(), wsId, uid)
   const ctx = useMemo<Ctx>(() => ({ convId: id, wsId, meId: me?.id, canModerate, encrypted: conv.e2ee }), [id, wsId, me?.id, canModerate, conv.e2ee])
 
@@ -108,13 +110,13 @@ export function Timeline({ conv }: { conv: Conversation }) {
     if (past) return out
     const seqs = msgs.filter(m => !m.system).map(m => m.seq)
     for (const [uid, last] of Object.entries(conv.memberLastReadSeq)) {
-      if (BigInt(uid) === me?.id) continue
+      if (BigInt(uid) === me?.id || blocked.has(BigInt(uid))) continue
       let at: bigint | undefined
       for (let i = seqs.length - 1; i >= 0; i--) if (seqs[i] <= last) { at = seqs[i]; break }
       if (at !== undefined) out.set(at, out.has(at) ? `${out.get(at)},${uid}` : uid)
     }
     return out
-  }, [conv.memberLastReadSeq, msgs, me?.id, past])
+  }, [conv.memberLastReadSeq, msgs, me?.id, past, blocked])
 
   const rows: React.ReactNode[] = []
   let prev: Msg | undefined
@@ -124,6 +126,11 @@ export function Timeline({ conv }: { conv: Conversation }) {
     if (day !== lastDay) { rows.push(<div className="day" key={`d${m.seq}`}>{day}</div>); prev = undefined; lastDay = day }
     if (m.system) {
       rows.push(<div className="sys" key={String(m.seq)}>{systemLine(m, name)}</div>)
+      prev = undefined
+      continue
+    }
+    if (blocked.has(m.senderId)) {
+      rows.push(<BlockedRoot key={String(m.seq)} root={m} convId={id} />)
       prev = undefined
       continue
     }
@@ -354,6 +361,14 @@ function systemLine(m: Msg, name: (id: bigint) => string) {
   }
 }
 
+function BlockedRoot({ root, convId }: { root: Msg; convId?: string }) {
+  return <div className="sys" data-seq={String(root.seq)}>
+    {t('Message from a blocked user')}{convId && <> <button className="thread" onClick={() => void openThread(convId, root.seq)}>
+      {t('{n} replies', { n: root.replyCount })}
+    </button></>}
+  </div>
+}
+
 /** Right-hand thread panel: the root, its replies, and a reply composer (CG 7). */
 export function ThreadPanel({ conv, rootSeq }: { conv: Conversation; rootSeq: bigint }) {
   const convId = String(conv.id)
@@ -365,13 +380,14 @@ export function ThreadPanel({ conv, rootSeq }: { conv: Conversation; rootSeq: bi
   const canModerate = useStore(s => canModerateIn(s, wsId))
   const ctx = useMemo<Ctx>(() => ({ convId, wsId, meId: me?.id, canModerate, encrypted: conv.e2ee, inThread: true }), [convId, wsId, me?.id, canModerate, conv.e2ee])
   const events = useMemo(() => new Map([...(extra ?? []), ...(tl?.events ?? [])]), [tl?.events, extra])
-  const f = useMemo(() => foldAll(events.values()), [events])
+  const blocked = useStore(s => s.blocked)
+  const f = useMemo(() => visiblePosts(folded(events), blocked), [events, blocked])
   const root = f.bySeq.get(rootSeq)
   const replies = f.threads.get(String(rootSeq)) ?? []
-  const shownRoot = root?.deleted && !root.moderationReason && !replies.length ? undefined : root
+  const shownRoot = f.top.find(m => m.seq === rootSeq)
   const pending = outbox.filter(o => o.convId === convId && o.threadRootSeq === String(rootSeq) && (o.kind ?? 'message') === 'message')
   const streams = useStore(s => s.streams)
-  const live = [...streams.values()].filter(st => st.convId === convId && st.threadRootSeq === rootSeq)
+  const live = [...streams.values()].filter(st => st.convId === convId && st.threadRootSeq === rootSeq && !blocked.has(st.senderId))
   const end = useRef<HTMLDivElement>(null)
   useEffect(() => { end.current?.scrollIntoView({ block: 'end' }) }, [replies.length, pending.length, live.map(l => l.text.length).join()])
 
@@ -380,7 +396,7 @@ export function ThreadPanel({ conv, rootSeq }: { conv: Conversation; rootSeq: bi
       <div className="top"><b>{t('Thread')}</b><div className="tools"><button onClick={closeThread} aria-label={t('Close the thread')}><Icon name="close" /></button></div></div>
       <div className="feed">
         {!root && <div className="feed-top">{t('Loading…')}</div>}
-        {shownRoot && <MessageRow m={shownRoot} cont={false} ctx={ctx} />}
+        {root && blocked.has(root.senderId) ? <BlockedRoot root={root} /> : shownRoot && <MessageRow m={shownRoot} cont={false} ctx={ctx} />}
         {replies.length > 0 && <div className="day">{t('{n} replies', { n: replies.length })}</div>}
         {replies.map((r, i) => (
           <MessageRow key={String(r.seq)} m={r} ctx={ctx}
@@ -390,7 +406,7 @@ export function ThreadPanel({ conv, rootSeq }: { conv: Conversation; rootSeq: bi
         {pending.map(o => <PendingRow key={o.id} item={o} me={me ? { id: me.id, name: nameOf(getState(), wsId, me.id), ws: wsId } : undefined} />)}
         <div ref={end} />
       </div>
-      <Composer key={`t${convId}:${rootSeq}`} convId={convId} wsId={wsId} placeholder={t('Reply in the thread')} disabled={conv.archived || (root?.deleted === true && !conv.e2ee)} encrypted={conv.e2ee}
+      <Composer key={`t${convId}:${rootSeq}`} convId={convId} wsId={wsId} placeholder={t('Reply in the thread')} disabled={conv.archived || dmBlocked(conv, blocked) || (root?.deleted === true && !conv.e2ee)} encrypted={conv.e2ee}
         onSubmit={(text, picks, atts) => void sendMessage(convId, text, picks, rootSeq, atts)} />
       <div style={{ height: 10 }} />
     </aside>

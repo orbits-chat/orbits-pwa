@@ -4,7 +4,7 @@ import { Conversation_Kind, type Conversation } from '../gen/orbits/v1/timeline_
 import {
   acceptInvite, createChannel, createGroup, getState, hasScope, joinChannel, listChannels, logout,
   openSafety, openSearch, removeMember, toggleMembers,
-  enablePush, nameOf, notice, openBrowser, openDm, openSettings, selectConversation, selectWorkspace, sendMessage, setTopic, useStore,
+  dmBlocked, enablePush, nameOf, notice, openBrowser, openDm, openSettings, selectConversation, selectWorkspace, sendMessage, setTopic, useStore,
   type State, useView,
 } from '../store/client'
 import { Avatar, BackButton, ThemeButton } from './common'
@@ -219,6 +219,7 @@ const ConvItem = memo(function ConvItem({ c, on }: { c: Conversation; on: boolea
 function ConversationView({ conv }: { conv: Conversation }) {
   useStore(s => s.e2eeBlocked)
   const waiting = useStore(s => s.e2eeWaiting.includes(String(conv.id)))
+  const blocked = useStore(s => dmBlocked(conv, s.blocked))
   const s = useView()
   const id = String(conv.id)
   const wsId = String(conv.workspaceId)
@@ -263,9 +264,9 @@ function ConversationView({ conv }: { conv: Conversation }) {
             )}
             <Timeline key={id} conv={conv} />
             <TypingLine convId={id} wsId={String(conv.workspaceId)} />
-            <Composer key={`c${id}`} convId={id} wsId={wsId} placeholder={t('Message {name}', { name: label })} disabled={conv.archived || waiting}
-              encrypted={conv.e2ee}
-              onSubmit={(text, picks, atts) => void sendMessage(id, text, picks, undefined, atts)} />
+            {blocked ? <div className="e2ee-wait">{t('Direct messaging is unavailable')}</div>
+              : <Composer key={`c${id}`} convId={id} wsId={wsId} placeholder={t('Message {name}', { name: label })} disabled={conv.archived || waiting}
+                encrypted={conv.e2ee} onSubmit={(text, picks, atts) => void sendMessage(id, text, picks, undefined, atts)} />}
           </>}
       <div style={{ height: 10 }} />
     </>
@@ -278,7 +279,8 @@ const TYPING_LABEL: Partial<Record<Typing_Kind, string>> = {
 
 function TypingLine({ convId, wsId }: { convId: string; wsId: string }) {
   const users = useStore(s => s.typing.get(convId))
-  const list = users ? [...users].map(([u, t]) => ({ name: nameOf(getState(), wsId, BigInt(u)), kind: t.kind })) : []
+  const blocked = useStore(s => s.blocked)
+  const list = users ? [...users].filter(([u]) => !blocked.has(BigInt(u))).map(([u, t]) => ({ name: nameOf(getState(), wsId, BigInt(u)), kind: t.kind })) : []
   const typers = list.filter(t => !TYPING_LABEL[t.kind])
   const agents = list.filter(t => TYPING_LABEL[t.kind])
   return (

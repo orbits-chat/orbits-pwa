@@ -16,7 +16,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file orbits/v1/admin.proto.
  */
 export const file_orbits_v1_admin: GenFile = /*@__PURE__*/
-  fileDesc("ChVvcmJpdHMvdjEvYWRtaW4ucHJvdG8SCW9yYml0cy52MSK6AQoJQWRtaW5Vc2VyEh0KBHVzZXIYASABKAsyDy5vcmJpdHMudjEuVXNlchINCgVlbWFpbBgCIAEoCRIWCg5lbWFpbF92ZXJpZmllZBgDIAEoCBIOCgZzY29wZXMYBCADKAkSEgoKY3JlYXRlZF9hdBgFIAEoAxIUCgxzdXNwZW5kZWRfYXQYBiABKAMSFwoPd29ya3NwYWNlX2NvdW50GAcgASgNEhQKDGxhc3Rfc2Vlbl9hdBgIIAEoAyJICgpBZG1pblVzZXJzEiMKBXVzZXJzGAEgAygLMhQub3JiaXRzLnYxLkFkbWluVXNlchIVCg1uZXh0X2FmdGVyX2lkGAIgASgDIiIKDVNldFN1c3BlbnNpb24SEQoJc3VzcGVuZGVkGAEgASgIIqcBCg5BZG1pbldvcmtzcGFjZRIKCgJpZBgBIAEoAxIMCgRuYW1lGAIgASgJEhQKDG1lbWJlcl9jb3VudBgDIAEoDRIaChJjb252ZXJzYXRpb25fY291bnQYBCABKA0SEgoKY3JlYXRlZF9ieRgFIAEoAxISCgpjcmVhdGVkX2F0GAYgASgDEg4KBmxpc3RlZBgHIAEoCBIRCglvcGVuX2pvaW4YCCABKAgiVwoPQWRtaW5Xb3Jrc3BhY2VzEi0KCndvcmtzcGFjZXMYASADKAsyGS5vcmJpdHMudjEuQWRtaW5Xb3Jrc3BhY2USFQoNbmV4dF9hZnRlcl9pZBgCIAEoAyLQAQoLU2VydmVyU3RhdHMSDQoFdXNlcnMYASABKA0SDAoEYm90cxgCIAEoDRIRCglzdXNwZW5kZWQYAyABKA0SEgoKd29ya3NwYWNlcxgEIAEoDRIVCg1jb252ZXJzYXRpb25zGAUgASgNEg4KBmV2ZW50cxgGIAEoBBITCgtjb25uZWN0aW9ucxgHIAEoDRIUCgx1cGxvYWRfYnl0ZXMYCCABKAQSGgoScHVzaF9yZWdpc3RyYXRpb25zGAkgASgNEg8KB3ZlcnNpb24YCiABKAkiIQoNRGVsZXRlQWNjb3VudBIQCghwYXNzd29yZBgBIAEoCSJ5CghBZG1pbkFwcBIbCgNhcHAYASABKAsyDi5vcmJpdHMudjEuQXBwEh4KBW93bmVyGAIgASgLMg8ub3JiaXRzLnYxLlVzZXISGgoSaW5zdGFsbGF0aW9uX2NvdW50GAMgASgNEhQKDHN1c3BlbmRlZF9hdBgEIAEoAyJFCglBZG1pbkFwcHMSIQoEYXBwcxgBIAMoCzITLm9yYml0cy52MS5BZG1pbkFwcBIVCg1uZXh0X2FmdGVyX2lkGAIgASgDQiAKHG1lLnN0YXJ0dXBtZS5vcmJpdHMucHJvdG8udjFQAWIGcHJvdG8z", [file_orbits_v1_app, file_orbits_v1_timeline]);
+  fileDesc("ChVvcmJpdHMvdjEvYWRtaW4ucHJvdG8SCW9yYml0cy52MSK6AQoJQWRtaW5Vc2VyEh0KBHVzZXIYASABKAsyDy5vcmJpdHMudjEuVXNlchINCgVlbWFpbBgCIAEoCRIWCg5lbWFpbF92ZXJpZmllZBgDIAEoCBIOCgZzY29wZXMYBCADKAkSEgoKY3JlYXRlZF9hdBgFIAEoAxIUCgxzdXNwZW5kZWRfYXQYBiABKAMSFwoPd29ya3NwYWNlX2NvdW50GAcgASgNEhQKDGxhc3Rfc2Vlbl9hdBgIIAEoAyJICgpBZG1pblVzZXJzEiMKBXVzZXJzGAEgAygLMhQub3JiaXRzLnYxLkFkbWluVXNlchIVCg1uZXh0X2FmdGVyX2lkGAIgASgDIiUKDFNlcnZlclBvbGljeRIVCg1wdWJsaWNfc2VydmVyGAEgASgIIiIKDVNldFN1c3BlbnNpb24SEQoJc3VzcGVuZGVkGAEgASgIIqcBCg5BZG1pbldvcmtzcGFjZRIKCgJpZBgBIAEoAxIMCgRuYW1lGAIgASgJEhQKDG1lbWJlcl9jb3VudBgDIAEoDRIaChJjb252ZXJzYXRpb25fY291bnQYBCABKA0SEgoKY3JlYXRlZF9ieRgFIAEoAxISCgpjcmVhdGVkX2F0GAYgASgDEg4KBmxpc3RlZBgHIAEoCBIRCglvcGVuX2pvaW4YCCABKAgiVwoPQWRtaW5Xb3Jrc3BhY2VzEi0KCndvcmtzcGFjZXMYASADKAsyGS5vcmJpdHMudjEuQWRtaW5Xb3Jrc3BhY2USFQoNbmV4dF9hZnRlcl9pZBgCIAEoAyLQAQoLU2VydmVyU3RhdHMSDQoFdXNlcnMYASABKA0SDAoEYm90cxgCIAEoDRIRCglzdXNwZW5kZWQYAyABKA0SEgoKd29ya3NwYWNlcxgEIAEoDRIVCg1jb252ZXJzYXRpb25zGAUgASgNEg4KBmV2ZW50cxgGIAEoBBITCgtjb25uZWN0aW9ucxgHIAEoDRIUCgx1cGxvYWRfYnl0ZXMYCCABKAQSGgoScHVzaF9yZWdpc3RyYXRpb25zGAkgASgNEg8KB3ZlcnNpb24YCiABKAkiIQoNRGVsZXRlQWNjb3VudBIQCghwYXNzd29yZBgBIAEoCSJ5CghBZG1pbkFwcBIbCgNhcHAYASABKAsyDi5vcmJpdHMudjEuQXBwEh4KBW93bmVyGAIgASgLMg8ub3JiaXRzLnYxLlVzZXISGgoSaW5zdGFsbGF0aW9uX2NvdW50GAMgASgNEhQKDHN1c3BlbmRlZF9hdBgEIAEoAyJFCglBZG1pbkFwcHMSIQoEYXBwcxgBIAMoCzITLm9yYml0cy52MS5BZG1pbkFwcBIVCg1uZXh0X2FmdGVyX2lkGAIgASgDQiAKHG1lLnN0YXJ0dXBtZS5vcmJpdHMucHJvdG8udjFQAWIGcHJvdG8z", [file_orbits_v1_app, file_orbits_v1_timeline]);
 
 /**
  * @generated from message orbits.v1.AdminUser
@@ -101,6 +101,25 @@ export const AdminUsersSchema: GenMessage<AdminUsers> = /*@__PURE__*/
   messageDesc(file_orbits_v1_admin, 1);
 
 /**
+ * GET and PUT /v1/admin/server-policy (server:admin).
+ *
+ * @generated from message orbits.v1.ServerPolicy
+ */
+export type ServerPolicy = Message<"orbits.v1.ServerPolicy"> & {
+  /**
+   * @generated from field: bool public_server = 1;
+   */
+  publicServer: boolean;
+};
+
+/**
+ * Describes the message orbits.v1.ServerPolicy.
+ * Use `create(ServerPolicySchema)` to create a new message.
+ */
+export const ServerPolicySchema: GenMessage<ServerPolicy> = /*@__PURE__*/
+  messageDesc(file_orbits_v1_admin, 2);
+
+/**
  * @generated from message orbits.v1.SetSuspension
  */
 export type SetSuspension = Message<"orbits.v1.SetSuspension"> & {
@@ -115,7 +134,7 @@ export type SetSuspension = Message<"orbits.v1.SetSuspension"> & {
  * Use `create(SetSuspensionSchema)` to create a new message.
  */
 export const SetSuspensionSchema: GenMessage<SetSuspension> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_admin, 2);
+  messageDesc(file_orbits_v1_admin, 3);
 
 /**
  * @generated from message orbits.v1.AdminWorkspace
@@ -171,7 +190,7 @@ export type AdminWorkspace = Message<"orbits.v1.AdminWorkspace"> & {
  * Use `create(AdminWorkspaceSchema)` to create a new message.
  */
 export const AdminWorkspaceSchema: GenMessage<AdminWorkspace> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_admin, 3);
+  messageDesc(file_orbits_v1_admin, 4);
 
 /**
  * @generated from message orbits.v1.AdminWorkspaces
@@ -193,7 +212,7 @@ export type AdminWorkspaces = Message<"orbits.v1.AdminWorkspaces"> & {
  * Use `create(AdminWorkspacesSchema)` to create a new message.
  */
 export const AdminWorkspacesSchema: GenMessage<AdminWorkspaces> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_admin, 4);
+  messageDesc(file_orbits_v1_admin, 5);
 
 /**
  * @generated from message orbits.v1.ServerStats
@@ -261,7 +280,7 @@ export type ServerStats = Message<"orbits.v1.ServerStats"> & {
  * Use `create(ServerStatsSchema)` to create a new message.
  */
 export const ServerStatsSchema: GenMessage<ServerStats> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_admin, 5);
+  messageDesc(file_orbits_v1_admin, 6);
 
 /**
  * DELETE /v1/me: your own account. Your messages stay in their conversations under "Deleted user"; everything else
@@ -281,7 +300,7 @@ export type DeleteAccount = Message<"orbits.v1.DeleteAccount"> & {
  * Use `create(DeleteAccountSchema)` to create a new message.
  */
 export const DeleteAccountSchema: GenMessage<DeleteAccount> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_admin, 6);
+  messageDesc(file_orbits_v1_admin, 7);
 
 /**
  * @generated from message orbits.v1.AdminApp
@@ -315,7 +334,7 @@ export type AdminApp = Message<"orbits.v1.AdminApp"> & {
  * Use `create(AdminAppSchema)` to create a new message.
  */
 export const AdminAppSchema: GenMessage<AdminApp> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_admin, 7);
+  messageDesc(file_orbits_v1_admin, 8);
 
 /**
  * @generated from message orbits.v1.AdminApps
@@ -339,5 +358,5 @@ export type AdminApps = Message<"orbits.v1.AdminApps"> & {
  * Use `create(AdminAppsSchema)` to create a new message.
  */
 export const AdminAppsSchema: GenMessage<AdminApps> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_admin, 8);
+  messageDesc(file_orbits_v1_admin, 9);
 
