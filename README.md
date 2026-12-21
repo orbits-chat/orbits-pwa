@@ -134,7 +134,7 @@ The [desktop release workflow](.github/workflows/desktop-release.yml) publishes 
 
 | Edition | PROD | STG | Server behavior |
 |---|---|---|---|
-| Official | `orbits-official` | `orbits-stg-official` | Fixed to `https://api.orbits-chat.team` |
+| Official | `orbits-official` | `orbits-stg-official` | Fixed to `https://web.orbits-chat.team` |
 | Self-hosted | `orbits-self-hosted` | `orbits-stg-self-hosted` | User chooses and can change the server |
 
 PROD and STG official apps connect to the **same server**, not isolated environments. They currently use the
