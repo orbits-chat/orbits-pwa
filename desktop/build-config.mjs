@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 
-export const OFFICIAL_SERVER = 'https://orbits-app.startupme.me'
+export const OFFICIAL_SERVER = 'https://api.orbits-chat.team'
 export const PUBLIC_FLAVORS = ['prod', 'stg']
 export const EDITIONS = ['official', 'self-hosted']
 export const TARGETS = ['linux', 'linux-appimage', 'linux-deb', 'mac', 'mac-signed', 'win', 'win-signed']

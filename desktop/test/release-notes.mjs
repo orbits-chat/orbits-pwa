@@ -32,7 +32,7 @@ for (const platform of ['linux', 'macos', 'windows']) {
       if (platform === 'windows') assert.ok(section.includes(locale.winHelp), `${locale.id}: signing policy`)
     }
     assert.match(notes, /PROD와 STG는 같은 서버/)
-    assert.match(notes, /https:\/\/orbits-app\.startupme\.me/)
+    assert.match(notes, /https:\/\/api\.orbits-chat\.team/)
     assert.match(notes, /DEV 빌드는 공개하지 않습니다/)
     assert.doesNotMatch(notes, /orbits-dev-/)
     assert.ok(notes.includes(`/actions/runs/${context.runId}`))

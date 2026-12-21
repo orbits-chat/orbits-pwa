@@ -298,7 +298,7 @@ Windows는 x64입니다. 다른 아키텍처를 지원하려면 패키저 타깃
 경로·쿼리·자격 증명은 넣지 않으며, HTTP는 loopback 테스트 주소만 허용합니다.
 고정 URL 빌드는 서버 선택을 막고, URL 해시로 앱 ID·프로필·파일명을 추가 분리합니다.
 
-`official`은 현재 모든 채널에서 `https://orbits-app.startupme.me`에 고정되며 다른 URL로 덮어쓰면 실패합니다.
+`official`은 현재 모든 채널에서 `https://api.orbits-chat.team`에 고정되며 다른 URL로 덮어쓰면 실패합니다.
 회사 서버용 빌드에는 위의 `self-hosted` + 고정 URL 방식을 사용하세요. 포크 자체의 공식 서비스를 운영할
 때에만 `build-config.mjs`의 `OFFICIAL_SERVER`를 변경하고, 공식 PROD / STG가 같은 서버에 연결되는
 정책과 4개 언어의 릴리스 안내도 함께 검토하세요.
