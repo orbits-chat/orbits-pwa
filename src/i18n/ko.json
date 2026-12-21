@@ -318,5 +318,11 @@
  "Search by workspace name or description": "워크스페이스 이름 또는 소개로 검색",
  "No listed workspaces found.": "공개된 워크스페이스를 찾지 못했습니다.",
  "Load more": "더 보기",
- "Apps": "앱"
+ "Apps": "앱",
+ "Send feedback": "피드백 보내기",
+ "Feedback": "피드백",
+ "Bugs, ideas, anything that could be better": "버그, 아이디어, 더 좋아졌으면 하는 점 무엇이든",
+ "Thanks! Your feedback was sent to the team.": "고마워요! 피드백을 팀에 전달했어요.",
+ "Too many messages, try again in a minute": "너무 많이 보냈어요. 1분 뒤에 다시 시도해 주세요",
+ "Send": "보내기"
 }

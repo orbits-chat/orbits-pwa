@@ -5,6 +5,7 @@ import { AccountSection, DevicesSection, ProfileSection } from './Account'
 import { disablePush, enablePush, hasScope, notice, setUserBlock, updateNotificationSettings, useStore } from '../store/client'
 import { BackButton, ThemeButton } from './common'
 import { WorkspaceEditor } from './Workspaces'
+import { FeedbackDialog } from './Feedback'
 
 const toTime = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
 const fromTime = (t: string) => { const [h, m] = t.split(':').map(Number); return (h || 0) * 60 + (m || 0) }
@@ -40,6 +41,8 @@ export function SettingsPanel({ wsId }: { wsId?: string }) {
   const workspace = useStore(s => s.workspaces.find(w => String(w.id) === wsId))
   const canEdit = useStore(s => !!wsId && (hasScope(s, wsId, 'workspace:admin') || s.serverScopes.includes('server:admin')))
   const setTab = (t: Tab) => { lastTab = t; setTabState(t) }
+  const feedbackOn = useStore(s => !!s.account?.feedbackEnabled) // the server relays it (ORBITS_FEEDBACK_URL)
+  const [feedback, setFeedback] = useState(false)
   return (
     <>
       <div className="top">
@@ -48,7 +51,11 @@ export function SettingsPanel({ wsId }: { wsId?: string }) {
         <div className="tabs" role="tablist">
           {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{t(l)}</button>)}
         </div>
-        <div className="tools"><ThemeButton /></div>
+        <div className="tools">
+          {feedbackOn && <button className="ghost" onClick={() => setFeedback(true)}>💬 {t('Send feedback')}</button>}
+          <ThemeButton />
+        </div>
+        {feedback && <FeedbackDialog wsId={wsId} onClose={() => setFeedback(false)} />}
       </div>
       <div className="settings">
         {tab === 'profile' && (wsId ? <>

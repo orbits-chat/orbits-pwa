@@ -318,5 +318,11 @@
  "Search by workspace name or description": "ワークスペースの名前または紹介で検索",
  "No listed workspaces found.": "公開されているワークスペースが見つかりません。",
  "Load more": "もっと表示",
- "Apps": "アプリ"
+ "Apps": "アプリ",
+ "Send feedback": "フィードバックを送る",
+ "Feedback": "フィードバック",
+ "Bugs, ideas, anything that could be better": "バグ、アイデア、改善してほしいことなど何でも",
+ "Thanks! Your feedback was sent to the team.": "ありがとうございます。フィードバックをチームに送りました。",
+ "Too many messages, try again in a minute": "送信が多すぎます。1分後にもう一度お試しください",
+ "Send": "送信"
 }

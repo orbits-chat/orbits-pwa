@@ -427,3 +427,6 @@ dialog.dialog { bottom: max(0px, calc(100% - var(--app-height))); }
 .invite-links { display: flex; flex-direction: column; gap: 4px; }
 .invite-links h3 { font-size: 13px; color: var(--tx2); margin: 6px 0 10px; text-transform: uppercase; letter-spacing: .05em; }
 .invite-links section { display: flex; flex-direction: column; gap: 8px; }
+
+/* Send feedback (Settings) */
+.feedback-form textarea { width: 100%; box-sizing: border-box; resize: vertical; font: inherit; }

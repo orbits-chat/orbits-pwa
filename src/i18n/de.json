@@ -318,5 +318,11 @@
  "Search by workspace name or description": "Nach Name oder Beschreibung suchen",
  "No listed workspaces found.": "Keine auffindbaren Arbeitsbereiche gefunden.",
  "Load more": "Mehr laden",
- "Apps": "Apps"
+ "Apps": "Apps",
+ "Send feedback": "Feedback senden",
+ "Feedback": "Feedback",
+ "Bugs, ideas, anything that could be better": "Fehler, Ideen, alles, was besser sein könnte",
+ "Thanks! Your feedback was sent to the team.": "Danke! Dein Feedback ist beim Team angekommen.",
+ "Too many messages, try again in a minute": "Zu viele Nachrichten, versuche es in einer Minute erneut",
+ "Send": "Senden"
 }
