@@ -10,6 +10,7 @@ import {
   type Invite, type InviteInfo, type Me, type Member, type Workspace,
 } from '../gen/orbits/v1/auth_pb'
 import { SearchResultsSchema, type SearchResults } from '../gen/orbits/v1/search_pb'
+import { BotsSchema } from '../gen/orbits/v1/bot_pb'
 import { DeleteAccountSchema } from '../gen/orbits/v1/admin_pb'
 import { Error_Code, PresenceStatus, SendSchema, Typing_Kind, type ServerFrame } from '../gen/orbits/v1/frame_pb'
 import { Conversation_Kind, ConversationSchema, PlainSchema, type Conversation, type Event, type Plain, type User } from '../gen/orbits/v1/timeline_pb'
@@ -1155,6 +1156,12 @@ export async function joinChannel(id: bigint) {
 }
 
 /** Opens the DM with this user, creating it only if none exists (the server does not deduplicate DMs, CG 8). */
+/** The workspace's bots (installed apps and custom bots), for the sidebar's Apps section. */
+export async function listApps(wsId: string): Promise<User[]> {
+  const { bots } = await rest('GET', `/v1/workspaces/${wsId}/bots`, BotsSchema)
+  return bots.flatMap(b => (b.user ? [b.user] : []))
+}
+
 export async function openDm(wsId: string, userId: bigint, encrypted = false) {
   if (state.blocked.has(userId)) throw new Error(t('Direct messaging is unavailable'))
   const existing = [...state.convs.values()].find(c =>

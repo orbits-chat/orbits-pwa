@@ -317,5 +317,6 @@
  "Browse workspaces": "ワークスペースを探す",
  "Search by workspace name or description": "ワークスペースの名前または紹介で検索",
  "No listed workspaces found.": "公開されているワークスペースが見つかりません。",
- "Load more": "もっと表示"
+ "Load more": "もっと表示",
+ "Apps": "アプリ"
 }

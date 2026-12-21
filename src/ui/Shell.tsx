@@ -1,10 +1,10 @@
 import { memo, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { PresenceStatus, Typing_Kind } from '../gen/orbits/v1/frame_pb'
-import { Conversation_Kind, type Conversation } from '../gen/orbits/v1/timeline_pb'
+import { Conversation_Kind, type Conversation, type User } from '../gen/orbits/v1/timeline_pb'
 import {
   acceptInvite, createChannel, createGroup, getState, hasScope, joinChannel, listChannels, logout,
   openSafety, openSearch, removeMember, toggleMembers,
-  dmBlocked, enablePush, nameOf, notice, openBrowser, openDm, openSettings, selectConversation, selectWorkspace, sendMessage, setTopic, useStore,
+  dmBlocked, enablePush, listApps, nameOf, notice, openBrowser, openDm, openSettings, selectConversation, selectWorkspace, sendMessage, setTopic, useStore,
   type State, useView,
 } from '../store/client'
 import { Avatar, BackButton, ThemeButton } from './common'
@@ -114,6 +114,13 @@ function Sidebar({ wsId, convId, browsing }: { wsId?: string; convId?: string; b
   const [creating, setCreating] = useState(false)
   const [dmPicking, setDmPicking] = useState(false)
   const [inviting, setInviting] = useState(false)
+  const [apps, setApps] = useState<User[]>([])
+  useEffect(() => {
+    let live = true
+    setApps([])
+    if (wsId) listApps(wsId).then(a => { if (live) setApps(a) }).catch(() => {})
+    return () => { live = false }
+  }, [wsId])
   const { channels, dms } = useMemo(() => {
     const mine = [...s.convs.values()].filter(c => String(c.workspaceId) === wsId && !c.archived)
     return {
@@ -173,6 +180,16 @@ function Sidebar({ wsId, convId, browsing }: { wsId?: string; convId?: string; b
         )}
         {dms.length === 0 && !dmPicking && <div className="empty-hint">{t('No conversations')}</div>}
         {dms.map(c => <ConvItem key={String(c.id)} c={c} on={String(c.id) === convId} />)}
+        {apps.length > 0 && wsId && <>
+          <div className="sec"><span>{t('Apps')}</span></div>
+          {apps.map(u => (
+            // Bots cannot read E2EE conversations: always the plain DM.
+            <button key={String(u.id)} className="ch" onClick={() => void openDm(wsId, u.id, false).catch(e => notice(errMsg(e)))}>
+              <Avatar id={u.id} ws={wsId} name={u.displayName || u.handle} />
+              <span className="nm">{u.displayName || u.handle}</span>
+            </button>
+          ))}
+        </>}
       </div>
       {s.e2eePending.length > 0 && (
         <button className="push-banner e2ee-banner" onClick={() => openSafety()}>
