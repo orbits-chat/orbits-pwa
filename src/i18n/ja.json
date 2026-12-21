@@ -325,5 +325,9 @@
  "Bugs, ideas, anything that could be better": "バグ、アイデア、改善してほしいことなど何でも",
  "Thanks! Your feedback was sent to the team.": "ありがとうございます。フィードバックをチームに送りました。",
  "Too many messages, try again in a minute": "送信が多すぎます。1分後にもう一度お試しください",
- "Send": "送信"
+ "Send": "送信",
+ "Bold": "太字",
+ "Italic": "斜体",
+ "Code": "コード",
+ "Formatting": "書式"
 }

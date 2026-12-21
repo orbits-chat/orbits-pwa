@@ -325,5 +325,9 @@
  "Bugs, ideas, anything that could be better": "Fehler, Ideen, alles, was besser sein könnte",
  "Thanks! Your feedback was sent to the team.": "Danke! Dein Feedback ist beim Team angekommen.",
  "Too many messages, try again in a minute": "Zu viele Nachrichten, versuche es in einer Minute erneut",
- "Send": "Senden"
+ "Send": "Senden",
+ "Bold": "Fett",
+ "Italic": "Kursiv",
+ "Code": "Code",
+ "Formatting": "Formatierung"
 }

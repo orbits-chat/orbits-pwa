@@ -186,6 +186,20 @@ assert.ok(await A.page.locator('.msg', { hasText: '읽음 확인용' }).evaluate
 }), 'read receipt does not add height')
 console.log('✓ read receipts')
 
+// ORB-2: a keyboard selection offers bold/italic/code; the result keeps the selection and renders for the reader
+const formatInput = A.page.locator('.main .composer textarea')
+await formatInput.fill('서식 hello world')
+assert.equal(await A.page.locator('.main .format-bar').count(), 0, 'no format bar without a selection')
+await formatInput.press('End')
+for (let i = 0; i < 5; i++) await formatInput.press('Shift+ArrowLeft')
+await A.page.locator('.main .format-bar').getByRole('button', { name: '굵게' }).click()
+assert.equal(await formatInput.inputValue(), '서식 hello **world**')
+assert.deepEqual(await formatInput.evaluate(el => [el.selectionStart, el.selectionEnd, el === document.activeElement]), [11, 16, true])
+assert.ok(await A.page.locator('.main .format-bar').getByRole('button', { name: '굵게' }).isDisabled(), 'no nested bold')
+await formatInput.press('Enter')
+await B.page.locator('.body strong', { hasText: 'world' }).waitFor()
+console.log('✓ composer formatting: selected text as bold, rendered for the reader')
+
 // tabs share one WebSocket (GUIDE 3): a second tab rides on the first, and takes over when it closes
 const X = await newUser()
 await X.page.goto(APP)

@@ -2,7 +2,7 @@ import { create } from '@bufbuild/protobuf'
 import { describe, expect, it } from 'vitest'
 import { EventSchema, MentionSchema, type Event } from '../gen/orbits/v1/timeline_pb'
 import { fold, foldAll, visiblePosts } from './fold'
-import { buildMentions, firstPreviewUrl, mentionQuery, parseBlocks, parseInline, safeHref, splitMentions } from './text'
+import { applyInlineFormat, buildMentions, firstPreviewUrl, mentionQuery, parseBlocks, parseInline, safeHref, splitMentions, type Pick } from './text'
 
 const ev = (seq: number, sender: number, kind: Record<string, unknown>): Event =>
   create(EventSchema, { conversationId: 1n, seq: BigInt(seq), senderId: BigInt(sender), body: { case: 'plain', value: { kind } } } as never)
@@ -160,5 +160,58 @@ describe('phase 2', () => {
   it('collects thread replies per root', () => {
     const { threads } = foldAll([ev(1, 1, msg('root')), ev(2, 2, msg('r1', 1n)), ev(3, 2, { case: 'delete', value: { targetSeq: 2n } }), ev(4, 1, msg('r2', 1n))])
     expect(threads.get('1')!.map(m => m.content?.text)).toEqual(['r2'])
+  })
+})
+
+describe('composer formatting (ORB-2)', () => {
+  const format = (text: string, selected: string, f: 'bold' | 'italic' | 'code', picks: Pick[] = []) => {
+    const start = text.indexOf(selected)
+    return applyInlineFormat(text, start, start + selected.length, f, picks)
+  }
+
+  it('wraps the selection in markers the renderer reads', () => {
+    expect(format('hello world', 'world', 'bold')).toEqual({ text: 'hello **world**', start: 8, end: 13 })
+    expect(parseBlocks('hello **world**')).toEqual([{ t: 'para', v: [{ t: 'text', v: 'hello ' }, { t: 'bold', v: [{ t: 'text', v: 'world' }] }] }])
+    expect(format('hello world', 'world', 'italic')?.text).toBe('hello _world_')
+    const code = format('run make test now', 'make test', 'code')!
+    expect(code.text).toBe('run `make test` now')
+    expect(code.text.slice(code.start, code.end)).toBe('make test')
+    expect(format('**a** b', 'b', 'bold')?.text).toBe('**a** **b**')
+    expect(format('**hello** world', 'hello', 'code')?.text).toBe('**`hello`** world') // code inside bold still renders
+  })
+
+  it('refuses empty, blank and unparseable selections', () => {
+    expect(applyInlineFormat('hello', 2, 2, 'bold')).toBeNull()
+    expect(applyInlineFormat('hello', 3, 1, 'bold')).toBeNull()
+    expect(format('a   b', '   ', 'bold')).toBeNull()
+    expect(format('x a*b y', 'a*b', 'bold')).toBeNull()
+    expect(format('x a`b y', 'a`b', 'code')).toBeNull()
+    expect(format('x snake_case y', 'snake_case', 'italic')).toBeNull()
+    expect(format('one\ntwo', 'one\ntwo', 'bold')).toBeNull()
+    expect(format('**hello world**', 'world', 'bold')).toBeNull()
+    expect(format('`hello world`', 'world', 'bold')).toBeNull()
+    expect(format('```\nhello\n```', 'hello', 'code')).toBeNull()
+  })
+
+  it('keeps mentions intact and their UTF-8 offsets right', () => {
+    const picks: Pick[] = [{ label: '@민아', target: { case: 'userId', value: 5n } }]
+    const text = '안녕 @민아 오늘 😀 회의'
+    expect(format(text, '@민아', 'bold', picks)).toBeNull()
+    expect(format(text, '녕 @민', 'bold', picks)).toBeNull()
+    expect(format(text, '아 오', 'italic', picks)).toBeNull()
+    const emoji = text.indexOf('😀')
+    expect(applyInlineFormat(text, emoji + 1, emoji + 2, 'code', picks)).toBeNull() // splits a surrogate pair
+
+    const before = format(text, '안녕', 'bold', picks)!
+    expect(before.text).toBe('**안녕** @민아 오늘 😀 회의')
+    const [m] = buildMentions(before.text, picks)
+    expect(m).toMatchObject({ offset: new TextEncoder().encode('**안녕** ').length, length: new TextEncoder().encode('@민아').length })
+    const segs = splitMentions(before.text, [create(MentionSchema, { offset: m.offset, length: m.length, target: { case: 'userId', value: 5n } })])
+    expect(segs.map(s => s.text)).toEqual(['**안녕** ', '@민아', ' 오늘 😀 회의'])
+
+    const after = format(text, '😀', 'code', picks)!
+    expect(after.text).toBe('안녕 @민아 오늘 `😀` 회의')
+    expect(buildMentions(after.text, picks)[0].offset).toBe(new TextEncoder().encode('안녕 ').length)
+    expect(after.text.slice(after.start, after.end)).toBe('😀')
   })
 })

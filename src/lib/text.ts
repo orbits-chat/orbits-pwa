@@ -45,6 +45,12 @@ export function mentionQuery(text: string, caret: number) {
  * previous one; picks whose label the user deleted are dropped.
  */
 export function buildMentions(text: string, picks: Pick[]): { target: Pick['target']; offset: number; length: number }[] {
+  return findPicks(text, picks)
+    .map(({ at, p }) => ({ target: p.target, offset: enc.encode(text.slice(0, at)).length, length: enc.encode(p.label).length }))
+}
+
+/** Where each pick lands in the text (UTF-16 index), in text order. */
+function findPicks(text: string, picks: Pick[]): { at: number; p: Pick }[] {
   const found: { at: number; p: Pick }[] = []
   const used = new Set<number>()
   for (const p of picks) {
@@ -56,9 +62,7 @@ export function buildMentions(text: string, picks: Pick[]): { target: Pick['targ
       from = at + 1
     }
   }
-  return found
-    .sort((a, b) => a.at - b.at)
-    .map(({ at, p }) => ({ target: p.target, offset: enc.encode(text.slice(0, at)).length, length: enc.encode(p.label).length }))
+  return found.sort((a, b) => a.at - b.at)
 }
 
 /** Only http(s) and mailto links are clickable (CG 7, 16). */
@@ -132,4 +136,55 @@ export function parseBlocks(s: string): Block[] {
     else if (p) out.push({ t: 'para', v: parseInline(i % 2 === 1 ? '```' + p : p) })
   })
   return out
+}
+
+export type InlineFormat = 'bold' | 'italic' | 'code'
+const MARKERS: Record<InlineFormat, string> = { bold: '**', italic: '_', code: '`' }
+
+/**
+ * Wraps `text[start, end)` in the markers the renderer already reads (ORB-2, same as Android), or returns null when
+ * the result would not render as exactly that format: an empty or blank selection, one that splits a character or
+ * touches a mention, or markers the parser would read differently (nesting, stray `*`, `_` or backticks, newlines).
+ * The returned selection covers the same characters, now inside the markers.
+ */
+export function applyInlineFormat(text: string, start: number, end: number, format: InlineFormat, picks: Pick[] = []): { text: string; start: number; end: number } | null {
+  if (start < 0 || end > text.length || start >= end) return null
+  if (splitsPair(text, start) || splitsPair(text, end)) return null
+  const selected = text.slice(start, end)
+  if (!selected.trim()) return null
+  if (findPicks(text, picks).some(({ at, p }) => at < end && start < at + p.label.length)) return null
+  const m = MARKERS[format]
+  const next = text.slice(0, start) + m + selected + m + text.slice(end)
+  const expected = JSON.stringify(format === 'code' ? { t: 'code', v: selected } : { t: format, v: parseInline(selected) })
+  const before = rendered(text, picks), after = rendered(next, picks)
+  if (visible(after) !== visible(before) || count(after, expected) !== count(before, expected) + 1) return null
+  return { text: next, start: start + m.length, end: end + m.length }
+}
+
+const splitsPair = (s: string, at: number) => at > 0 && at < s.length && /[\uD800-\uDBFF]/.test(s[at - 1]) && /[\uDC00-\uDFFF]/.test(s[at])
+
+type Rendered = Block | { t: 'mention'; v: string }
+
+/** What MessageText shows: blocks without mentions, otherwise inline markdown between mentions. */
+function rendered(text: string, picks: Pick[]): Rendered[] {
+  const found = findPicks(text, picks)
+  if (found.length === 0) return parseBlocks(text)
+  const out: Rendered[] = []
+  let pos = 0
+  for (const { at, p } of found) {
+    if (at < pos) continue
+    out.push({ t: 'para', v: parseInline(text.slice(pos, at)) }, { t: 'mention', v: p.label })
+    pos = at + p.label.length
+  }
+  out.push({ t: 'para', v: parseInline(text.slice(pos)) })
+  return out
+}
+
+/** The rendered characters, blocks and mentions apart, formatting dropped. */
+const visible = (top: Rendered[]) => top.map(b => (b.t === 'para' ? plain(b.v) : `${b.t}:${b.v}`)).join('\0')
+const plain = (nodes: Inline[]): string => nodes.map(n => (n.t === 'bold' || n.t === 'italic' ? plain(n.v) : n.v)).join('')
+
+function count(nodes: (Rendered | Inline)[], target: string): number {
+  return nodes.reduce((sum, n) => sum + (JSON.stringify(n) === target ? 1
+    : n.t === 'para' || n.t === 'bold' || n.t === 'italic' ? count(n.v, target) : 0), 0)
 }
