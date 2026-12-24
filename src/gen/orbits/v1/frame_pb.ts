@@ -16,7 +16,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file orbits/v1/frame.proto.
  */
 export const file_orbits_v1_frame: GenFile = /*@__PURE__*/
-  fileDesc("ChVvcmJpdHMvdjEvZnJhbWUucHJvdG8SCW9yYml0cy52MSKiDAoLQ2xpZW50RnJhbWUSDgoGcmVxX2lkGAEgASgEEh8KBGF1dGgYCiABKAsyDy5vcmJpdHMudjEuQXV0aEgAEh8KBHNlbmQYCyABKAsyDy5vcmJpdHMudjEuU2VuZEgAEh8KBHN5bmMYDCABKAsyDy5vcmJpdHMudjEuU3luY0gAEiwKC2dldF9oaXN0b3J5GA0gASgLMhUub3JiaXRzLnYxLkdldEhpc3RvcnlIABIoCgltYXJrX3JlYWQYDiABKAsyEy5vcmJpdHMudjEuTWFya1JlYWRIABIjCgZ0eXBpbmcYDyABKAsyES5vcmJpdHMudjEuVHlwaW5nSAASLgoMc2V0X3ByZXNlbmNlGBAgASgLMhYub3JiaXRzLnYxLlNldFByZXNlbmNlSAASPAoTY3JlYXRlX2NvbnZlcnNhdGlvbhgRIAEoCzIdLm9yYml0cy52MS5DcmVhdGVDb252ZXJzYXRpb25IABI6ChJsaXN0X2NvbnZlcnNhdGlvbnMYEiABKAsyHC5vcmJpdHMudjEuTGlzdENvbnZlcnNhdGlvbnNIABIjCgZyZWRhY3QYEyABKAsyES5vcmJpdHMudjEuUmVkYWN0SAASHwoEcGluZxgUIAEoCzIPLm9yYml0cy52MS5QaW5nSAASOgoSc3Vic2NyaWJlX3ByZXNlbmNlGBUgASgLMhwub3JiaXRzLnYxLlN1YnNjcmliZVByZXNlbmNlSAASLAoLYWRkX21lbWJlcnMYFiABKAsyFS5vcmJpdHMudjEuQWRkTWVtYmVyc0gAEjAKDXJlbW92ZV9tZW1iZXIYFyABKAsyFy5vcmJpdHMudjEuUmVtb3ZlTWVtYmVySAASPAoTdXBkYXRlX2NvbnZlcnNhdGlvbhgYIAEoCzIdLm9yYml0cy52MS5VcGRhdGVDb252ZXJzYXRpb25IABI8ChNkZWxldGVfY29udmVyc2F0aW9uGBkgASgLMh0ub3JiaXRzLnYxLkRlbGV0ZUNvbnZlcnNhdGlvbkgAEjAKDWxpc3RfY2hhbm5lbHMYGiABKAsyFy5vcmJpdHMudjEuTGlzdENoYW5uZWxzSAASLgoMam9pbl9jaGFubmVsGBsgASgLMhYub3JiaXRzLnYxLkpvaW5DaGFubmVsSAASKgoKZ2V0X3RocmVhZBgcIAEoCzIULm9yYml0cy52MS5HZXRUaHJlYWRIABJHChlsaXN0X2NvbnZlcnNhdGlvbl9tZW1iZXJzGB0gASgLMiIub3JiaXRzLnYxLkxpc3RDb252ZXJzYXRpb25NZW1iZXJzSAASLgoMc3RyZWFtX3N0YXJ0GB4gASgLMhYub3JiaXRzLnYxLlN0cmVhbVN0YXJ0SAASLgoMc3RyZWFtX2RlbHRhGB8gASgLMhYub3JiaXRzLnYxLlN0cmVhbURlbHRhSAASKgoKc3RyZWFtX2VuZBggIAEoCzIULm9yYml0cy52MS5TdHJlYW1FbmRIABIwCg1zdHJlYW1fY2FuY2VsGCEgASgLMhcub3JiaXRzLnYxLlN0cmVhbUNhbmNlbEgAEjsKE3VwbG9hZF9rZXlfcGFja2FnZXMYKCABKAsyHC5vcmJpdHMudjEuVXBsb2FkS2V5UGFja2FnZXNIABI5ChJjbGFpbV9rZXlfcGFja2FnZXMYKSABKAsyGy5vcmJpdHMudjEuQ2xhaW1LZXlQYWNrYWdlc0gAEjAKDXN1Ym1pdF9jb21taXQYKiABKAsyFy5vcmJpdHMudjEuU3VibWl0Q29tbWl0SAASLgoMYWNrX3dlbGNvbWVzGCsgASgLMhYub3JiaXRzLnYxLkFja1dlbGNvbWVzSAASPQoUcHVibGlzaF9pZGVudGl0eV9rZXkYLCABKAsyHS5vcmJpdHMudjEuUHVibGlzaElkZW50aXR5S2V5SAASNwoRbGlzdF91c2VyX2RldmljZXMYLSABKAsyGi5vcmJpdHMudjEuTGlzdFVzZXJEZXZpY2VzSAASLgoMcmVxdWVzdF9qb2luGC4gASgLMhYub3JiaXRzLnYxLlJlcXVlc3RKb2luSABCBAoCb3Ai/AoKC1NlcnZlckZyYW1lEg4KBnJlcV9pZBgBIAEoBBIhCgVlcnJvchgCIAEoCzIQLm9yYml0cy52MS5FcnJvckgAEiEKBXJlYWR5GAogASgLMhAub3JiaXRzLnYxLlJlYWR5SAASLAoLc2VuZF9yZXN1bHQYCyABKAsyFS5vcmJpdHMudjEuU2VuZFJlc3VsdEgAEiMKBmV2ZW50cxgMIAEoCzIRLm9yYml0cy52MS5FdmVudHNIABIxCg1jb252ZXJzYXRpb25zGA0gASgLMhgub3JiaXRzLnYxLkNvbnZlcnNhdGlvbnNIABIfCgRwb25nGA4gASgLMg8ub3JiaXRzLnYxLlBvbmdIABIbCgJvaxgPIAEoCzINLm9yYml0cy52MS5Pa0gAEi4KDGtleV9wYWNrYWdlcxgQIAEoCzIWLm9yYml0cy52MS5LZXlQYWNrYWdlc0gAEikKCXByZXNlbmNlcxgRIAEoCzIULm9yYml0cy52MS5QcmVzZW5jZXNIABIjCgZ0eXBpbmcYFCABKAsyES5vcmJpdHMudjEuVHlwaW5nSAASJwoIcHJlc2VuY2UYFSABKAsyEy5vcmJpdHMudjEuUHJlc2VuY2VIABIqCgpyZWFkX3N0YXRlGBYgASgLMhQub3JiaXRzLnYxLlJlYWRTdGF0ZUgAEj4KFGNvbnZlcnNhdGlvbl91cGRhdGVkGBcgASgLMh4ub3JiaXRzLnYxLkNvbnZlcnNhdGlvblVwZGF0ZWRIABIuCgxzdHJlYW1fc3RhcnQYGCABKAsyFi5vcmJpdHMudjEuU3RyZWFtU3RhcnRIABIuCgxzdHJlYW1fZGVsdGEYGSABKAsyFi5vcmJpdHMudjEuU3RyZWFtRGVsdGFIABIwCg1zdHJlYW1fY2FuY2VsGBogASgLMhcub3JiaXRzLnYxLlN0cmVhbUNhbmNlbEgAEiwKC21sc193ZWxjb21lGBsgASgLMhUub3JiaXRzLnYxLk1sc1dlbGNvbWVIABI+ChRjb252ZXJzYXRpb25fcmVtb3ZlZBgcIAEoCzIeLm9yYml0cy52MS5Db252ZXJzYXRpb25SZW1vdmVkSAASNAoPcHJvZmlsZV91cGRhdGVkGB0gASgLMhkub3JiaXRzLnYxLlByb2ZpbGVVcGRhdGVkSAASPgoUY29udmVyc2F0aW9uX21lbWJlcnMYHiABKAsyHi5vcmJpdHMudjEuQ29udmVyc2F0aW9uTWVtYmVyc0gAEkMKF3dvcmtzcGFjZV9tZW1iZXJfam9pbmVkGB8gASgLMiAub3JiaXRzLnYxLldvcmtzcGFjZU1lbWJlckpvaW5lZEgAEj8KFXdvcmtzcGFjZV9tZW1iZXJfbGVmdBggIAEoCzIeLm9yYml0cy52MS5Xb3Jrc3BhY2VNZW1iZXJMZWZ0SAASOAoRd29ya3NwYWNlX3VwZGF0ZWQYISABKAsyGy5vcmJpdHMudjEuV29ya3NwYWNlVXBkYXRlZEgAEjgKEXdvcmtzcGFjZV9yZW1vdmVkGCIgASgLMhsub3JiaXRzLnYxLldvcmtzcGFjZVJlbW92ZWRIABIuCgx1c2VyX2RldmljZXMYIyABKAsyFi5vcmJpdHMudjEuVXNlckRldmljZXNIABIuCgxkZXZpY2VfYWRkZWQYJCABKAsyFi5vcmJpdHMudjEuRGV2aWNlQWRkZWRIABIyCg5kZXZpY2VfcmVtb3ZlZBglIAEoCzIYLm9yYml0cy52MS5EZXZpY2VSZW1vdmVkSAASMgoOam9pbl9yZXF1ZXN0ZWQYJiABKAsyGC5vcmJpdHMudjEuSm9pblJlcXVlc3RlZEgAQgYKBGJvZHki0AEKBUVycm9yEiMKBGNvZGUYASABKA4yFS5vcmJpdHMudjEuRXJyb3IuQ29kZRIPCgdtZXNzYWdlGAIgASgJIpABCgRDb2RlEhQKEENPREVfVU5TUEVDSUZJRUQQABITCg9VTkFVVEhFTlRJQ0FURUQQARINCglGT1JCSURERU4QAhINCglOT1RfRk9VTkQQAxILCgdJTlZBTElEEAQSEAoMUkFURV9MSU1JVEVEEAUSEgoORVBPQ0hfQ09ORkxJQ1QQBhIMCghJTlRFUk5BTBAHIgQKAk9rIgYKBFBpbmciBgoEUG9uZyJCCgRBdXRoEg0KBXRva2VuGAEgASgJEhEKCWRldmljZV9pZBgCIAEoAxIYChBwcm90b2NvbF92ZXJzaW9uGAMgASgNIk4KBVJlYWR5Eh0KBHVzZXIYASABKAsyDy5vcmJpdHMudjEuVXNlchIRCglkZXZpY2VfaWQYAiABKAMSEwoLc2VydmVyX3RpbWUYAyABKAMivAEKBFNlbmQSFwoPY29udmVyc2F0aW9uX2lkGAEgASgDEhUKDWNsaWVudF9tc2dfaWQYAiABKAQSIQoFcGxhaW4YAyABKAsyEC5vcmJpdHMudjEuUGxhaW5IABIrCgpjaXBoZXJ0ZXh0GAQgASgLMhUub3JiaXRzLnYxLkNpcGhlcnRleHRIABISCgp1cGxvYWRfaWRzGAUgAygDEhgKEGNvdW50c19hc191bnJlYWQYBiABKAhCBgoEYm9keSJGCgpTZW5kUmVzdWx0EhcKD2NvbnZlcnNhdGlvbl9pZBgBIAEoAxILCgNzZXEYAiABKAMSEgoKY3JlYXRlZF9hdBgDIAEoAyKEAQoEU3luYxInCgdjdXJzb3JzGAEgAygLMhYub3JiaXRzLnYxLlN5bmMuQ3Vyc29yEh4KFmxpbWl0X3Blcl9jb252ZXJzYXRpb24YAiABKA0aMwoGQ3Vyc29yEhcKD2NvbnZlcnNhdGlvbl9pZBgBIAEoAxIQCghsYXN0X3NlcRgCIAEoAyJcCgpHZXRIaXN0b3J5EhcKD2NvbnZlcnNhdGlvbl9pZBgBIAEoAxISCgpiZWZvcmVfc2VxGAIgASgDEg0KBWxpbWl0GAMgASgNEhIKCmFyb3VuZF9zZXEYBCABKAMiTwoGRXZlbnRzEiAKBmV2ZW50cxgBIAMoCzIQLm9yYml0cy52MS5FdmVudBIQCghoYXNfbW9yZRgCIAEoCBIRCgloYXNfbmV3ZXIYAyABKAgiWAoJR2V0VGhyZWFkEhcKD2NvbnZlcnNhdGlvbl9pZBgBIAEoAxIQCghyb290X3NlcRgCIAEoAxIRCglhZnRlcl9zZXEYAyABKAMSDQoFbGltaXQYBCABKA0iMAoITWFya1JlYWQSFwoPY29udmVyc2F0aW9uX2lkGAEgASgDEgsKA3NlcRgCIAEoAyJiCglSZWFkU3RhdGUSFwoPY29udmVyc2F0aW9uX2lkGAEgASgDEg8KB3VzZXJfaWQYAiABKAMSFQoNbGFzdF9yZWFkX3NlcRgDIAEoAxIUCgx1bnJlYWRfY291bnQYBCABKA0i0wEKBlR5cGluZxIXCg9jb252ZXJzYXRpb25faWQYASABKAMSDwoHdXNlcl9pZBgCIAEoAxIkCgRraW5kGAMgASgOMhYub3JiaXRzLnYxLlR5cGluZy5LaW5kEhcKD3RocmVhZF9yb290X3NlcRgEIAEoAyJgCgRLaW5kEhQKEEtJTkRfVU5TUEVDSUZJRUQQABIKCgZUWVBJTkcQARIMCghUSElOS0lORxACEgwKCFRPT0xfVVNFEAMSDQoJVVBMT0FESU5HEAQSCwoHU1RPUFBFRBAFIjgKC1NldFByZXNlbmNlEikKBnN0YXR1cxgBIAEoDjIZLm9yYml0cy52MS5QcmVzZW5jZVN0YXR1cyIlChFTdWJzY3JpYmVQcmVzZW5jZRIQCgh1c2VyX2lkcxgBIAMoAyIzCglQcmVzZW5jZXMSJgoJcHJlc2VuY2VzGAEgAygLMhMub3JiaXRzLnYxLlByZXNlbmNlIkYKCFByZXNlbmNlEg8KB3VzZXJfaWQYASABKAMSKQoGc3RhdHVzGAIgASgOMhkub3JiaXRzLnYxLlByZXNlbmNlU3RhdHVzIoYBChJDcmVhdGVDb252ZXJzYXRpb24SKgoEa2luZBgBIAEoDjIcLm9yYml0cy52MS5Db252ZXJzYXRpb24uS2luZBIMCgRuYW1lGAIgASgJEhIKCm1lbWJlcl9pZHMYAyADKAMSDAoEZTJlZRgEIAEoCBIUCgx3b3Jrc3BhY2VfaWQYBSABKAMiSAoRTGlzdENvbnZlcnNhdGlvbnMSFAoMd29ya3NwYWNlX2lkGAEgASgDEg4KBmN1cnNvchgCIAEoCRINCgVsaW1pdBgDIAEoDSJTChdMaXN0Q29udmVyc2F0aW9uTWVtYmVycxIXCg9jb252ZXJzYXRpb25faWQYASABKAMSEAoIYWZ0ZXJfaWQYAiABKAMSDQoFbGltaXQYAyABKA0iPgoTQ29udmVyc2F0aW9uTWVtYmVycxIQCgh1c2VyX2lkcxgBIAMoAxIVCg1uZXh0X2FmdGVyX2lkGAIgASgDIjcKCkFkZE1lbWJlcnMSFwoPY29udmVyc2F0aW9uX2lkGAEgASgDEhAKCHVzZXJfaWRzGAIgAygDIjgKDFJlbW92ZU1lbWJlchIXCg9jb252ZXJzYXRpb25faWQYASABKAMSDwoHdXNlcl9pZBgCIAEoAyKLAQoSVXBkYXRlQ29udmVyc2F0aW9uEhcKD2NvbnZlcnNhdGlvbl9pZBgBIAEoAxIRCgRuYW1lGAIgASgJSACIAQESEgoFdG9waWMYAyABKAlIAYgBARIVCghhcmNoaXZlZBgEIAEoCEgCiAEBQgcKBV9uYW1lQggKBl90b3BpY0ILCglfYXJjaGl2ZWQiLQoSRGVsZXRlQ29udmVyc2F0aW9uEhcKD2NvbnZlcnNhdGlvbl9pZBgBIAEoAyJUCgxMaXN0Q2hhbm5lbHMSFAoMd29ya3NwYWNlX2lkGAEgASgDEg0KBXF1ZXJ5GAIgASgJEhAKCGFmdGVyX2lkGAMgASgDEg0KBWxpbWl0GAQgASgNIiYKC0pvaW5DaGFubmVsEhcKD2NvbnZlcnNhdGlvbl9pZBgBIAEoAyIuChNDb252ZXJzYXRpb25SZW1vdmVkEhcKD2NvbnZlcnNhdGlvbl9pZBgBIAEoAyJcCg5Qcm9maWxlVXBkYXRlZBIUCgx3b3Jrc3BhY2VfaWQYASABKAMSDwoHdXNlcl9pZBgCIAEoAxIjCgdwcm9maWxlGAMgASgLMhIub3JiaXRzLnYxLlByb2ZpbGUiVAoNQ29udmVyc2F0aW9ucxIuCg1jb252ZXJzYXRpb25zGAEgAygLMhcub3JiaXRzLnYxLkNvbnZlcnNhdGlvbhITCgtuZXh0X2N1cnNvchgCIAEoCSJEChNDb252ZXJzYXRpb25VcGRhdGVkEi0KDGNvbnZlcnNhdGlvbhgBIAEoCzIXLm9yYml0cy52MS5Db252ZXJzYXRpb24iSQoGUmVkYWN0EhcKD2NvbnZlcnNhdGlvbl9pZBgBIAEoAxILCgNzZXEYAiABKAMSGQoRbW9kZXJhdGlvbl9yZWFzb24YAyABKAkiZQoLU3RyZWFtU3RhcnQSFwoPY29udmVyc2F0aW9uX2lkGAEgASgDEhEKCXN0cmVhbV9pZBgCIAEoBBIXCg90aHJlYWRfcm9vdF9zZXEYAyABKAMSEQoJc2VuZGVyX2lkGAQgASgDIpEBCgtTdHJlYW1EZWx0YRIXCg9jb252ZXJzYXRpb25faWQYASABKAMSEQoJc3RyZWFtX2lkGAIgASgEEg4KBHRleHQYAyABKAlIABIrCgpjaXBoZXJ0ZXh0GAQgASgLMhUub3JiaXRzLnYxLkNpcGhlcnRleHRIABIRCglzZW5kZXJfaWQYBSABKANCBgoEYm9keSI+CglTdHJlYW1FbmQSEQoJc3RyZWFtX2lkGAEgASgEEh4KBWZpbmFsGAIgASgLMg8ub3JiaXRzLnYxLlNlbmQiSwoMU3RyZWFtQ2FuY2VsEhcKD2NvbnZlcnNhdGlvbl9pZBgBIAEoAxIRCglzdHJlYW1faWQYAiABKAQSDwoHdXNlcl9pZBgDIAEoAyI+ChFVcGxvYWRLZXlQYWNrYWdlcxIUCgxrZXlfcGFja2FnZXMYASADKAwSEwoLbGFzdF9yZXNvcnQYAiABKAwiJAoQQ2xhaW1LZXlQYWNrYWdlcxIQCgh1c2VyX2lkcxgBIAMoAyKSAQoLS2V5UGFja2FnZXMSNgoFaXRlbXMYASADKAsyJy5vcmJpdHMudjEuS2V5UGFja2FnZXMuRGV2aWNlS2V5UGFja2FnZRpLChBEZXZpY2VLZXlQYWNrYWdlEg8KB3VzZXJfaWQYASABKAMSEQoJZGV2aWNlX2lkGAIgASgDEhMKC2tleV9wYWNrYWdlGAMgASgMIpEBCgxTdWJtaXRDb21taXQSFwoPY29udmVyc2F0aW9uX2lkGAEgASgDEhUKDWNsaWVudF9tc2dfaWQYAiABKAQSJAoGY29tbWl0GAMgASgLMhQub3JiaXRzLnYxLk1sc0NvbW1pdBIPCgd3ZWxjb21lGAQgASgMEhoKEndlbGNvbWVfZGV2aWNlX2lkcxgFIAMoAyJRCgpNbHNXZWxjb21lEhcKD2NvbnZlcnNhdGlvbl9pZBgBIAEoAxIPCgd3ZWxjb21lGAIgASgMEgoKAmlkGAMgASgDEg0KBWVwb2NoGAQgASgEIhoKC0Fja1dlbGNvbWVzEgsKA2lkcxgBIAMoAyJQChVXb3Jrc3BhY2VNZW1iZXJKb2luZWQSFAoMd29ya3NwYWNlX2lkGAEgASgDEiEKBm1lbWJlchgCIAEoCzIRLm9yYml0cy52MS5NZW1iZXIiPAoTV29ya3NwYWNlTWVtYmVyTGVmdBIUCgx3b3Jrc3BhY2VfaWQYASABKAMSDwoHdXNlcl9pZBgCIAEoAyJ+ChBXb3Jrc3BhY2VVcGRhdGVkEhQKDHdvcmtzcGFjZV9pZBgBIAEoAxIMCgRuYW1lGAIgASgJEicKGm1vZGVyYXRvcl9kZWxldGlvbl9lbmFibGVkGAMgASgISACIAQFCHQobX21vZGVyYXRvcl9kZWxldGlvbl9lbmFibGVkIigKEFdvcmtzcGFjZVJlbW92ZWQSFAoMd29ya3NwYWNlX2lkGAEgASgDIisKElB1Ymxpc2hJZGVudGl0eUtleRIVCg1zaWduYXR1cmVfa2V5GAEgASgMIiMKD0xpc3RVc2VyRGV2aWNlcxIQCgh1c2VyX2lkcxgBIAMoAyK0AQoLVXNlckRldmljZXMSMgoHZGV2aWNlcxgBIAMoCzIhLm9yYml0cy52MS5Vc2VyRGV2aWNlcy5Vc2VyRGV2aWNlGnEKClVzZXJEZXZpY2USDwoHdXNlcl9pZBgBIAEoAxIRCglkZXZpY2VfaWQYAiABKAMSEgoKY3JlYXRlZF9hdBgDIAEoAxIVCg1zaWduYXR1cmVfa2V5GAQgASgMEhQKDGtleV9wYWNrYWdlcxgFIAEoDSJICgtEZXZpY2VBZGRlZBIPCgd1c2VyX2lkGAEgASgDEhEKCWRldmljZV9pZBgCIAEoAxIVCg1zaWduYXR1cmVfa2V5GAMgASgMIjMKDURldmljZVJlbW92ZWQSDwoHdXNlcl9pZBgBIAEoAxIRCglkZXZpY2VfaWQYAiABKAMiJgoLUmVxdWVzdEpvaW4SFwoPY29udmVyc2F0aW9uX2lkGAEgASgDIkwKDUpvaW5SZXF1ZXN0ZWQSFwoPY29udmVyc2F0aW9uX2lkGAEgASgDEg8KB3VzZXJfaWQYAiABKAMSEQoJZGV2aWNlX2lkGAMgASgDKlQKDlByZXNlbmNlU3RhdHVzEh8KG1BSRVNFTkNFX1NUQVRVU19VTlNQRUNJRklFRBAAEgoKBk9OTElORRABEggKBEFXQVkQAhILCgdPRkZMSU5FEANCIAocbWUuc3RhcnR1cG1lLm9yYml0cy5wcm90by52MVABYgZwcm90bzM", [file_orbits_v1_timeline, file_orbits_v1_auth]);
+  fileDesc("ChVvcmJpdHMvdjEvZnJhbWUucHJvdG8SCW9yYml0cy52MSKiDAoLQ2xpZW50RnJhbWUSDgoGcmVxX2lkGAEgASgEEh8KBGF1dGgYCiABKAsyDy5vcmJpdHMudjEuQXV0aEgAEh8KBHNlbmQYCyABKAsyDy5vcmJpdHMudjEuU2VuZEgAEh8KBHN5bmMYDCABKAsyDy5vcmJpdHMudjEuU3luY0gAEiwKC2dldF9oaXN0b3J5GA0gASgLMhUub3JiaXRzLnYxLkdldEhpc3RvcnlIABIoCgltYXJrX3JlYWQYDiABKAsyEy5vcmJpdHMudjEuTWFya1JlYWRIABIjCgZ0eXBpbmcYDyABKAsyES5vcmJpdHMudjEuVHlwaW5nSAASLgoMc2V0X3ByZXNlbmNlGBAgASgLMhYub3JiaXRzLnYxLlNldFByZXNlbmNlSAASPAoTY3JlYXRlX2NvbnZlcnNhdGlvbhgRIAEoCzIdLm9yYml0cy52MS5DcmVhdGVDb252ZXJzYXRpb25IABI6ChJsaXN0X2NvbnZlcnNhdGlvbnMYEiABKAsyHC5vcmJpdHMudjEuTGlzdENvbnZlcnNhdGlvbnNIABIjCgZyZWRhY3QYEyABKAsyES5vcmJpdHMudjEuUmVkYWN0SAASHwoEcGluZxgUIAEoCzIPLm9yYml0cy52MS5QaW5nSAASOgoSc3Vic2NyaWJlX3ByZXNlbmNlGBUgASgLMhwub3JiaXRzLnYxLlN1YnNjcmliZVByZXNlbmNlSAASLAoLYWRkX21lbWJlcnMYFiABKAsyFS5vcmJpdHMudjEuQWRkTWVtYmVyc0gAEjAKDXJlbW92ZV9tZW1iZXIYFyABKAsyFy5vcmJpdHMudjEuUmVtb3ZlTWVtYmVySAASPAoTdXBkYXRlX2NvbnZlcnNhdGlvbhgYIAEoCzIdLm9yYml0cy52MS5VcGRhdGVDb252ZXJzYXRpb25IABI8ChNkZWxldGVfY29udmVyc2F0aW9uGBkgASgLMh0ub3JiaXRzLnYxLkRlbGV0ZUNvbnZlcnNhdGlvbkgAEjAKDWxpc3RfY2hhbm5lbHMYGiABKAsyFy5vcmJpdHMudjEuTGlzdENoYW5uZWxzSAASLgoMam9pbl9jaGFubmVsGBsgASgLMhYub3JiaXRzLnYxLkpvaW5DaGFubmVsSAASKgoKZ2V0X3RocmVhZBgcIAEoCzIULm9yYml0cy52MS5HZXRUaHJlYWRIABJHChlsaXN0X2NvbnZlcnNhdGlvbl9tZW1iZXJzGB0gASgLMiIub3JiaXRzLnYxLkxpc3RDb252ZXJzYXRpb25NZW1iZXJzSAASLgoMc3RyZWFtX3N0YXJ0GB4gASgLMhYub3JiaXRzLnYxLlN0cmVhbVN0YXJ0SAASLgoMc3RyZWFtX2RlbHRhGB8gASgLMhYub3JiaXRzLnYxLlN0cmVhbURlbHRhSAASKgoKc3RyZWFtX2VuZBggIAEoCzIULm9yYml0cy52MS5TdHJlYW1FbmRIABIwCg1zdHJlYW1fY2FuY2VsGCEgASgLMhcub3JiaXRzLnYxLlN0cmVhbUNhbmNlbEgAEjsKE3VwbG9hZF9rZXlfcGFja2FnZXMYKCABKAsyHC5vcmJpdHMudjEuVXBsb2FkS2V5UGFja2FnZXNIABI5ChJjbGFpbV9rZXlfcGFja2FnZXMYKSABKAsyGy5vcmJpdHMudjEuQ2xhaW1LZXlQYWNrYWdlc0gAEjAKDXN1Ym1pdF9jb21taXQYKiABKAsyFy5vcmJpdHMudjEuU3VibWl0Q29tbWl0SAASLgoMYWNrX3dlbGNvbWVzGCsgASgLMhYub3JiaXRzLnYxLkFja1dlbGNvbWVzSAASPQoUcHVibGlzaF9pZGVudGl0eV9rZXkYLCABKAsyHS5vcmJpdHMudjEuUHVibGlzaElkZW50aXR5S2V5SAASNwoRbGlzdF91c2VyX2RldmljZXMYLSABKAsyGi5vcmJpdHMudjEuTGlzdFVzZXJEZXZpY2VzSAASLgoMcmVxdWVzdF9qb2luGC4gASgLMhYub3JiaXRzLnYxLlJlcXVlc3RKb2luSABCBAoCb3AitQsKC1NlcnZlckZyYW1lEg4KBnJlcV9pZBgBIAEoBBIhCgVlcnJvchgCIAEoCzIQLm9yYml0cy52MS5FcnJvckgAEiEKBXJlYWR5GAogASgLMhAub3JiaXRzLnYxLlJlYWR5SAASLAoLc2VuZF9yZXN1bHQYCyABKAsyFS5vcmJpdHMudjEuU2VuZFJlc3VsdEgAEiMKBmV2ZW50cxgMIAEoCzIRLm9yYml0cy52MS5FdmVudHNIABIxCg1jb252ZXJzYXRpb25zGA0gASgLMhgub3JiaXRzLnYxLkNvbnZlcnNhdGlvbnNIABIfCgRwb25nGA4gASgLMg8ub3JiaXRzLnYxLlBvbmdIABIbCgJvaxgPIAEoCzINLm9yYml0cy52MS5Pa0gAEi4KDGtleV9wYWNrYWdlcxgQIAEoCzIWLm9yYml0cy52MS5LZXlQYWNrYWdlc0gAEikKCXByZXNlbmNlcxgRIAEoCzIULm9yYml0cy52MS5QcmVzZW5jZXNIABIjCgZ0eXBpbmcYFCABKAsyES5vcmJpdHMudjEuVHlwaW5nSAASJwoIcHJlc2VuY2UYFSABKAsyEy5vcmJpdHMudjEuUHJlc2VuY2VIABIqCgpyZWFkX3N0YXRlGBYgASgLMhQub3JiaXRzLnYxLlJlYWRTdGF0ZUgAEj4KFGNvbnZlcnNhdGlvbl91cGRhdGVkGBcgASgLMh4ub3JiaXRzLnYxLkNvbnZlcnNhdGlvblVwZGF0ZWRIABIuCgxzdHJlYW1fc3RhcnQYGCABKAsyFi5vcmJpdHMudjEuU3RyZWFtU3RhcnRIABIuCgxzdHJlYW1fZGVsdGEYGSABKAsyFi5vcmJpdHMudjEuU3RyZWFtRGVsdGFIABIwCg1zdHJlYW1fY2FuY2VsGBogASgLMhcub3JiaXRzLnYxLlN0cmVhbUNhbmNlbEgAEiwKC21sc193ZWxjb21lGBsgASgLMhUub3JiaXRzLnYxLk1sc1dlbGNvbWVIABI+ChRjb252ZXJzYXRpb25fcmVtb3ZlZBgcIAEoCzIeLm9yYml0cy52MS5Db252ZXJzYXRpb25SZW1vdmVkSAASNAoPcHJvZmlsZV91cGRhdGVkGB0gASgLMhkub3JiaXRzLnYxLlByb2ZpbGVVcGRhdGVkSAASPgoUY29udmVyc2F0aW9uX21lbWJlcnMYHiABKAsyHi5vcmJpdHMudjEuQ29udmVyc2F0aW9uTWVtYmVyc0gAEkMKF3dvcmtzcGFjZV9tZW1iZXJfam9pbmVkGB8gASgLMiAub3JiaXRzLnYxLldvcmtzcGFjZU1lbWJlckpvaW5lZEgAEj8KFXdvcmtzcGFjZV9tZW1iZXJfbGVmdBggIAEoCzIeLm9yYml0cy52MS5Xb3Jrc3BhY2VNZW1iZXJMZWZ0SAASOAoRd29ya3NwYWNlX3VwZGF0ZWQYISABKAsyGy5vcmJpdHMudjEuV29ya3NwYWNlVXBkYXRlZEgAEjgKEXdvcmtzcGFjZV9yZW1vdmVkGCIgASgLMhsub3JiaXRzLnYxLldvcmtzcGFjZVJlbW92ZWRIABIuCgx1c2VyX2RldmljZXMYIyABKAsyFi5vcmJpdHMudjEuVXNlckRldmljZXNIABIuCgxkZXZpY2VfYWRkZWQYJCABKAsyFi5vcmJpdHMudjEuRGV2aWNlQWRkZWRIABIyCg5kZXZpY2VfcmVtb3ZlZBglIAEoCzIYLm9yYml0cy52MS5EZXZpY2VSZW1vdmVkSAASMgoOam9pbl9yZXF1ZXN0ZWQYJiABKAsyGC5vcmJpdHMudjEuSm9pblJlcXVlc3RlZEgAEjcKEXRocmVhZF9yZWFkX3N0YXRlGCcgASgLMhoub3JiaXRzLnYxLlRocmVhZFJlYWRTdGF0ZUgAQgYKBGJvZHki0AEKBUVycm9yEiMKBGNvZGUYASABKA4yFS5vcmJpdHMudjEuRXJyb3IuQ29kZRIPCgdtZXNzYWdlGAIgASgJIpABCgRDb2RlEhQKEENPREVfVU5TUEVDSUZJRUQQABITCg9VTkFVVEhFTlRJQ0FURUQQARINCglGT1JCSURERU4QAhINCglOT1RfRk9VTkQQAxILCgdJTlZBTElEEAQSEAoMUkFURV9MSU1JVEVEEAUSEgoORVBPQ0hfQ09ORkxJQ1QQBhIMCghJTlRFUk5BTBAHIgQKAk9rIgYKBFBpbmciBgoEUG9uZyJCCgRBdXRoEg0KBXRva2VuGAEgASgJEhEKCWRldmljZV9pZBgCIAEoAxIYChBwcm90b2NvbF92ZXJzaW9uGAMgASgNIk4KBVJlYWR5Eh0KBHVzZXIYASABKAsyDy5vcmJpdHMudjEuVXNlchIRCglkZXZpY2VfaWQYAiABKAMSEwoLc2VydmVyX3RpbWUYAyABKAMivAEKBFNlbmQSFwoPY29udmVyc2F0aW9uX2lkGAEgASgDEhUKDWNsaWVudF9tc2dfaWQYAiABKAQSIQoFcGxhaW4YAyABKAsyEC5vcmJpdHMudjEuUGxhaW5IABIrCgpjaXBoZXJ0ZXh0GAQgASgLMhUub3JiaXRzLnYxLkNpcGhlcnRleHRIABISCgp1cGxvYWRfaWRzGAUgAygDEhgKEGNvdW50c19hc191bnJlYWQYBiABKAhCBgoEYm9keSJGCgpTZW5kUmVzdWx0EhcKD2NvbnZlcnNhdGlvbl9pZBgBIAEoAxILCgNzZXEYAiABKAMSEgoKY3JlYXRlZF9hdBgDIAEoAyKEAQoEU3luYxInCgdjdXJzb3JzGAEgAygLMhYub3JiaXRzLnYxLlN5bmMuQ3Vyc29yEh4KFmxpbWl0X3Blcl9jb252ZXJzYXRpb24YAiABKA0aMwoGQ3Vyc29yEhcKD2NvbnZlcnNhdGlvbl9pZBgBIAEoAxIQCghsYXN0X3NlcRgCIAEoAyJcCgpHZXRIaXN0b3J5EhcKD2NvbnZlcnNhdGlvbl9pZBgBIAEoAxISCgpiZWZvcmVfc2VxGAIgASgDEg0KBWxpbWl0GAMgASgNEhIKCmFyb3VuZF9zZXEYBCABKAMiTwoGRXZlbnRzEiAKBmV2ZW50cxgBIAMoCzIQLm9yYml0cy52MS5FdmVudBIQCghoYXNfbW9yZRgCIAEoCBIRCgloYXNfbmV3ZXIYAyABKAgiWAoJR2V0VGhyZWFkEhcKD2NvbnZlcnNhdGlvbl9pZBgBIAEoAxIQCghyb290X3NlcRgCIAEoAxIRCglhZnRlcl9zZXEYAyABKAMSDQoFbGltaXQYBCABKA0iSQoITWFya1JlYWQSFwoPY29udmVyc2F0aW9uX2lkGAEgASgDEgsKA3NlcRgCIAEoAxIXCg90aHJlYWRfcm9vdF9zZXEYAyABKAMicQoJUmVhZFN0YXRlEhcKD2NvbnZlcnNhdGlvbl9pZBgBIAEoAxIPCgd1c2VyX2lkGAIgASgDEhUKDWxhc3RfcmVhZF9zZXEYAyABKAMSFAoMdW5yZWFkX2NvdW50GAQgASgNEg0KBWJhZGdlGAUgASgNInkKD1RocmVhZFJlYWRTdGF0ZRIXCg9jb252ZXJzYXRpb25faWQYASABKAMSEAoIcm9vdF9zZXEYAiABKAMSFQoNbGFzdF9yZWFkX3NlcRgDIAEoAxIVCg1tZW50aW9uX2NvdW50GAQgASgNEg0KBWJhZGdlGAUgASgNItMBCgZUeXBpbmcSFwoPY29udmVyc2F0aW9uX2lkGAEgASgDEg8KB3VzZXJfaWQYAiABKAMSJAoEa2luZBgDIAEoDjIWLm9yYml0cy52MS5UeXBpbmcuS2luZBIXCg90aHJlYWRfcm9vdF9zZXEYBCABKAMiYAoES2luZBIUChBLSU5EX1VOU1BFQ0lGSUVEEAASCgoGVFlQSU5HEAESDAoIVEhJTktJTkcQAhIMCghUT09MX1VTRRADEg0KCVVQTE9BRElORxAEEgsKB1NUT1BQRUQQBSI4CgtTZXRQcmVzZW5jZRIpCgZzdGF0dXMYASABKA4yGS5vcmJpdHMudjEuUHJlc2VuY2VTdGF0dXMiJQoRU3Vic2NyaWJlUHJlc2VuY2USEAoIdXNlcl9pZHMYASADKAMiMwoJUHJlc2VuY2VzEiYKCXByZXNlbmNlcxgBIAMoCzITLm9yYml0cy52MS5QcmVzZW5jZSJGCghQcmVzZW5jZRIPCgd1c2VyX2lkGAEgASgDEikKBnN0YXR1cxgCIAEoDjIZLm9yYml0cy52MS5QcmVzZW5jZVN0YXR1cyKGAQoSQ3JlYXRlQ29udmVyc2F0aW9uEioKBGtpbmQYASABKA4yHC5vcmJpdHMudjEuQ29udmVyc2F0aW9uLktpbmQSDAoEbmFtZRgCIAEoCRISCgptZW1iZXJfaWRzGAMgAygDEgwKBGUyZWUYBCABKAgSFAoMd29ya3NwYWNlX2lkGAUgASgDIkgKEUxpc3RDb252ZXJzYXRpb25zEhQKDHdvcmtzcGFjZV9pZBgBIAEoAxIOCgZjdXJzb3IYAiABKAkSDQoFbGltaXQYAyABKA0iUwoXTGlzdENvbnZlcnNhdGlvbk1lbWJlcnMSFwoPY29udmVyc2F0aW9uX2lkGAEgASgDEhAKCGFmdGVyX2lkGAIgASgDEg0KBWxpbWl0GAMgASgNIj4KE0NvbnZlcnNhdGlvbk1lbWJlcnMSEAoIdXNlcl9pZHMYASADKAMSFQoNbmV4dF9hZnRlcl9pZBgCIAEoAyI3CgpBZGRNZW1iZXJzEhcKD2NvbnZlcnNhdGlvbl9pZBgBIAEoAxIQCgh1c2VyX2lkcxgCIAMoAyI4CgxSZW1vdmVNZW1iZXISFwoPY29udmVyc2F0aW9uX2lkGAEgASgDEg8KB3VzZXJfaWQYAiABKAMiiwEKElVwZGF0ZUNvbnZlcnNhdGlvbhIXCg9jb252ZXJzYXRpb25faWQYASABKAMSEQoEbmFtZRgCIAEoCUgAiAEBEhIKBXRvcGljGAMgASgJSAGIAQESFQoIYXJjaGl2ZWQYBCABKAhIAogBAUIHCgVfbmFtZUIICgZfdG9waWNCCwoJX2FyY2hpdmVkIi0KEkRlbGV0ZUNvbnZlcnNhdGlvbhIXCg9jb252ZXJzYXRpb25faWQYASABKAMiVAoMTGlzdENoYW5uZWxzEhQKDHdvcmtzcGFjZV9pZBgBIAEoAxINCgVxdWVyeRgCIAEoCRIQCghhZnRlcl9pZBgDIAEoAxINCgVsaW1pdBgEIAEoDSImCgtKb2luQ2hhbm5lbBIXCg9jb252ZXJzYXRpb25faWQYASABKAMiLgoTQ29udmVyc2F0aW9uUmVtb3ZlZBIXCg9jb252ZXJzYXRpb25faWQYASABKAMiXAoOUHJvZmlsZVVwZGF0ZWQSFAoMd29ya3NwYWNlX2lkGAEgASgDEg8KB3VzZXJfaWQYAiABKAMSIwoHcHJvZmlsZRgDIAEoCzISLm9yYml0cy52MS5Qcm9maWxlIlQKDUNvbnZlcnNhdGlvbnMSLgoNY29udmVyc2F0aW9ucxgBIAMoCzIXLm9yYml0cy52MS5Db252ZXJzYXRpb24SEwoLbmV4dF9jdXJzb3IYAiABKAkiRAoTQ29udmVyc2F0aW9uVXBkYXRlZBItCgxjb252ZXJzYXRpb24YASABKAsyFy5vcmJpdHMudjEuQ29udmVyc2F0aW9uIkkKBlJlZGFjdBIXCg9jb252ZXJzYXRpb25faWQYASABKAMSCwoDc2VxGAIgASgDEhkKEW1vZGVyYXRpb25fcmVhc29uGAMgASgJImUKC1N0cmVhbVN0YXJ0EhcKD2NvbnZlcnNhdGlvbl9pZBgBIAEoAxIRCglzdHJlYW1faWQYAiABKAQSFwoPdGhyZWFkX3Jvb3Rfc2VxGAMgASgDEhEKCXNlbmRlcl9pZBgEIAEoAyKRAQoLU3RyZWFtRGVsdGESFwoPY29udmVyc2F0aW9uX2lkGAEgASgDEhEKCXN0cmVhbV9pZBgCIAEoBBIOCgR0ZXh0GAMgASgJSAASKwoKY2lwaGVydGV4dBgEIAEoCzIVLm9yYml0cy52MS5DaXBoZXJ0ZXh0SAASEQoJc2VuZGVyX2lkGAUgASgDQgYKBGJvZHkiPgoJU3RyZWFtRW5kEhEKCXN0cmVhbV9pZBgBIAEoBBIeCgVmaW5hbBgCIAEoCzIPLm9yYml0cy52MS5TZW5kIksKDFN0cmVhbUNhbmNlbBIXCg9jb252ZXJzYXRpb25faWQYASABKAMSEQoJc3RyZWFtX2lkGAIgASgEEg8KB3VzZXJfaWQYAyABKAMiPgoRVXBsb2FkS2V5UGFja2FnZXMSFAoMa2V5X3BhY2thZ2VzGAEgAygMEhMKC2xhc3RfcmVzb3J0GAIgASgMIiQKEENsYWltS2V5UGFja2FnZXMSEAoIdXNlcl9pZHMYASADKAMikgEKC0tleVBhY2thZ2VzEjYKBWl0ZW1zGAEgAygLMicub3JiaXRzLnYxLktleVBhY2thZ2VzLkRldmljZUtleVBhY2thZ2UaSwoQRGV2aWNlS2V5UGFja2FnZRIPCgd1c2VyX2lkGAEgASgDEhEKCWRldmljZV9pZBgCIAEoAxITCgtrZXlfcGFja2FnZRgDIAEoDCKRAQoMU3VibWl0Q29tbWl0EhcKD2NvbnZlcnNhdGlvbl9pZBgBIAEoAxIVCg1jbGllbnRfbXNnX2lkGAIgASgEEiQKBmNvbW1pdBgDIAEoCzIULm9yYml0cy52MS5NbHNDb21taXQSDwoHd2VsY29tZRgEIAEoDBIaChJ3ZWxjb21lX2RldmljZV9pZHMYBSADKAMiUQoKTWxzV2VsY29tZRIXCg9jb252ZXJzYXRpb25faWQYASABKAMSDwoHd2VsY29tZRgCIAEoDBIKCgJpZBgDIAEoAxINCgVlcG9jaBgEIAEoBCIaCgtBY2tXZWxjb21lcxILCgNpZHMYASADKAMiUAoVV29ya3NwYWNlTWVtYmVySm9pbmVkEhQKDHdvcmtzcGFjZV9pZBgBIAEoAxIhCgZtZW1iZXIYAiABKAsyES5vcmJpdHMudjEuTWVtYmVyIjwKE1dvcmtzcGFjZU1lbWJlckxlZnQSFAoMd29ya3NwYWNlX2lkGAEgASgDEg8KB3VzZXJfaWQYAiABKAMifgoQV29ya3NwYWNlVXBkYXRlZBIUCgx3b3Jrc3BhY2VfaWQYASABKAMSDAoEbmFtZRgCIAEoCRInChptb2RlcmF0b3JfZGVsZXRpb25fZW5hYmxlZBgDIAEoCEgAiAEBQh0KG19tb2RlcmF0b3JfZGVsZXRpb25fZW5hYmxlZCIoChBXb3Jrc3BhY2VSZW1vdmVkEhQKDHdvcmtzcGFjZV9pZBgBIAEoAyIrChJQdWJsaXNoSWRlbnRpdHlLZXkSFQoNc2lnbmF0dXJlX2tleRgBIAEoDCIjCg9MaXN0VXNlckRldmljZXMSEAoIdXNlcl9pZHMYASADKAMitAEKC1VzZXJEZXZpY2VzEjIKB2RldmljZXMYASADKAsyIS5vcmJpdHMudjEuVXNlckRldmljZXMuVXNlckRldmljZRpxCgpVc2VyRGV2aWNlEg8KB3VzZXJfaWQYASABKAMSEQoJZGV2aWNlX2lkGAIgASgDEhIKCmNyZWF0ZWRfYXQYAyABKAMSFQoNc2lnbmF0dXJlX2tleRgEIAEoDBIUCgxrZXlfcGFja2FnZXMYBSABKA0iSAoLRGV2aWNlQWRkZWQSDwoHdXNlcl9pZBgBIAEoAxIRCglkZXZpY2VfaWQYAiABKAMSFQoNc2lnbmF0dXJlX2tleRgDIAEoDCIzCg1EZXZpY2VSZW1vdmVkEg8KB3VzZXJfaWQYASABKAMSEQoJZGV2aWNlX2lkGAIgASgDIiYKC1JlcXVlc3RKb2luEhcKD2NvbnZlcnNhdGlvbl9pZBgBIAEoAyJMCg1Kb2luUmVxdWVzdGVkEhcKD2NvbnZlcnNhdGlvbl9pZBgBIAEoAxIPCgd1c2VyX2lkGAIgASgDEhEKCWRldmljZV9pZBgDIAEoAypUCg5QcmVzZW5jZVN0YXR1cxIfChtQUkVTRU5DRV9TVEFUVVNfVU5TUEVDSUZJRUQQABIKCgZPTkxJTkUQARIICgRBV0FZEAISCwoHT0ZGTElORRADQiAKHG1lLnN0YXJ0dXBtZS5vcmJpdHMucHJvdG8udjFQAWIGcHJvdG8z", [file_orbits_v1_timeline, file_orbits_v1_auth]);
 
 /**
  * One WebSocket frame from client to server (D3).
@@ -442,6 +442,14 @@ export type ServerFrame = Message<"orbits.v1.ServerFrame"> & {
      */
     value: JoinRequested;
     case: "joinRequested";
+  } | {
+    /**
+     * to the reader's own devices
+     *
+     * @generated from field: orbits.v1.ThreadReadState thread_read_state = 39;
+     */
+    value: ThreadReadState;
+    case: "threadReadState";
   } | { case: undefined; value?: undefined };
 };
 
@@ -879,6 +887,14 @@ export type MarkRead = Message<"orbits.v1.MarkRead"> & {
    * @generated from field: int64 seq = 2;
    */
   seq: bigint;
+
+  /**
+   * Plain conversations: reads one thread up to seq (a reply, or the root) without moving the conversation's
+   * watermark. Mentions in the thread up to seq stop counting in mention_count and the badge.
+   *
+   * @generated from field: int64 thread_root_seq = 3;
+   */
+  threadRootSeq: bigint;
 };
 
 /**
@@ -915,6 +931,13 @@ export type ReadState = Message<"orbits.v1.ReadState"> & {
    * @generated from field: uint32 unread_count = 4;
    */
   unreadCount: number;
+
+  /**
+   * only in pushes to the reader's own devices: their badge after this mark (notify.proto)
+   *
+   * @generated from field: uint32 badge = 5;
+   */
+  badge: number;
 };
 
 /**
@@ -923,6 +946,50 @@ export type ReadState = Message<"orbits.v1.ReadState"> & {
  */
 export const ReadStateSchema: GenMessage<ReadState> = /*@__PURE__*/
   messageDesc(file_orbits_v1_frame, 15);
+
+/**
+ * A thread read with MarkRead.thread_root_seq, pushed to the reader's own devices. The conversation's
+ * last_read_seq does not change.
+ *
+ * @generated from message orbits.v1.ThreadReadState
+ */
+export type ThreadReadState = Message<"orbits.v1.ThreadReadState"> & {
+  /**
+   * @generated from field: int64 conversation_id = 1;
+   */
+  conversationId: bigint;
+
+  /**
+   * @generated from field: int64 root_seq = 2;
+   */
+  rootSeq: bigint;
+
+  /**
+   * @generated from field: int64 last_read_seq = 3;
+   */
+  lastReadSeq: bigint;
+
+  /**
+   * the conversation's unread mentions after this mark
+   *
+   * @generated from field: uint32 mention_count = 4;
+   */
+  mentionCount: number;
+
+  /**
+   * the reader's badge after this mark
+   *
+   * @generated from field: uint32 badge = 5;
+   */
+  badge: number;
+};
+
+/**
+ * Describes the message orbits.v1.ThreadReadState.
+ * Use `create(ThreadReadStateSchema)` to create a new message.
+ */
+export const ThreadReadStateSchema: GenMessage<ThreadReadState> = /*@__PURE__*/
+  messageDesc(file_orbits_v1_frame, 16);
 
 /**
  * Ephemeral (D5). Client sends without user_id; server fills it when fanning out to the other members.
@@ -957,7 +1024,7 @@ export type Typing = Message<"orbits.v1.Typing"> & {
  * Use `create(TypingSchema)` to create a new message.
  */
 export const TypingSchema: GenMessage<Typing> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_frame, 16);
+  messageDesc(file_orbits_v1_frame, 17);
 
 /**
  * @generated from enum orbits.v1.Typing.Kind
@@ -998,7 +1065,7 @@ export enum Typing_Kind {
  * Describes the enum orbits.v1.Typing.Kind.
  */
 export const Typing_KindSchema: GenEnum<Typing_Kind> = /*@__PURE__*/
-  enumDesc(file_orbits_v1_frame, 16, 0);
+  enumDesc(file_orbits_v1_frame, 17, 0);
 
 /**
  * ONLINE or AWAY. Without sessions a user is OFFLINE; the manual AWAY ends with the last session.
@@ -1017,7 +1084,7 @@ export type SetPresence = Message<"orbits.v1.SetPresence"> & {
  * Use `create(SetPresenceSchema)` to create a new message.
  */
 export const SetPresenceSchema: GenMessage<SetPresence> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_frame, 17);
+  messageDesc(file_orbits_v1_frame, 18);
 
 /**
  * Replaces the set of users whose presence changes this connection receives (pushed as Presence).
@@ -1039,7 +1106,7 @@ export type SubscribePresence = Message<"orbits.v1.SubscribePresence"> & {
  * Use `create(SubscribePresenceSchema)` to create a new message.
  */
 export const SubscribePresenceSchema: GenMessage<SubscribePresence> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_frame, 18);
+  messageDesc(file_orbits_v1_frame, 19);
 
 /**
  * @generated from message orbits.v1.Presences
@@ -1058,7 +1125,7 @@ export type Presences = Message<"orbits.v1.Presences"> & {
  * Use `create(PresencesSchema)` to create a new message.
  */
 export const PresencesSchema: GenMessage<Presences> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_frame, 19);
+  messageDesc(file_orbits_v1_frame, 20);
 
 /**
  * @generated from message orbits.v1.Presence
@@ -1080,11 +1147,15 @@ export type Presence = Message<"orbits.v1.Presence"> & {
  * Use `create(PresenceSchema)` to create a new message.
  */
 export const PresenceSchema: GenMessage<Presence> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_frame, 20);
+  messageDesc(file_orbits_v1_frame, 21);
 
 /**
  * A DM is one per pair of people in a workspace (and per e2ee setting): asking again returns the existing DM as long
  * as both are still in it, so clients can simply "open the DM with X".
+ * A GROUP is invite-only and serves as a private channel: never listed or joinable, members add others. A named
+ * GROUP may start with only its creator. A GROUP with neither a name nor member_ids is the creator's self chat
+ * (Conversation.self_chat): one per workspace and e2ee setting, asked for again it is returned, and it takes no
+ * members or name. Any kind may start with member_ids.
  *
  * @generated from message orbits.v1.CreateConversation
  */
@@ -1124,7 +1195,7 @@ export type CreateConversation = Message<"orbits.v1.CreateConversation"> & {
  * Use `create(CreateConversationSchema)` to create a new message.
  */
 export const CreateConversationSchema: GenMessage<CreateConversation> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_frame, 21);
+  messageDesc(file_orbits_v1_frame, 22);
 
 /**
  * Your conversations, most recently active first, with your unread_count and a last_message preview.
@@ -1159,7 +1230,7 @@ export type ListConversations = Message<"orbits.v1.ListConversations"> & {
  * Use `create(ListConversationsSchema)` to create a new message.
  */
 export const ListConversationsSchema: GenMessage<ListConversations> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_frame, 22);
+  messageDesc(file_orbits_v1_frame, 23);
 
 /**
  * The members of a conversation you are in, by user id. Conversation.member_ids is only filled for small
@@ -1191,7 +1262,7 @@ export type ListConversationMembers = Message<"orbits.v1.ListConversationMembers
  * Use `create(ListConversationMembersSchema)` to create a new message.
  */
 export const ListConversationMembersSchema: GenMessage<ListConversationMembers> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_frame, 23);
+  messageDesc(file_orbits_v1_frame, 24);
 
 /**
  * @generated from message orbits.v1.ConversationMembers
@@ -1215,7 +1286,7 @@ export type ConversationMembers = Message<"orbits.v1.ConversationMembers"> & {
  * Use `create(ConversationMembersSchema)` to create a new message.
  */
 export const ConversationMembersSchema: GenMessage<ConversationMembers> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_frame, 24);
+  messageDesc(file_orbits_v1_frame, 25);
 
 /**
  * Adds workspace members to a GROUP or CHANNEL you are in (not a DM). Each new member is a Membership event.
@@ -1240,7 +1311,7 @@ export type AddMembers = Message<"orbits.v1.AddMembers"> & {
  * Use `create(AddMembersSchema)` to create a new message.
  */
 export const AddMembersSchema: GenMessage<AddMembers> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_frame, 25);
+  messageDesc(file_orbits_v1_frame, 26);
 
 /**
  * Yourself = leave (any kind). Someone else = remove, which needs channels:manage. A Membership event either way.
@@ -1264,7 +1335,7 @@ export type RemoveMember = Message<"orbits.v1.RemoveMember"> & {
  * Use `create(RemoveMemberSchema)` to create a new message.
  */
 export const RemoveMemberSchema: GenMessage<RemoveMember> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_frame, 26);
+  messageDesc(file_orbits_v1_frame, 27);
 
 /**
  * Only the fields that are set change. topic: any member. name and archived: any member of a GROUP,
@@ -1299,7 +1370,7 @@ export type UpdateConversation = Message<"orbits.v1.UpdateConversation"> & {
  * Use `create(UpdateConversationSchema)` to create a new message.
  */
 export const UpdateConversationSchema: GenMessage<UpdateConversation> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_frame, 27);
+  messageDesc(file_orbits_v1_frame, 28);
 
 /**
  * Deletes the conversation, its events and its files. Needs channels:manage.
@@ -1318,7 +1389,7 @@ export type DeleteConversation = Message<"orbits.v1.DeleteConversation"> & {
  * Use `create(DeleteConversationSchema)` to create a new message.
  */
 export const DeleteConversationSchema: GenMessage<DeleteConversation> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_frame, 28);
+  messageDesc(file_orbits_v1_frame, 29);
 
 /**
  * Browse the workspace's channels (kind CHANNEL, not archived), joined or not. Answered with Conversations whose
@@ -1357,7 +1428,7 @@ export type ListChannels = Message<"orbits.v1.ListChannels"> & {
  * Use `create(ListChannelsSchema)` to create a new message.
  */
 export const ListChannelsSchema: GenMessage<ListChannels> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_frame, 29);
+  messageDesc(file_orbits_v1_frame, 30);
 
 /**
  * Join a channel of your workspace. Not for GROUP (invite only) or E2EE channels (a member must add you via MLS).
@@ -1376,7 +1447,7 @@ export type JoinChannel = Message<"orbits.v1.JoinChannel"> & {
  * Use `create(JoinChannelSchema)` to create a new message.
  */
 export const JoinChannelSchema: GenMessage<JoinChannel> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_frame, 30);
+  messageDesc(file_orbits_v1_frame, 31);
 
 /**
  * @generated from message orbits.v1.ConversationRemoved
@@ -1393,7 +1464,7 @@ export type ConversationRemoved = Message<"orbits.v1.ConversationRemoved"> & {
  * Use `create(ConversationRemovedSchema)` to create a new message.
  */
 export const ConversationRemovedSchema: GenMessage<ConversationRemoved> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_frame, 31);
+  messageDesc(file_orbits_v1_frame, 32);
 
 /**
  * @generated from message orbits.v1.ProfileUpdated
@@ -1420,7 +1491,7 @@ export type ProfileUpdated = Message<"orbits.v1.ProfileUpdated"> & {
  * Use `create(ProfileUpdatedSchema)` to create a new message.
  */
 export const ProfileUpdatedSchema: GenMessage<ProfileUpdated> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_frame, 32);
+  messageDesc(file_orbits_v1_frame, 33);
 
 /**
  * @generated from message orbits.v1.Conversations
@@ -1444,7 +1515,7 @@ export type Conversations = Message<"orbits.v1.Conversations"> & {
  * Use `create(ConversationsSchema)` to create a new message.
  */
 export const ConversationsSchema: GenMessage<Conversations> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_frame, 33);
+  messageDesc(file_orbits_v1_frame, 34);
 
 /**
  * The shared state of a conversation. Viewer-specific fields (last_read_seq, unread_count, last_message) are not
@@ -1464,7 +1535,7 @@ export type ConversationUpdated = Message<"orbits.v1.ConversationUpdated"> & {
  * Use `create(ConversationUpdatedSchema)` to create a new message.
  */
 export const ConversationUpdatedSchema: GenMessage<ConversationUpdated> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_frame, 34);
+  messageDesc(file_orbits_v1_frame, 35);
 
 /**
  * Wipes the stored body and uploads of the caller's own event, or moderates another author's message
@@ -1497,7 +1568,7 @@ export type Redact = Message<"orbits.v1.Redact"> & {
  * Use `create(RedactSchema)` to create a new message.
  */
 export const RedactSchema: GenMessage<Redact> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_frame, 35);
+  messageDesc(file_orbits_v1_frame, 36);
 
 /**
  * @generated from message orbits.v1.StreamStart
@@ -1533,7 +1604,7 @@ export type StreamStart = Message<"orbits.v1.StreamStart"> & {
  * Use `create(StreamStartSchema)` to create a new message.
  */
 export const StreamStartSchema: GenMessage<StreamStart> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_frame, 36);
+  messageDesc(file_orbits_v1_frame, 37);
 
 /**
  * @generated from message orbits.v1.StreamDelta
@@ -1581,7 +1652,7 @@ export type StreamDelta = Message<"orbits.v1.StreamDelta"> & {
  * Use `create(StreamDeltaSchema)` to create a new message.
  */
 export const StreamDeltaSchema: GenMessage<StreamDelta> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_frame, 37);
+  messageDesc(file_orbits_v1_frame, 38);
 
 /**
  * Answered with SendResult like a Send. The server sets final's MessagePosted.stream_id so clients can swap the
@@ -1606,7 +1677,7 @@ export type StreamEnd = Message<"orbits.v1.StreamEnd"> & {
  * Use `create(StreamEndSchema)` to create a new message.
  */
 export const StreamEndSchema: GenMessage<StreamEnd> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_frame, 38);
+  messageDesc(file_orbits_v1_frame, 39);
 
 /**
  * Any member may cancel. Pushed to all members (the agent should stop and may StreamEnd the partial text).
@@ -1637,7 +1708,7 @@ export type StreamCancel = Message<"orbits.v1.StreamCancel"> & {
  * Use `create(StreamCancelSchema)` to create a new message.
  */
 export const StreamCancelSchema: GenMessage<StreamCancel> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_frame, 39);
+  messageDesc(file_orbits_v1_frame, 40);
 
 /**
  * From the calling device. At most 100 per call and 200 outstanding per device, each at most 16 KiB.
@@ -1663,7 +1734,7 @@ export type UploadKeyPackages = Message<"orbits.v1.UploadKeyPackages"> & {
  * Use `create(UploadKeyPackagesSchema)` to create a new message.
  */
 export const UploadKeyPackagesSchema: GenMessage<UploadKeyPackages> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_frame, 40);
+  messageDesc(file_orbits_v1_frame, 41);
 
 /**
  * For users who share a workspace with the caller: one KeyPackage per signed-in device, consumed.
@@ -1685,7 +1756,7 @@ export type ClaimKeyPackages = Message<"orbits.v1.ClaimKeyPackages"> & {
  * Use `create(ClaimKeyPackagesSchema)` to create a new message.
  */
 export const ClaimKeyPackagesSchema: GenMessage<ClaimKeyPackages> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_frame, 41);
+  messageDesc(file_orbits_v1_frame, 42);
 
 /**
  * @generated from message orbits.v1.KeyPackages
@@ -1702,7 +1773,7 @@ export type KeyPackages = Message<"orbits.v1.KeyPackages"> & {
  * Use `create(KeyPackagesSchema)` to create a new message.
  */
 export const KeyPackagesSchema: GenMessage<KeyPackages> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_frame, 42);
+  messageDesc(file_orbits_v1_frame, 43);
 
 /**
  * @generated from message orbits.v1.KeyPackages.DeviceKeyPackage
@@ -1729,7 +1800,7 @@ export type KeyPackages_DeviceKeyPackage = Message<"orbits.v1.KeyPackages.Device
  * Use `create(KeyPackages_DeviceKeyPackageSchema)` to create a new message.
  */
 export const KeyPackages_DeviceKeyPackageSchema: GenMessage<KeyPackages_DeviceKeyPackage> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_frame, 42, 0);
+  messageDesc(file_orbits_v1_frame, 43, 0);
 
 /**
  * Accepted only if commit.epoch is the conversation's current mls_epoch; the epoch then moves up by one.
@@ -1773,7 +1844,7 @@ export type SubmitCommit = Message<"orbits.v1.SubmitCommit"> & {
  * Use `create(SubmitCommitSchema)` to create a new message.
  */
 export const SubmitCommitSchema: GenMessage<SubmitCommit> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_frame, 43);
+  messageDesc(file_orbits_v1_frame, 44);
 
 /**
  * Pushed live, and again after every Auth until acknowledged.
@@ -1809,7 +1880,7 @@ export type MlsWelcome = Message<"orbits.v1.MlsWelcome"> & {
  * Use `create(MlsWelcomeSchema)` to create a new message.
  */
 export const MlsWelcomeSchema: GenMessage<MlsWelcome> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_frame, 44);
+  messageDesc(file_orbits_v1_frame, 45);
 
 /**
  * @generated from message orbits.v1.AckWelcomes
@@ -1826,7 +1897,7 @@ export type AckWelcomes = Message<"orbits.v1.AckWelcomes"> & {
  * Use `create(AckWelcomesSchema)` to create a new message.
  */
 export const AckWelcomesSchema: GenMessage<AckWelcomes> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_frame, 45);
+  messageDesc(file_orbits_v1_frame, 46);
 
 /**
  * @generated from message orbits.v1.WorkspaceMemberJoined
@@ -1850,7 +1921,7 @@ export type WorkspaceMemberJoined = Message<"orbits.v1.WorkspaceMemberJoined"> &
  * Use `create(WorkspaceMemberJoinedSchema)` to create a new message.
  */
 export const WorkspaceMemberJoinedSchema: GenMessage<WorkspaceMemberJoined> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_frame, 46);
+  messageDesc(file_orbits_v1_frame, 47);
 
 /**
  * @generated from message orbits.v1.WorkspaceMemberLeft
@@ -1872,7 +1943,7 @@ export type WorkspaceMemberLeft = Message<"orbits.v1.WorkspaceMemberLeft"> & {
  * Use `create(WorkspaceMemberLeftSchema)` to create a new message.
  */
 export const WorkspaceMemberLeftSchema: GenMessage<WorkspaceMemberLeft> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_frame, 47);
+  messageDesc(file_orbits_v1_frame, 48);
 
 /**
  * @generated from message orbits.v1.WorkspaceUpdated
@@ -1899,7 +1970,7 @@ export type WorkspaceUpdated = Message<"orbits.v1.WorkspaceUpdated"> & {
  * Use `create(WorkspaceUpdatedSchema)` to create a new message.
  */
 export const WorkspaceUpdatedSchema: GenMessage<WorkspaceUpdated> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_frame, 48);
+  messageDesc(file_orbits_v1_frame, 49);
 
 /**
  * @generated from message orbits.v1.WorkspaceRemoved
@@ -1916,7 +1987,7 @@ export type WorkspaceRemoved = Message<"orbits.v1.WorkspaceRemoved"> & {
  * Use `create(WorkspaceRemovedSchema)` to create a new message.
  */
 export const WorkspaceRemovedSchema: GenMessage<WorkspaceRemoved> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_frame, 49);
+  messageDesc(file_orbits_v1_frame, 50);
 
 /**
  * From the calling device, once: the MLS signature public key it uses in every KeyPackage (Ed25519: 32 bytes). A
@@ -1937,7 +2008,7 @@ export type PublishIdentityKey = Message<"orbits.v1.PublishIdentityKey"> & {
  * Use `create(PublishIdentityKeySchema)` to create a new message.
  */
 export const PublishIdentityKeySchema: GenMessage<PublishIdentityKey> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_frame, 50);
+  messageDesc(file_orbits_v1_frame, 51);
 
 /**
  * Signed-in devices of users who share a workspace with the caller (as ClaimKeyPackages), consuming nothing.
@@ -1959,7 +2030,7 @@ export type ListUserDevices = Message<"orbits.v1.ListUserDevices"> & {
  * Use `create(ListUserDevicesSchema)` to create a new message.
  */
 export const ListUserDevicesSchema: GenMessage<ListUserDevices> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_frame, 51);
+  messageDesc(file_orbits_v1_frame, 52);
 
 /**
  * @generated from message orbits.v1.UserDevices
@@ -1976,7 +2047,7 @@ export type UserDevices = Message<"orbits.v1.UserDevices"> & {
  * Use `create(UserDevicesSchema)` to create a new message.
  */
 export const UserDevicesSchema: GenMessage<UserDevices> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_frame, 52);
+  messageDesc(file_orbits_v1_frame, 53);
 
 /**
  * @generated from message orbits.v1.UserDevices.UserDevice
@@ -2017,7 +2088,7 @@ export type UserDevices_UserDevice = Message<"orbits.v1.UserDevices.UserDevice">
  * Use `create(UserDevices_UserDeviceSchema)` to create a new message.
  */
 export const UserDevices_UserDeviceSchema: GenMessage<UserDevices_UserDevice> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_frame, 52, 0);
+  messageDesc(file_orbits_v1_frame, 53, 0);
 
 /**
  * Pushed to the user's own devices and to every member of an E2EE conversation the user is in.
@@ -2046,7 +2117,7 @@ export type DeviceAdded = Message<"orbits.v1.DeviceAdded"> & {
  * Use `create(DeviceAddedSchema)` to create a new message.
  */
 export const DeviceAddedSchema: GenMessage<DeviceAdded> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_frame, 53);
+  messageDesc(file_orbits_v1_frame, 54);
 
 /**
  * The device signed out (logout, device removal, password change or reset, suspension, account deletion, idle
@@ -2072,7 +2143,7 @@ export type DeviceRemoved = Message<"orbits.v1.DeviceRemoved"> & {
  * Use `create(DeviceRemovedSchema)` to create a new message.
  */
 export const DeviceRemovedSchema: GenMessage<DeviceRemoved> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_frame, 54);
+  messageDesc(file_orbits_v1_frame, 55);
 
 /**
  * From a device of a member of an E2EE conversation that is not in its MLS group (new, or lost its state).
@@ -2093,7 +2164,7 @@ export type RequestJoin = Message<"orbits.v1.RequestJoin"> & {
  * Use `create(RequestJoinSchema)` to create a new message.
  */
 export const RequestJoinSchema: GenMessage<RequestJoin> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_frame, 55);
+  messageDesc(file_orbits_v1_frame, 56);
 
 /**
  * @generated from message orbits.v1.JoinRequested
@@ -2120,7 +2191,7 @@ export type JoinRequested = Message<"orbits.v1.JoinRequested"> & {
  * Use `create(JoinRequestedSchema)` to create a new message.
  */
 export const JoinRequestedSchema: GenMessage<JoinRequested> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_frame, 56);
+  messageDesc(file_orbits_v1_frame, 57);
 
 /**
  * @generated from enum orbits.v1.PresenceStatus

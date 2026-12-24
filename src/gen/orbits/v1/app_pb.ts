@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file orbits/v1/app.proto.
  */
 export const file_orbits_v1_app: GenFile = /*@__PURE__*/
-  fileDesc("ChNvcmJpdHMvdjEvYXBwLnByb3RvEglvcmJpdHMudjEiagoJQ3JlYXRlQXBwEgwKBG5hbWUYASABKAkSEwoLZGVzY3JpcHRpb24YAiABKAkSFQoNcmVkaXJlY3RfdXJpcxgDIAMoCRIOCgZzY29wZXMYBCADKAkSEwoLd2ViaG9va191cmwYBSABKAkiiwIKA0FwcBIKCgJpZBgBIAEoAxIRCgljbGllbnRfaWQYAiABKAkSDAoEbmFtZRgDIAEoCRITCgtkZXNjcmlwdGlvbhgEIAEoCRIVCg1yZWRpcmVjdF91cmlzGAUgAygJEg4KBnNjb3BlcxgGIAMoCRITCgt3ZWJob29rX3VybBgHIAEoCRIQCghvd25lcl9pZBgIIAEoAxISCgpjcmVhdGVkX2F0GAkgASgDEiIKBWxldmVsGAogASgOMhMub3JiaXRzLnYxLkFwcExldmVsEhQKDG1hbmlmZXN0X3VybBgLIAEoCRIUCgx3b3Jrc3BhY2VfaWQYDCABKAMSEAoIaWNvbl91cmwYDSABKAkiJAoEQXBwcxIcCgRhcHBzGAEgAygLMg4ub3JiaXRzLnYxLkFwcCJYCgpBcHBDcmVhdGVkEhsKA2FwcBgBIAEoCzIOLm9yYml0cy52MS5BcHASFQoNY2xpZW50X3NlY3JldBgCIAEoCRIWCg53ZWJob29rX3NlY3JldBgDIAEoCSKnAQoQQXV0aG9yaXplUmVxdWVzdBIRCgljbGllbnRfaWQYASABKAkSFAoMcmVkaXJlY3RfdXJpGAIgASgJEg4KBnNjb3BlcxgDIAMoCRIUCgx3b3Jrc3BhY2VfaWQYBCABKAMSDQoFc3RhdGUYBSABKAkSFgoOY29kZV9jaGFsbGVuZ2UYBiABKAkSHQoVY29kZV9jaGFsbGVuZ2VfbWV0aG9kGAcgASgJIicKD0F1dGhvcml6ZVJlc3VsdBIUCgxyZWRpcmVjdF91cmwYASABKAkimwEKCk9BdXRoVG9rZW4SFAoMYWNjZXNzX3Rva2VuGAEgASgJEhIKCnRva2VuX3R5cGUYAiABKAkSDQoFc2NvcGUYAyABKAkSFAoMd29ya3NwYWNlX2lkGAQgASgDEhMKC2JvdF91c2VyX2lkGAUgASgDEhkKEWluc3RhbGxlcl91c2VyX2lkGAYgASgDEg4KBmFwcF9pZBgHIAEoAyI2CgpPQXV0aEVycm9yEg0KBWVycm9yGAEgASgJEhkKEWVycm9yX2Rlc2NyaXB0aW9uGAIgASgJIpkBCgxJbnN0YWxsYXRpb24SGwoDYXBwGAEgASgLMg4ub3JiaXRzLnYxLkFwcBIUCgx3b3Jrc3BhY2VfaWQYAiABKAMSHAoDYm90GAMgASgLMg8ub3JiaXRzLnYxLlVzZXISDgoGc2NvcGVzGAQgAygJEhQKDGluc3RhbGxlZF9ieRgFIAEoAxISCgpjcmVhdGVkX2F0GAYgASgDIj8KDUluc3RhbGxhdGlvbnMSLgoNaW5zdGFsbGF0aW9ucxgBIAMoCzIXLm9yYml0cy52MS5JbnN0YWxsYXRpb24i0QEKCVVwZGF0ZUFwcBIRCgRuYW1lGAEgASgJSACIAQESGAoLZGVzY3JpcHRpb24YAiABKAlIAYgBARIuCg1yZWRpcmVjdF91cmlzGAMgASgLMhcub3JiaXRzLnYxLlJlZGlyZWN0VXJpcxIkCgZzY29wZXMYBCABKAsyFC5vcmJpdHMudjEuU2NvcGVMaXN0EhgKC3dlYmhvb2tfdXJsGAUgASgJSAKIAQFCBwoFX25hbWVCDgoMX2Rlc2NyaXB0aW9uQg4KDF93ZWJob29rX3VybCIcCgxSZWRpcmVjdFVyaXMSDAoEdXJpcxgBIAMoCSIbCglTY29wZUxpc3QSDgoGc2NvcGVzGAEgAygJIpEDCgtBcHBNYW5pZmVzdBIYChBtYW5pZmVzdF92ZXJzaW9uGAEgASgFEgoKAmlkGAIgASgJEgwKBG5hbWUYAyABKAkSEwoLZGVzY3JpcHRpb24YBCABKAkSEAoIaWNvbl91cmwYBSABKAkSMwoJcHVibGlzaGVyGAYgASgLMiAub3JiaXRzLnYxLkFwcE1hbmlmZXN0LlB1Ymxpc2hlchIUCgxob21lcGFnZV91cmwYByABKAkSEwoLcHJpdmFjeV91cmwYCCABKAkSEwoLaW5zdGFsbF91cmwYCSABKAkSFQoNcmVkaXJlY3RfdXJpcxgKIAMoCRIOCgZzY29wZXMYCyADKAkSEwoLd2ViaG9va191cmwYDCABKAkSEgoKY2F0ZWdvcmllcxgNIAMoCRIPCgd2ZXJzaW9uGA4gASgJEhgKEHJlZ2lzdHJhdGlvbl9rZXkYDyABKAkaNwoJUHVibGlzaGVyEgwKBG5hbWUYASABKAkSCwoDdXJsGAIgASgJEg8KB2NvbnRhY3QYAyABKAkiSQoLUmVnaXN0ZXJBcHASFAoMbWFuaWZlc3RfdXJsGAEgASgJEhEKCXRpbWVzdGFtcBgCIAEoAxIRCglzaWduYXR1cmUYAyABKAkiSQoNUmVnaXN0ZXJlZEFwcBIRCgljbGllbnRfaWQYASABKAkSFQoNY2xpZW50X3NlY3JldBgCIAEoCRIOCgZhcHBfaWQYAyABKAMiNgoOQWRkTWFuaWZlc3RBcHASFAoMbWFuaWZlc3RfdXJsGAEgASgJEg4KBmFwcF9pZBgCIAEoAyKBAgoMQ2F0YWxvZ0VudHJ5EiIKBWxldmVsGAEgASgOMhMub3JiaXRzLnYxLkFwcExldmVsEhQKDG1hbmlmZXN0X3VybBgCIAEoCRIoCghtYW5pZmVzdBgDIAEoCzIWLm9yYml0cy52MS5BcHBNYW5pZmVzdBIbCgNhcHAYBCABKAsyDi5vcmJpdHMudjEuQXBwEhAKCHZlcmlmaWVkGAUgASgIEhAKCGZlYXR1cmVkGAYgASgIEg8KB29mZmVyZWQYByABKAgSEQoJaW5zdGFsbGVkGAggASgIEhMKC2luc3RhbGxhYmxlGAkgASgIEhMKC2luc3RhbGxfdXJsGAogASgJIjMKB0NhdGFsb2cSKAoHZW50cmllcxgBIAMoCzIXLm9yYml0cy52MS5DYXRhbG9nRW50cnkqWwoIQXBwTGV2ZWwSGQoVQVBQX0xFVkVMX1VOU1BFQ0lGSUVEEAASDQoJREVWRUxPUEVSEAESCgoGU0VSVkVSEAISDQoJV09SS1NQQUNFEAMSCgoGR0xPQkFMEARCIAocbWUuc3RhcnR1cG1lLm9yYml0cy5wcm90by52MVABYgZwcm90bzM", [file_orbits_v1_timeline]);
+  fileDesc("ChNvcmJpdHMvdjEvYXBwLnByb3RvEglvcmJpdHMudjEiagoJQ3JlYXRlQXBwEgwKBG5hbWUYASABKAkSEwoLZGVzY3JpcHRpb24YAiABKAkSFQoNcmVkaXJlY3RfdXJpcxgDIAMoCRIOCgZzY29wZXMYBCADKAkSEwoLd2ViaG9va191cmwYBSABKAkiiwIKA0FwcBIKCgJpZBgBIAEoAxIRCgljbGllbnRfaWQYAiABKAkSDAoEbmFtZRgDIAEoCRITCgtkZXNjcmlwdGlvbhgEIAEoCRIVCg1yZWRpcmVjdF91cmlzGAUgAygJEg4KBnNjb3BlcxgGIAMoCRITCgt3ZWJob29rX3VybBgHIAEoCRIQCghvd25lcl9pZBgIIAEoAxISCgpjcmVhdGVkX2F0GAkgASgDEiIKBWxldmVsGAogASgOMhMub3JiaXRzLnYxLkFwcExldmVsEhQKDG1hbmlmZXN0X3VybBgLIAEoCRIUCgx3b3Jrc3BhY2VfaWQYDCABKAMSEAoIaWNvbl91cmwYDSABKAkiJAoEQXBwcxIcCgRhcHBzGAEgAygLMg4ub3JiaXRzLnYxLkFwcCJYCgpBcHBDcmVhdGVkEhsKA2FwcBgBIAEoCzIOLm9yYml0cy52MS5BcHASFQoNY2xpZW50X3NlY3JldBgCIAEoCRIWCg53ZWJob29rX3NlY3JldBgDIAEoCSLDAQoQQXV0aG9yaXplUmVxdWVzdBIRCgljbGllbnRfaWQYASABKAkSFAoMcmVkaXJlY3RfdXJpGAIgASgJEg4KBnNjb3BlcxgDIAMoCRIUCgx3b3Jrc3BhY2VfaWQYBCABKAMSDQoFc3RhdGUYBSABKAkSFgoOY29kZV9jaGFsbGVuZ2UYBiABKAkSHQoVY29kZV9jaGFsbGVuZ2VfbWV0aG9kGAcgASgJEhoKEmluaXRpYWxfY2hhbm5lbF9pZBgIIAEoAyInCg9BdXRob3JpemVSZXN1bHQSFAoMcmVkaXJlY3RfdXJsGAEgASgJIrcBCgpPQXV0aFRva2VuEhQKDGFjY2Vzc190b2tlbhgBIAEoCRISCgp0b2tlbl90eXBlGAIgASgJEg0KBXNjb3BlGAMgASgJEhQKDHdvcmtzcGFjZV9pZBgEIAEoAxITCgtib3RfdXNlcl9pZBgFIAEoAxIZChFpbnN0YWxsZXJfdXNlcl9pZBgGIAEoAxIOCgZhcHBfaWQYByABKAMSGgoSaW5pdGlhbF9jaGFubmVsX2lkGAggASgDIjYKCk9BdXRoRXJyb3ISDQoFZXJyb3IYASABKAkSGQoRZXJyb3JfZGVzY3JpcHRpb24YAiABKAkimQEKDEluc3RhbGxhdGlvbhIbCgNhcHAYASABKAsyDi5vcmJpdHMudjEuQXBwEhQKDHdvcmtzcGFjZV9pZBgCIAEoAxIcCgNib3QYAyABKAsyDy5vcmJpdHMudjEuVXNlchIOCgZzY29wZXMYBCADKAkSFAoMaW5zdGFsbGVkX2J5GAUgASgDEhIKCmNyZWF0ZWRfYXQYBiABKAMiPwoNSW5zdGFsbGF0aW9ucxIuCg1pbnN0YWxsYXRpb25zGAEgAygLMhcub3JiaXRzLnYxLkluc3RhbGxhdGlvbiIeCg9BcHBTZXR0aW5nc0xpbmsSCwoDdXJsGAEgASgJIiEKEVJlZGVlbUFwcFNldHRpbmdzEgwKBGNvZGUYASABKAkiOwoSQXBwU2V0dGluZ3NTZXNzaW9uEhQKDHdvcmtzcGFjZV9pZBgBIAEoAxIPCgd1c2VyX2lkGAIgASgDItEBCglVcGRhdGVBcHASEQoEbmFtZRgBIAEoCUgAiAEBEhgKC2Rlc2NyaXB0aW9uGAIgASgJSAGIAQESLgoNcmVkaXJlY3RfdXJpcxgDIAEoCzIXLm9yYml0cy52MS5SZWRpcmVjdFVyaXMSJAoGc2NvcGVzGAQgASgLMhQub3JiaXRzLnYxLlNjb3BlTGlzdBIYCgt3ZWJob29rX3VybBgFIAEoCUgCiAEBQgcKBV9uYW1lQg4KDF9kZXNjcmlwdGlvbkIOCgxfd2ViaG9va191cmwiHAoMUmVkaXJlY3RVcmlzEgwKBHVyaXMYASADKAkiGwoJU2NvcGVMaXN0Eg4KBnNjb3BlcxgBIAMoCSKnAwoLQXBwTWFuaWZlc3QSGAoQbWFuaWZlc3RfdmVyc2lvbhgBIAEoBRIKCgJpZBgCIAEoCRIMCgRuYW1lGAMgASgJEhMKC2Rlc2NyaXB0aW9uGAQgASgJEhAKCGljb25fdXJsGAUgASgJEjMKCXB1Ymxpc2hlchgGIAEoCzIgLm9yYml0cy52MS5BcHBNYW5pZmVzdC5QdWJsaXNoZXISFAoMaG9tZXBhZ2VfdXJsGAcgASgJEhMKC3ByaXZhY3lfdXJsGAggASgJEhMKC2luc3RhbGxfdXJsGAkgASgJEhUKDXJlZGlyZWN0X3VyaXMYCiADKAkSDgoGc2NvcGVzGAsgAygJEhMKC3dlYmhvb2tfdXJsGAwgASgJEhIKCmNhdGVnb3JpZXMYDSADKAkSDwoHdmVyc2lvbhgOIAEoCRIYChByZWdpc3RyYXRpb25fa2V5GA8gASgJEhQKDHNldHRpbmdzX3VybBgQIAEoCRo3CglQdWJsaXNoZXISDAoEbmFtZRgBIAEoCRILCgN1cmwYAiABKAkSDwoHY29udGFjdBgDIAEoCSJJCgtSZWdpc3RlckFwcBIUCgxtYW5pZmVzdF91cmwYASABKAkSEQoJdGltZXN0YW1wGAIgASgDEhEKCXNpZ25hdHVyZRgDIAEoCSJJCg1SZWdpc3RlcmVkQXBwEhEKCWNsaWVudF9pZBgBIAEoCRIVCg1jbGllbnRfc2VjcmV0GAIgASgJEg4KBmFwcF9pZBgDIAEoAyI2Cg5BZGRNYW5pZmVzdEFwcBIUCgxtYW5pZmVzdF91cmwYASABKAkSDgoGYXBwX2lkGAIgASgDIp0CCgxDYXRhbG9nRW50cnkSIgoFbGV2ZWwYASABKA4yEy5vcmJpdHMudjEuQXBwTGV2ZWwSFAoMbWFuaWZlc3RfdXJsGAIgASgJEigKCG1hbmlmZXN0GAMgASgLMhYub3JiaXRzLnYxLkFwcE1hbmlmZXN0EhsKA2FwcBgEIAEoCzIOLm9yYml0cy52MS5BcHASEAoIdmVyaWZpZWQYBSABKAgSEAoIZmVhdHVyZWQYBiABKAgSDwoHb2ZmZXJlZBgHIAEoCBIRCglpbnN0YWxsZWQYCCABKAgSEwoLaW5zdGFsbGFibGUYCSABKAgSEwoLaW5zdGFsbF91cmwYCiABKAkSGgoSc2V0dGluZ3NfYXZhaWxhYmxlGAsgASgIIjMKB0NhdGFsb2cSKAoHZW50cmllcxgBIAMoCzIXLm9yYml0cy52MS5DYXRhbG9nRW50cnkqWwoIQXBwTGV2ZWwSGQoVQVBQX0xFVkVMX1VOU1BFQ0lGSUVEEAASDQoJREVWRUxPUEVSEAESCgoGU0VSVkVSEAISDQoJV09SS1NQQUNFEAMSCgoGR0xPQkFMEARCIAocbWUuc3RhcnR1cG1lLm9yYml0cy5wcm90by52MVABYgZwcm90bzM", [file_orbits_v1_timeline]);
 
 /**
  * @generated from message orbits.v1.CreateApp
@@ -234,6 +234,13 @@ export type AuthorizeRequest = Message<"orbits.v1.AuthorizeRequest"> & {
    * @generated from field: string code_challenge_method = 7;
    */
   codeChallengeMethod: string;
+
+  /**
+   * optional member channel in this workspace; must be active and plaintext
+   *
+   * @generated from field: int64 initial_channel_id = 8;
+   */
+  initialChannelId: bigint;
 };
 
 /**
@@ -306,6 +313,13 @@ export type OAuthToken = Message<"orbits.v1.OAuthToken"> & {
    * @generated from field: int64 app_id = 7;
    */
   appId: bigint;
+
+  /**
+   * channel joined on this approval, if chosen; not a restriction on future membership
+   *
+   * @generated from field: int64 initial_channel_id = 8;
+   */
+  initialChannelId: bigint;
 };
 
 /**
@@ -399,6 +413,68 @@ export const InstallationsSchema: GenMessage<Installations> = /*@__PURE__*/
   messageDesc(file_orbits_v1_app, 9);
 
 /**
+ * @generated from message orbits.v1.AppSettingsLink
+ */
+export type AppSettingsLink = Message<"orbits.v1.AppSettingsLink"> & {
+  /**
+   * app settings_url with server, workspace_id and a short-lived settings_code
+   *
+   * @generated from field: string url = 1;
+   */
+  url: string;
+};
+
+/**
+ * Describes the message orbits.v1.AppSettingsLink.
+ * Use `create(AppSettingsLinkSchema)` to create a new message.
+ */
+export const AppSettingsLinkSchema: GenMessage<AppSettingsLink> = /*@__PURE__*/
+  messageDesc(file_orbits_v1_app, 10);
+
+/**
+ * @generated from message orbits.v1.RedeemAppSettings
+ */
+export type RedeemAppSettings = Message<"orbits.v1.RedeemAppSettings"> & {
+  /**
+   * single use; redeem server-to-server with that installation's bot token
+   *
+   * @generated from field: string code = 1;
+   */
+  code: string;
+};
+
+/**
+ * Describes the message orbits.v1.RedeemAppSettings.
+ * Use `create(RedeemAppSettingsSchema)` to create a new message.
+ */
+export const RedeemAppSettingsSchema: GenMessage<RedeemAppSettings> = /*@__PURE__*/
+  messageDesc(file_orbits_v1_app, 11);
+
+/**
+ * @generated from message orbits.v1.AppSettingsSession
+ */
+export type AppSettingsSession = Message<"orbits.v1.AppSettingsSession"> & {
+  /**
+   * @generated from field: int64 workspace_id = 1;
+   */
+  workspaceId: bigint;
+
+  /**
+   * the administrator whose access was checked
+   *
+   * @generated from field: int64 user_id = 2;
+   */
+  userId: bigint;
+};
+
+/**
+ * Describes the message orbits.v1.AppSettingsSession.
+ * Use `create(AppSettingsSessionSchema)` to create a new message.
+ */
+export const AppSettingsSessionSchema: GenMessage<AppSettingsSession> = /*@__PURE__*/
+  messageDesc(file_orbits_v1_app, 12);
+
+/**
  * Unset fields do not change. New scopes apply to new installs; existing installations keep what was approved.
  *
  * @generated from message orbits.v1.UpdateApp
@@ -441,7 +517,7 @@ export type UpdateApp = Message<"orbits.v1.UpdateApp"> & {
  * Use `create(UpdateAppSchema)` to create a new message.
  */
 export const UpdateAppSchema: GenMessage<UpdateApp> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_app, 10);
+  messageDesc(file_orbits_v1_app, 13);
 
 /**
  * @generated from message orbits.v1.RedirectUris
@@ -458,7 +534,7 @@ export type RedirectUris = Message<"orbits.v1.RedirectUris"> & {
  * Use `create(RedirectUrisSchema)` to create a new message.
  */
 export const RedirectUrisSchema: GenMessage<RedirectUris> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_app, 11);
+  messageDesc(file_orbits_v1_app, 14);
 
 /**
  * @generated from message orbits.v1.ScopeList
@@ -475,7 +551,7 @@ export type ScopeList = Message<"orbits.v1.ScopeList"> & {
  * Use `create(ScopeListSchema)` to create a new message.
  */
 export const ScopeListSchema: GenMessage<ScopeList> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_app, 12);
+  messageDesc(file_orbits_v1_app, 15);
 
 /**
  * Served by the app on its own origin. install_url, redirect_uris and webhook_url must share the manifest's origin.
@@ -573,6 +649,13 @@ export type AppManifest = Message<"orbits.v1.AppManifest"> & {
    * @generated from field: string registration_key = 15;
    */
   registrationKey: string;
+
+  /**
+   * optional, on the manifest origin; no query or fragment
+   *
+   * @generated from field: string settings_url = 16;
+   */
+  settingsUrl: string;
 };
 
 /**
@@ -580,7 +663,7 @@ export type AppManifest = Message<"orbits.v1.AppManifest"> & {
  * Use `create(AppManifestSchema)` to create a new message.
  */
 export const AppManifestSchema: GenMessage<AppManifest> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_app, 13);
+  messageDesc(file_orbits_v1_app, 16);
 
 /**
  * @generated from message orbits.v1.AppManifest.Publisher
@@ -607,7 +690,7 @@ export type AppManifest_Publisher = Message<"orbits.v1.AppManifest.Publisher"> &
  * Use `create(AppManifest_PublisherSchema)` to create a new message.
  */
 export const AppManifest_PublisherSchema: GenMessage<AppManifest_Publisher> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_app, 13, 0);
+  messageDesc(file_orbits_v1_app, 16, 0);
 
 /**
  * The app registers itself on a server it is being installed on (RFC 7591 in spirit). signature is the base64
@@ -639,7 +722,7 @@ export type RegisterApp = Message<"orbits.v1.RegisterApp"> & {
  * Use `create(RegisterAppSchema)` to create a new message.
  */
 export const RegisterAppSchema: GenMessage<RegisterApp> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_app, 14);
+  messageDesc(file_orbits_v1_app, 17);
 
 /**
  * @generated from message orbits.v1.RegisteredApp
@@ -666,7 +749,7 @@ export type RegisteredApp = Message<"orbits.v1.RegisteredApp"> & {
  * Use `create(RegisteredAppSchema)` to create a new message.
  */
 export const RegisteredAppSchema: GenMessage<RegisteredApp> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_app, 15);
+  messageDesc(file_orbits_v1_app, 18);
 
 /**
  * Either a manifest to fetch, or (server admins) a hand-registered app to offer on the whole server.
@@ -690,7 +773,7 @@ export type AddManifestApp = Message<"orbits.v1.AddManifestApp"> & {
  * Use `create(AddManifestAppSchema)` to create a new message.
  */
 export const AddManifestAppSchema: GenMessage<AddManifestApp> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_app, 16);
+  messageDesc(file_orbits_v1_app, 19);
 
 /**
  * @generated from message orbits.v1.CatalogEntry
@@ -759,6 +842,13 @@ export type CatalogEntry = Message<"orbits.v1.CatalogEntry"> & {
    * @generated from field: string install_url = 10;
    */
   installUrl: string;
+
+  /**
+   * active install that declares a settings_url; for workspace admins
+   *
+   * @generated from field: bool settings_available = 11;
+   */
+  settingsAvailable: boolean;
 };
 
 /**
@@ -766,7 +856,7 @@ export type CatalogEntry = Message<"orbits.v1.CatalogEntry"> & {
  * Use `create(CatalogEntrySchema)` to create a new message.
  */
 export const CatalogEntrySchema: GenMessage<CatalogEntry> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_app, 17);
+  messageDesc(file_orbits_v1_app, 20);
 
 /**
  * @generated from message orbits.v1.Catalog
@@ -783,7 +873,7 @@ export type Catalog = Message<"orbits.v1.Catalog"> & {
  * Use `create(CatalogSchema)` to create a new message.
  */
 export const CatalogSchema: GenMessage<Catalog> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_app, 18);
+  messageDesc(file_orbits_v1_app, 21);
 
 /**
  * @generated from enum orbits.v1.AppLevel
