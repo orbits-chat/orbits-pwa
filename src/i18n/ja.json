@@ -298,6 +298,8 @@
  "🔒 An encrypted message this device cannot read": "🔒 このデバイスでは読めない暗号化メッセージ",
  "🔒 Another tab or window of this browser handles encrypted conversations. Open it there.": "🔒 このブラウザの別のタブまたはウィンドウが暗号化チャットを処理しています。そちらで開いてください。",
  "🔒 End-to-end encrypted": "🔒 エンドツーエンド暗号化",
+ "Private: only invited members": "非公開: 招待したメンバーのみ",
+ "Private channel": "非公開チャンネル",
  "🔔 All messages": "🔔 すべてのメッセージ",
  "🔔 Default": "🔔 デフォルト",
  "🔔 Mentions only": "🔔 メンションのみ",

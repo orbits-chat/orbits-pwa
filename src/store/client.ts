@@ -1577,13 +1577,15 @@ export async function acceptInvite(code: string) {
   selectWorkspace(key(w.id))
 }
 
-export async function createChannel(wsId: string, name: string, encrypted = false) {
+/** A private channel is a named GROUP (ORB-47): not listed or joinable, members are invited. */
+export async function createChannel(wsId: string, name: string, encrypted = false, isPrivate = false) {
+  const kind = isPrivate ? Conversation_Kind.GROUP : Conversation_Kind.CHANNEL
   let c: Conversation | undefined
   if (encrypted) {
     if (!e2ee) throw new Error(t('This tab cannot create encrypted conversations'))
-    c = await e2ee.create({ kind: Conversation_Kind.CHANNEL, name, memberIds: [], workspaceId: BigInt(wsId) })
+    c = await e2ee.create({ kind, name, memberIds: [], workspaceId: BigInt(wsId) })
   } else {
-    const b = await request({ case: 'createConversation', value: { kind: Conversation_Kind.CHANNEL, name, workspaceId: BigInt(wsId) } })
+    const b = await request({ case: 'createConversation', value: { kind, name, workspaceId: BigInt(wsId) } })
     c = b.case === 'conversations' ? b.value.conversations[0] : undefined
   }
   if (!c) return

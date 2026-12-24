@@ -298,6 +298,8 @@
  "🔒 An encrypted message this device cannot read": "🔒 Eine verschlüsselte Nachricht, die dieses Gerät nicht lesen kann",
  "🔒 Another tab or window of this browser handles encrypted conversations. Open it there.": "🔒 Ein anderer Tab oder ein anderes Fenster dieses Browsers verarbeitet verschlüsselte Unterhaltungen. Öffne sie dort.",
  "🔒 End-to-end encrypted": "🔒 Ende-zu-Ende-verschlüsselt",
+ "Private: only invited members": "Privat: nur eingeladene Mitglieder",
+ "Private channel": "Privater Kanal",
  "🔔 All messages": "🔔 Alle Nachrichten",
  "🔔 Default": "🔔 Standard",
  "🔔 Mentions only": "🔔 Nur Erwähnungen",
