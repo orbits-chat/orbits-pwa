@@ -298,6 +298,8 @@
  "🔒 An encrypted message this device cannot read": "🔒 이 기기에서 읽을 수 없는 암호화 메시지",
  "🔒 Another tab or window of this browser handles encrypted conversations. Open it there.": "🔒 이 브라우저의 다른 탭이나 창에서 암호화 대화를 처리하고 있습니다. 그쪽에서 열어 주세요.",
  "🔒 End-to-end encrypted": "🔒 종단간 암호화",
+ "Private: only invited members": "비공개: 초대한 멤버만",
+ "Private channel": "비공개 채널",
  "🔔 All messages": "🔔 모든 메시지",
  "🔔 Default": "🔔 기본",
  "🔔 Mentions only": "🔔 멘션만",

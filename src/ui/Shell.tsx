@@ -26,6 +26,9 @@ import { clearDownloads, Downloads } from './Downloads'
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e))
 const canCreateWorkspace = (s: State) => s.account?.openWorkspaceCreation === true || s.serverScopes.includes('server:admin')
 
+export const isPrivateChannel = (c: Conversation) => c.kind === Conversation_Kind.GROUP && c.name !== ''
+const isChannelLike = (c: Conversation) => c.kind === Conversation_Kind.CHANNEL || isPrivateChannel(c)
+
 export function convName(s: State, c: Conversation): string {
   if (c.kind === Conversation_Kind.CHANNEL || c.name) return c.name
   const others = c.memberIds.filter(id => id !== s.me?.id)
@@ -126,8 +129,8 @@ function Sidebar({ wsId, convId, browsing }: { wsId?: string; convId?: string; b
     // ORB-45: channels showing an unread badge first; sort is stable, so each group keeps the name order
     const unread = (c: Conversation) => (c.unreadCount > 0 && String(c.id) !== convId ? 0 : 1)
     return {
-      channels: mine.filter(c => c.kind === Conversation_Kind.CHANNEL).sort((a, b) => a.name.localeCompare(b.name)).sort((a, b) => unread(a) - unread(b)),
-      dms: mine.filter(c => c.kind !== Conversation_Kind.CHANNEL).sort((a, b) => (b.lastActivityAt > a.lastActivityAt ? 1 : -1)),
+      channels: mine.filter(isChannelLike).sort((a, b) => a.name.localeCompare(b.name)).sort((a, b) => unread(a) - unread(b)),
+      dms: mine.filter(c => !isChannelLike(c)).sort((a, b) => (b.lastActivityAt > a.lastActivityAt ? 1 : -1)),
     }
   }, [s.convs, wsId, convId])
 
@@ -136,7 +139,7 @@ function Sidebar({ wsId, convId, browsing }: { wsId?: string; convId?: string; b
     const form = new FormData(e.currentTarget)
     const name = form.get('name')?.toString().trim().replace(/^#/, '')
     if (!name || !wsId) return
-    try { await createChannel(wsId, name, form.get('e2ee') === 'on'); setCreating(false) } catch (err) { notice(errMsg(err)) }
+    try { await createChannel(wsId, name, form.get('e2ee') === 'on', form.get('private') === 'on'); setCreating(false) } catch (err) { notice(errMsg(err)) }
   }
 
   const me = s.me!
@@ -162,6 +165,7 @@ function Sidebar({ wsId, convId, browsing }: { wsId?: string; convId?: string; b
         {creating && (
           <form className="inline-form" onSubmit={onCreate}>
             <input name="name" autoFocus placeholder={t('New channel name')} onKeyDown={e => e.key === 'Escape' && setCreating(false)} />
+            <label className="e2ee-opt"><input type="checkbox" name="private" /> {t('Private: only invited members')}</label>
             <label className="e2ee-opt"><input type="checkbox" name="e2ee" /> {t('🔒 End-to-end encrypted')}</label>
           </form>
         )}
@@ -224,10 +228,12 @@ const ConvItem = memo(function ConvItem({ c, on }: { c: Conversation; on: boolea
   const name = convName(s, c)
   return (
     <button className={`ch${on ? ' on' : ''}${unread ? ' unread' : ''}`} onClick={() => void selectConversation(String(c.id))}>
-      {c.kind === Conversation_Kind.CHANNEL
-        ? <span className="h">{c.e2ee ? '🔒' : '#'}</span>
+      {isChannelLike(c)
+        ? (isPrivateChannel(c) && !c.e2ee
+          ? <span className="h" role="img" aria-label={t('Private channel')} title={t('Private channel')}><Icon name="lock" /></span>
+          : <span className="h">{c.e2ee ? '🔒' : '#'}</span>)
         : <Avatar id={other ?? -c.id} ws={other ? String(c.workspaceId) : undefined} name={name} presence={other ? presence ?? PresenceStatus.OFFLINE : undefined} />}
-      <span className="nm">{c.e2ee && c.kind !== Conversation_Kind.CHANNEL ? '🔒 ' : ''}{name}</span>
+      <span className="nm">{c.e2ee && !isChannelLike(c) ? '🔒 ' : ''}{name}</span>
       {c.mentionCount > 0 && !on ? <span className="n">{c.mentionCount}</span>
         : unread ? <span className="n">{c.unreadCount > 99 ? '99+' : c.unreadCount}</span>
         : c.e2ee ? <span className="lock">E2EE</span> : null}
@@ -244,6 +250,7 @@ function ConversationView({ conv }: { conv: Conversation }) {
   const wsId = String(conv.workspaceId)
   const name = convName(s, conv)
   const label = conv.e2ee ? `🔒 ${name}` : conv.kind === Conversation_Kind.CHANNEL ? `# ${name}` : name
+  const isPrivate = isPrivateChannel(conv)
   const [editingTopic, setEditingTopic] = useState(false)
 
   async function onTopic(e: FormEvent<HTMLFormElement>) {
@@ -256,7 +263,7 @@ function ConversationView({ conv }: { conv: Conversation }) {
     <>
       <div className="top">
         <BackButton />
-        <b>{label}</b>
+        <b>{isPrivate && !conv.e2ee && <span className="private-mark" role="img" aria-label={t('Private channel')} title={t('Private channel')}><Icon name="lock" /> </span>}{label}</b>
         {editingTopic ? (
           <form className="topic-form" onSubmit={onTopic}>
             <input name="topic" defaultValue={conv.topic} autoFocus placeholder={t('Topic')} aria-label={t('Topic')}
