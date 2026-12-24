@@ -19,7 +19,7 @@ import { buildMentions, randomU64, type Pick } from '../lib/text'
 import { platform } from '../platform'
 import { LOCALES, locale, pickLocale, setLocale, t, type Locale } from '../i18n'
 import {
-  BadgeCountSchema, NotificationLevel, NotificationSettingsSchema, PushRegistration_Channel, PushRegistrationSchema, UpdateNotificationSettingsSchema, VapidKeySchema,
+  BadgeCountSchema, BadgeMode, NotificationLevel, NotificationSettingsSchema, PushRegistration_Channel, PushRegistrationSchema, UpdateNotificationSettingsSchema, VapidKeySchema,
   type NotificationSettings,
 } from '../gen/orbits/v1/notify_pb'
 import { E2ee, withPlain, type PendingDevice } from '../e2ee/engine'
@@ -919,19 +919,20 @@ export function markThreadRead(convId: string, rootSeq: bigint, seq: bigint) {
 }
 
 let badgeTimer: number | undefined
-/** The server counts the badge in the user's badge mode (ORB-44); ask it after anything that may change the count. */
+/**
+ * The local count at once, then the server's (ORB-44): it counts in the user's badge mode and knows which thread
+ * mentions were read elsewhere. A failed request keeps the local count.
+ */
 function updateBadge() {
-  if (badgeTimer !== undefined) return
+  const all = state.notif?.badge === BadgeMode.ALL_UNREAD
+  let n = 0
+  for (const c of state.convs.values()) n += all || c.kind !== Conversation_Kind.CHANNEL ? c.unreadCount : c.mentionCount
+  platform.setBadge(n)
+  if (badgeTimer !== undefined || state.conn !== 'online') return
   badgeTimer = window.setTimeout(async () => {
     badgeTimer = undefined
     if (!state.me) return
-    try {
-      platform.setBadge((await rest('GET', '/v1/notifications/badge', BadgeCountSchema)).count)
-    } catch {
-      let n = 0
-      for (const c of state.convs.values()) n += c.unreadCount
-      platform.setBadge(n)
-    }
+    try { platform.setBadge((await rest('GET', '/v1/notifications/badge', BadgeCountSchema)).count) } catch { /* keep the local count */ }
   }, 300)
 }
 
