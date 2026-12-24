@@ -1,4 +1,10 @@
 {
+ "My chat": "나와의 채팅",
+ "Notifications for {name}": "{name} 알림",
+ "All messages": "모든 메시지",
+ "Mentions and DMs": "멘션과 DM",
+ "DMs only": "DM만",
+ "Mute": "끄기",
  " (this device)": " (이 기기)",
  " · gets push notifications": " · 푸시 알림 받음",
  "(edited)": "(편집됨)",

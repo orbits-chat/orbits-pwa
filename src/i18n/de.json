@@ -1,4 +1,10 @@
 {
+ "My chat": "Mein Chat",
+ "Notifications for {name}": "Benachrichtigungen für {name}",
+ "All messages": "Alle Nachrichten",
+ "Mentions and DMs": "Erwähnungen und DMs",
+ "DMs only": "Nur DMs",
+ "Mute": "Stumm",
  " (this device)": " (dieses Gerät)",
  " · gets push notifications": " · erhält Push-Benachrichtigungen",
  "(edited)": "(bearbeitet)",
