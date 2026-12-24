@@ -82,13 +82,13 @@ export function ConversationMenu({ conv, label }: { conv: Conversation; label: s
   const close = (e: { currentTarget: HTMLElement }) => e.currentTarget.closest('details')?.removeAttribute('open')
   const items: [string, () => void][] = []
   if (conv.e2ee) items.push([t('Safety numbers…'), () => openSafety(id)])
-  if (!isDm && (canManage || conv.kind === Conversation_Kind.GROUP)) {
+  if (!isDm && !conv.selfChat && (canManage || conv.kind === Conversation_Kind.GROUP)) {
     items.push([t('Rename'), async () => {
       const name = await promptDialog({ title: t('Rename'), label: t('New name'), value: conv.name, confirm: t('Change') })
       if (name && name !== conv.name) void run(updateConversation(id, { name }))
     }])
   }
-  if (!isDm && canManage) items.push([conv.archived ? t('Unarchive') : t('Archive'), () => void run(updateConversation(id, { archived: !conv.archived }))])
+  if (!isDm && !conv.selfChat && canManage) items.push([conv.archived ? t('Unarchive') : t('Archive'), () => void run(updateConversation(id, { archived: !conv.archived }))])
   if (!isDm) items.push([t('Leave'), async () => { if (await confirmDialog({ title: t('Leave the conversation'), body: t('Leave {name}?', { name: label }), confirm: t('Leave') })) void run(leaveConversation(id)) }])
   if (canManage) items.push([t('Delete'), async () => { if (await confirmDialog({ title: t('Delete the conversation'), body: t('Delete {name}? Every message and file goes.', { name: label }), confirm: t('Delete'), danger: true })) void run(deleteConversation(id)) }])
   if (items.length === 0) return null

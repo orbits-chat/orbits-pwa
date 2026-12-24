@@ -19,7 +19,7 @@ import { buildMentions, randomU64, type Pick } from '../lib/text'
 import { platform } from '../platform'
 import { LOCALES, locale, pickLocale, setLocale, t, type Locale } from '../i18n'
 import {
-  NotificationLevel, NotificationSettingsSchema, PushRegistration_Channel, PushRegistrationSchema, UpdateNotificationSettingsSchema, VapidKeySchema,
+  BadgeCountSchema, NotificationLevel, NotificationSettingsSchema, PushRegistration_Channel, PushRegistrationSchema, UpdateNotificationSettingsSchema, VapidKeySchema,
   type NotificationSettings,
 } from '../gen/orbits/v1/notify_pb'
 import { E2ee, withPlain, type PendingDevice } from '../e2ee/engine'
@@ -91,6 +91,7 @@ export interface State {
   pushBusy: boolean
   notif?: NotificationSettings
   e2eeBlocked: boolean // another tab or window of this browser owns the MLS state
+  joinedWorkspace?: string // just joined: the UI offers a notification preset (ORB-54)
 }
 
 const initial: State = {
@@ -907,10 +908,31 @@ export function markRead(convId: string) {
   }, 1000))
 }
 
+/** ORB-44: reading a thread's newest reply drops its mentions from the badge; the conversation's read mark stays. */
+const threadReads = new Map<string, bigint>()
+export function markThreadRead(convId: string, rootSeq: bigint, seq: bigint) {
+  const conv = state.convs.get(convId)
+  const k = threadKey(convId, rootSeq)
+  if (!conv || conv.e2ee || seq <= 0n || state.conn !== 'online' || !platform.isActive() || (threadReads.get(k) ?? 0n) >= seq) return
+  threadReads.set(k, seq)
+  socket?.fire({ case: 'markRead', value: { conversationId: conv.id, seq, threadRootSeq: rootSeq } })
+}
+
+let badgeTimer: number | undefined
+/** The server counts the badge in the user's badge mode (ORB-44); ask it after anything that may change the count. */
 function updateBadge() {
-  let n = 0
-  for (const c of state.convs.values()) n += c.unreadCount
-  platform.setBadge(n)
+  if (badgeTimer !== undefined) return
+  badgeTimer = window.setTimeout(async () => {
+    badgeTimer = undefined
+    if (!state.me) return
+    try {
+      platform.setBadge((await rest('GET', '/v1/notifications/badge', BadgeCountSchema)).count)
+    } catch {
+      let n = 0
+      for (const c of state.convs.values()) n += c.unreadCount
+      platform.setBadge(n)
+    }
+  }, 300)
 }
 
 // ================= typing and presence (CG 11)
@@ -1054,7 +1076,17 @@ function onPush(f: ServerFrame) {
         : create(ConversationSchema, { ...c, memberLastReadSeq: { ...c.memberLastReadSeq, [key(r.userId)]: r.lastReadSeq } })
       set({ convs: withEntry(state.convs, key(c.id), next) })
       void db?.saveConvs([next])
-      return updateBadge()
+      return r.userId === state.me?.id ? platform.setBadge(r.badge) : undefined
+    }
+    case 'threadReadState': {
+      const r = b.value
+      const c = state.convs.get(key(r.conversationId))
+      if (c) {
+        const next = create(ConversationSchema, { ...c, mentionCount: r.mentionCount })
+        set({ convs: withEntry(state.convs, key(c.id), next) })
+        void db?.saveConvs([next])
+      }
+      return platform.setBadge(r.badge)
     }
     case 'conversationUpdated': {
       const u = b.value.conversation
@@ -1281,6 +1313,12 @@ async function loadNotificationSettings() {
   try { set({ notif: await rest('GET', '/v1/notification-settings', NotificationSettingsSchema) }) } catch { /* shown when opened */ }
 }
 
+/** ORB-54: the notification preset picked right after joining; null keeps the server default (mentions and DMs). */
+export async function finishJoin(wsId: string, level: NotificationLevel | null) {
+  set({ joinedWorkspace: undefined })
+  if (level !== null) await updateNotificationSettings({ workspaceDefaults: { [wsId]: level } })
+}
+
 export async function updateNotificationSettings(value: MessageInitShape<typeof UpdateNotificationSettingsSchema>) {
   const notif = await rest('PUT', '/v1/notification-settings', NotificationSettingsSchema, { schema: UpdateNotificationSettingsSchema, value })
   set({ notif })
@@ -1451,6 +1489,15 @@ export async function deleteConversation(convId: string) {
   dropConversation(convId)
 }
 
+/** The user's own chat in this workspace (ORB-52): a GROUP with neither name nor members; the server returns the same one again. */
+export async function openSelfChat(wsId: string) {
+  const b = await request({ case: 'createConversation', value: { kind: Conversation_Kind.GROUP, workspaceId: BigInt(wsId) } })
+  const c = b.case === 'conversations' ? b.value.conversations[0] : undefined
+  if (!c) return
+  upsertConversation(c, true)
+  await selectConversation(key(c.id))
+}
+
 /** A group conversation (more than one other person). */
 export async function createGroup(wsId: string, userIds: bigint[], encrypted: boolean) {
   let c: Conversation | undefined
@@ -1569,23 +1616,25 @@ export async function joinListedWorkspace(id: bigint) {
   await rest('POST', `/v1/workspaces/${id}/join`, WorkspaceSchema)
   await refreshWorkspaces()
   selectWorkspace(key(id))
+  set({ joinedWorkspace: key(id) })
 }
 
 export async function acceptInvite(code: string) {
   const w = await rest('POST', `/v1/invites/${encodeURIComponent(code.trim())}/accept`, WorkspaceSchema)
   await refreshWorkspaces()
   selectWorkspace(key(w.id))
+  set({ joinedWorkspace: key(w.id) })
 }
 
 /** A private channel is a named GROUP (ORB-47): not listed or joinable, members are invited. */
-export async function createChannel(wsId: string, name: string, encrypted = false, isPrivate = false) {
+export async function createChannel(wsId: string, name: string, encrypted = false, isPrivate = false, memberIds: bigint[] = []) {
   const kind = isPrivate ? Conversation_Kind.GROUP : Conversation_Kind.CHANNEL
   let c: Conversation | undefined
   if (encrypted) {
     if (!e2ee) throw new Error(t('This tab cannot create encrypted conversations'))
-    c = await e2ee.create({ kind, name, memberIds: [], workspaceId: BigInt(wsId) })
+    c = await e2ee.create({ kind, name, memberIds, workspaceId: BigInt(wsId) })
   } else {
-    const b = await request({ case: 'createConversation', value: { kind, name, workspaceId: BigInt(wsId) } })
+    const b = await request({ case: 'createConversation', value: { kind, name, memberIds, workspaceId: BigInt(wsId) } })
     c = b.case === 'conversations' ? b.value.conversations[0] : undefined
   }
   if (!c) return

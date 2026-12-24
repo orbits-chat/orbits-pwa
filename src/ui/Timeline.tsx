@@ -7,7 +7,7 @@ import { splitMentions, type Pick } from '../lib/text'
 import { platform } from '../platform'
 import {
   closeThread, deleteMessage, discardSend, dmBlocked, editMessage, getState, hasScope, invokeAction, leaveJump, loadOlder,
-  loadOlderInJump, markRead, moderateMessage, nameOf, openThread, react, retrySend, sendMessage, stopStream, threadKey, useStore, type State, type Stream,
+  loadOlderInJump, markRead, markThreadRead, moderateMessage, nameOf, openThread, react, retrySend, sendMessage, stopStream, threadKey, useStore, type State, type Stream,
 } from '../store/client'
 import type { OutboxItem } from '../store/db'
 import { Avatar, formatDay, formatTime } from './common'
@@ -392,6 +392,15 @@ export function ThreadPanel({ conv, rootSeq }: { conv: Conversation; rootSeq: bi
   const live = [...streams.values()].filter(st => st.convId === convId && st.threadRootSeq === rootSeq && !blocked.has(st.senderId))
   const end = useRef<HTMLDivElement>(null)
   useEffect(() => { end.current?.scrollIntoView({ block: 'end' }) }, [replies.length, pending.length, live.map(l => l.text.length).join()])
+  // the panel always shows the newest reply: reading it reads the thread (ORB-44)
+  const newest = replies.reduce((max, r) => (r.seq > max ? r.seq : max), rootSeq)
+  useEffect(() => {
+    if (!root) return
+    const read = () => markThreadRead(convId, rootSeq, newest)
+    read()
+    window.addEventListener('focus', read)
+    return () => window.removeEventListener('focus', read)
+  }, [convId, rootSeq, newest, !root])
 
   return (
     <aside className="thread-panel" aria-label={t('Thread')}>

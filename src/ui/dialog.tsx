@@ -9,6 +9,7 @@ interface Ask {
   confirm: string
   danger?: boolean
   input?: { value: string; label: string; maxLength?: number }
+  choices?: { value: string; label: string }[] // radio options; the result is the chosen value
   done(result: string | null): void // null = cancelled; '' = confirmed without input
 }
 
@@ -26,6 +27,11 @@ export function promptDialog(o: { title: string; label: string; value?: string; 
   return new Promise(resolve => show({ ...o, input: { value: o.value ?? '', label: o.label, maxLength: o.maxLength }, done: r => resolve(r === null ? null : r.trim()) }))
 }
 
+/** Resolves the chosen option's value, or null when cancelled. */
+export function choiceDialog(o: { title: string; body?: string; confirm: string; choices: { value: string; label: string }[]; value: string }): Promise<string | null> {
+  return new Promise(resolve => show({ ...o, input: { value: o.value, label: '' }, done: resolve }))
+}
+
 export function DialogHost() {
   const ask = useSyncExternalStore(l => { listeners.add(l); return () => listeners.delete(l) }, () => current)
   const [value, setValue] = useState('')
@@ -33,7 +39,7 @@ export function DialogHost() {
   useEffect(() => {
     if (!ask) return
     setValue(ask.input?.value ?? '')
-    requestAnimationFrame(() => box.current?.querySelector<HTMLElement>(ask.input ? 'input' : 'button[type=submit]')?.focus())
+    requestAnimationFrame(() => box.current?.querySelector<HTMLElement>(ask.choices ? 'input:checked' : ask.input ? 'input' : 'button[type=submit]')?.focus())
   }, [ask])
   if (!ask) return null
   const close = (r: string | null) => { show(null); ask.done(r) }
@@ -44,7 +50,13 @@ export function DialogHost() {
         onKeyDown={e => { if (e.key === 'Escape') { e.preventDefault(); close(null) } }}>
         <h2 id="dialog-title">{ask.title}</h2>
         {ask.body && <p>{ask.body}</p>}
-        {ask.input && <label>{ask.input.label}<input value={value} onChange={e => setValue(e.target.value)} maxLength={ask.input.maxLength ?? 80} /></label>}
+        {ask.choices ? (
+          <fieldset className="choices" aria-label={ask.title}>
+            {ask.choices.map(c => (
+              <label key={c.value}><input type="radio" name="choice" value={c.value} checked={value === c.value} onChange={() => setValue(c.value)} /> {c.label}</label>
+            ))}
+          </fieldset>
+        ) : ask.input && <label>{ask.input.label}<input value={value} onChange={e => setValue(e.target.value)} maxLength={ask.input.maxLength ?? 80} /></label>}
         <div className="dialog-actions">
           <button type="button" className="ghost" onClick={() => close(null)}>{t('Cancel')}</button>
           <button type="submit" className={`send${ask.danger ? ' danger-fill' : ''}`} disabled={!!ask.input && !value.trim()}>{ask.confirm}</button>

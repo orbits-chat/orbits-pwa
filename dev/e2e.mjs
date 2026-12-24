@@ -133,6 +133,20 @@ await directoryRow.locator('img').waitFor()
 assert.equal(await directory.getByText('Startup Meme Lab').count(), 0)
 await directoryRow.getByRole('button', { name: '참여하기', exact: true }).click()
 await B.page.getByRole('button', { name: 'Orbits Directory' }).waitFor()
+// ORB-54: joining offers a notification preset; DMs only becomes the workspace default
+const preset = B.page.getByRole('dialog', { name: 'Orbits Directory 알림' })
+assert.ok(await preset.getByLabel('멘션과 DM').isChecked(), 'mentions and DMs preselected')
+await preset.getByLabel('DM만').check()
+await preset.getByRole('button', { name: '저장', exact: true }).click()
+await preset.waitFor({ state: 'detached' })
+{
+  const tok = await B.page.evaluate(() => localStorage.getItem('token'))
+  const ws = (await json('GET', '/v1/workspaces', tok)).workspaces.find(w => w.name === 'Orbits Directory')
+  let level
+  for (let i = 0; i < 20 && level !== 'DMS_ONLY'; i++, await new Promise(r => setTimeout(r, 200))) level = (await json('GET', '/v1/notification-settings', tok)).workspaceDefaults?.[ws.id]
+  assert.equal(level, 'DMS_ONLY')
+}
+console.log('✓ join preset: DMs only saved as the workspace default')
 await A.page.locator('.side').getByRole('button', { name: '설정', exact: true }).click()
 await A.page.getByRole('button', { name: '워크스페이스 편집' }).click()
 const editor = A.page.getByRole('dialog', { name: '워크스페이스 설정' })
@@ -693,6 +707,32 @@ await answer(A.page, '내보내기')
 await B.page.locator('.side .ch', { hasText: 'skunkworks' }).waitFor({ state: 'detached' })
 console.log('✓ private channel: lock in the sidebar, invite opens it, removal closes it')
 
+// ORB-53: a channel can start with members picked at creation; they have it without joining
+await A.page.getByRole('button', { name: '채널 만들기' }).click()
+await A.page.getByPlaceholder('새 채널 이름').fill('launch-team')
+await A.page.locator('.inline-form').getByRole('button', { name: '멤버 추가' }).click()
+await A.page.getByLabel('멤버 찾기').fill('밥')
+await A.page.locator('.picker .ch', { hasText: '밥' }).click()
+await A.page.locator('.picker-actions').getByRole('button', { name: /채널 만들기/ }).click()
+await A.page.locator('.top b', { hasText: '# launch-team' }).waitFor()
+await B.page.locator('.side .ch', { hasText: 'launch-team' }).waitFor()
+console.log('✓ channel created with an initial member')
+
+// ORB-52: my chat is one per workspace, takes no members, and only I see it
+await A.page.locator('.side .ch', { hasText: '나와의 채팅' }).click()
+await A.page.locator('.top b', { hasText: '나와의 채팅' }).waitFor()
+await A.page.locator('.main .composer textarea').fill('메모: 장보기')
+await A.page.keyboard.press('Enter')
+await A.page.locator('.msg:not(.pending):not(.failed) .body', { hasText: '메모: 장보기' }).waitFor()
+assert.equal(await A.page.locator('.members').getByRole('button', { name: '멤버 추가' }).count(), 0)
+await A.page.locator('.side .ch', { hasText: 'general' }).click()
+await A.page.locator('.side .ch', { hasText: '나와의 채팅' }).click()
+await A.page.locator('.body', { hasText: '메모: 장보기' }).waitFor()
+assert.equal((await json('POST', '/v1/rpc', aliceToken, { reqId: '946', listConversations: {} })).conversations.conversations.filter(c => c.selfChat).length, 1)
+assert.equal(await B.page.locator('.body', { hasText: '메모: 장보기' }).count(), 0)
+await A.page.locator('.side .ch', { hasText: 'general' }).click()
+console.log('✓ my chat: one per workspace, no members, private to me')
+
 // E2EE channel: Alice adds Bob from the members panel (MLS Add + Welcome), then removes him (MLS Remove)
 await A.page.getByRole('button', { name: '채널 만들기' }).click()
 await A.page.getByPlaceholder('새 채널 이름').fill('secret')
@@ -913,6 +953,35 @@ await B.page.locator('.hit', { hasText: '🔒' }).click()
 await B.page.locator('.msg.flash', { hasText: '비밀 메시지' }).waitFor()
 await B.page.locator('.side .ch', { hasText: 'general' }).click()
 console.log('✓ search: server hits jump to old messages, thread replies open their thread, E2EE hits found locally')
+
+// ORB-44: reading only a thread drops its mention from the badge; the channel's own unread messages stay
+{
+  const tokB = await B.page.evaluate(() => localStorage.getItem('token'))
+  const bobId = (await json('GET', '/v1/me', tokB)).user.id
+  const teamId = (await json('POST', '/v1/rpc', aliceToken, { reqId: '940', listConversations: {} })).conversations.conversations.find(c => c.name === 'launch-team').id
+  const post = async (i, message) => {
+    await new Promise(r => setTimeout(r, 120)) // 10 writes/s limit
+    const r = await json('POST', '/v1/rpc', aliceToken, { reqId: String(2000 + i), send: { conversationId: teamId, clientMsgId: String(3000 + i), plain: { message } } })
+    assert.ok(!r.error, JSON.stringify(r.error))
+    return r.sendResult.seq
+  }
+  const root = await post(0, { content: { text: '스레드 루트 ORB-44' } })
+  await post(1, { threadRootSeq: root, content: { text: '@밥 스레드에서만 확인해 주세요', mentions: [{ userId: bobId, offset: 0, length: 4 }] } })
+  for (let i = 0; i < 40; i++) await post(2 + i, { content: { text: `random filler ${i}` } })
+  const team = async () => (await json('POST', '/v1/rpc', tokB, { reqId: '941', listConversations: {} })).conversations.conversations.find(c => c.id === teamId)
+  assert.ok((await team()).mentionCount >= 1)
+  await B.page.getByRole('button', { name: '검색', exact: true }).click()
+  await B.page.getByLabel('메시지 검색').fill('스레드에서만')
+  await B.page.locator('.hit', { hasText: '스레드에서만' }).click()
+  await B.page.locator('.thread-panel .body', { hasText: '스레드에서만' }).waitFor()
+  let r = await team()
+  for (let i = 0; i < 25 && r.mentionCount; i++, await new Promise(res => setTimeout(res, 200))) r = await team()
+  assert.equal(r.mentionCount ?? 0, 0, 'the thread mention left mention_count')
+  assert.ok(r.unreadCount > 0, 'the channel itself stays unread')
+  await B.page.getByRole('button', { name: '스레드 닫기' }).click()
+  await B.page.locator('.side .ch', { hasText: 'general' }).click()
+}
+console.log('✓ thread read: mention gone, channel still unread')
 
 // a fresh device holds only the newest page: an old hit loads a window around it (around_seq), with a way back
 const D = await newUser()

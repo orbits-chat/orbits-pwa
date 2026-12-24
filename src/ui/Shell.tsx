@@ -1,16 +1,17 @@
-import { memo, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { memo, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { NotificationLevel } from '../gen/orbits/v1/notify_pb'
 import { PresenceStatus, Typing_Kind } from '../gen/orbits/v1/frame_pb'
 import { Conversation_Kind, type Conversation, type User } from '../gen/orbits/v1/timeline_pb'
 import {
-  acceptInvite, createChannel, createGroup, getState, hasScope, joinChannel, listChannels, logout,
-  openSafety, openSearch, removeMember, toggleMembers,
+  acceptInvite, createChannel, createGroup, finishJoin, getState, hasScope, joinChannel, listChannels, logout,
+  openSafety, openSelfChat, openSearch, removeMember, toggleMembers,
   dmBlocked, enablePush, listApps, nameOf, notice, openBrowser, openDm, openSettings, selectConversation, selectWorkspace, sendMessage, setTopic, useStore,
   type State, useView,
 } from '../store/client'
 import { Avatar, BackButton, ThemeButton } from './common'
 import { Icon } from './Icon'
 import { platform } from '../platform'
-import { confirmDialog } from './dialog'
+import { choiceDialog, confirmDialog } from './dialog'
 import { msg, t } from '../i18n'
 import { Composer } from './Composer'
 import { ConversationMenu } from './Manage'
@@ -30,6 +31,7 @@ export const isPrivateChannel = (c: Conversation) => c.kind === Conversation_Kin
 const isChannelLike = (c: Conversation) => c.kind === Conversation_Kind.CHANNEL || isPrivateChannel(c)
 
 export function convName(s: State, c: Conversation): string {
+  if (c.selfChat) return t('My chat')
   if (c.kind === Conversation_Kind.CHANNEL || c.name) return c.name
   const others = c.memberIds.filter(id => id !== s.me?.id)
   if (others.length === 0) return nameOf(s, String(c.workspaceId), s.me!.id)
@@ -54,6 +56,7 @@ export function Shell() {
 
   return (
     <>
+      <JoinPreset />
       {workspaces.length === 0 ? <NoWorkspace /> : (
         <div className={`app${conv ? '' : ' no-members'}${conv && thread ? ' with-thread' : ''}${conv || panel ? ' main-open' : ''}${membersOpen ? ' members-open' : ''}`}>
           <Rail />
@@ -115,6 +118,8 @@ function Sidebar({ wsId, convId, browsing }: { wsId?: string; convId?: string; b
   const s = useView()
   const ws = s.workspaces.find(w => String(w.id) === wsId)
   const [creating, setCreating] = useState(false)
+  const [pickingMembers, setPickingMembers] = useState(false)
+  const createForm = useRef<HTMLFormElement>(null)
   const [dmPicking, setDmPicking] = useState(false)
   const [inviting, setInviting] = useState(false)
   const [apps, setApps] = useState<User[]>([])
@@ -124,22 +129,30 @@ function Sidebar({ wsId, convId, browsing }: { wsId?: string; convId?: string; b
     if (wsId) listApps(wsId).then(a => { if (live) setApps(a) }).catch(() => {})
     return () => { live = false }
   }, [wsId])
-  const { channels, dms } = useMemo(() => {
+  const { channels, dms, selfChat } = useMemo(() => {
     const mine = [...s.convs.values()].filter(c => String(c.workspaceId) === wsId && !c.archived)
     // ORB-45: channels showing an unread badge first; sort is stable, so each group keeps the name order
     const unread = (c: Conversation) => (c.unreadCount > 0 && String(c.id) !== convId ? 0 : 1)
     return {
       channels: mine.filter(isChannelLike).sort((a, b) => a.name.localeCompare(b.name)).sort((a, b) => unread(a) - unread(b)),
-      dms: mine.filter(c => !isChannelLike(c)).sort((a, b) => (b.lastActivityAt > a.lastActivityAt ? 1 : -1)),
+      selfChat: mine.find(c => c.selfChat),
+      dms: mine.filter(c => !isChannelLike(c) && !c.selfChat).sort((a, b) => (b.lastActivityAt > a.lastActivityAt ? 1 : -1)),
     }
   }, [s.convs, wsId, convId])
 
-  async function onCreate(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    const form = new FormData(e.currentTarget)
+  async function create(el: HTMLFormElement, memberIds: bigint[] = []) {
+    const form = new FormData(el)
     const name = form.get('name')?.toString().trim().replace(/^#/, '')
-    if (!name || !wsId) return
-    try { await createChannel(wsId, name, form.get('e2ee') === 'on', form.get('private') === 'on'); setCreating(false) } catch (err) { notice(errMsg(err)) }
+    if (!name || !wsId) return notice(t('New channel name'))
+    try {
+      await createChannel(wsId, name, form.get('e2ee') === 'on', form.get('private') === 'on', memberIds)
+      setCreating(false)
+      setPickingMembers(false)
+    } catch (err) { notice(errMsg(err)) }
+  }
+  function onCreate(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    void create(e.currentTarget)
   }
 
   const me = s.me!
@@ -163,11 +176,17 @@ function Sidebar({ wsId, convId, browsing }: { wsId?: string; convId?: string; b
           {hasScope(s, wsId, 'channels:create') && <button onClick={() => setCreating(!creating)} title={t('Create a channel')} aria-label={t('Create a channel')}>+</button>}
         </div>
         {creating && (
-          <form className="inline-form" onSubmit={onCreate}>
+          <form ref={createForm} className="inline-form" onSubmit={onCreate}>
             <input name="name" autoFocus placeholder={t('New channel name')} onKeyDown={e => e.key === 'Escape' && setCreating(false)} />
             <label className="e2ee-opt"><input type="checkbox" name="private" /> {t('Private: only invited members')}</label>
             <label className="e2ee-opt"><input type="checkbox" name="e2ee" /> {t('🔒 End-to-end encrypted')}</label>
+            <button type="button" className="link" onClick={() => setPickingMembers(true)}>{t('Add members')}</button>
           </form>
+        )}
+        {creating && pickingMembers && wsId && (
+          // ORB-53: the channel starts with these members in one CreateConversation
+          <MemberPicker wsId={wsId} action={t('Create a channel')} exclude={[s.me!.id]} onClose={() => setPickingMembers(false)}
+            onDone={ids => { if (createForm.current) void create(createForm.current, ids) }} />
         )}
         {channels.length === 0 && !creating && <div className="empty-hint">{t('You are in no channels')}</div>}
         {channels.map(c => <ConvItem key={String(c.id)} c={c} on={String(c.id) === convId} />)}
@@ -183,6 +202,12 @@ function Sidebar({ wsId, convId, browsing }: { wsId?: string; convId?: string; b
               const p = ids.length === 1 ? openDm(wsId, ids[0], enc) : createGroup(wsId, ids, enc)
               p.catch(e => notice(errMsg(e)))
             }} />
+        )}
+        {wsId && (
+          <button className={`ch${selfChat && String(selfChat.id) === convId ? ' on' : ''}`} onClick={() => void openSelfChat(wsId).catch(e => notice(errMsg(e)))}>
+            <Avatar id={s.me!.id} ws={wsId} name={nameOf(s, wsId, s.me!.id)} />
+            <span className="nm">{t('My chat')}</span>
+          </button>
         )}
         {dms.length === 0 && !dmPicking && <div className="empty-hint">{t('No conversations')}</div>}
         {dms.map(c => <ConvItem key={String(c.id)} c={c} on={String(c.id) === convId} />)}
@@ -218,6 +243,24 @@ function Sidebar({ wsId, convId, browsing }: { wsId?: string; convId?: string; b
       </div>
     </aside>
   )
+}
+
+/** ORB-54: right after joining a workspace, pick how loudly it notifies (saved as the workspace default). */
+function JoinPreset() {
+  const wsId = useStore(s => s.joinedWorkspace)
+  useEffect(() => {
+    if (!wsId) return
+    const name = getState().workspaces.find(w => String(w.id) === wsId)?.name ?? ''
+    const choices: [NotificationLevel, string][] = [
+      [NotificationLevel.ALL, t('All messages')], [NotificationLevel.MENTIONS, t('Mentions and DMs')],
+      [NotificationLevel.DMS_ONLY, t('DMs only')], [NotificationLevel.NOTHING, t('Mute')],
+    ]
+    choiceDialog({ title: t('Notifications for {name}', { name }), confirm: t('Save'), value: String(NotificationLevel.MENTIONS),
+      choices: choices.map(([value, label]) => ({ value: String(value), label })) })
+      .then(v => finishJoin(wsId, v === null ? null : Number(v) as NotificationLevel))
+      .catch(e => notice(errMsg(e)))
+  }, [wsId])
+  return null
 }
 
 const ConvItem = memo(function ConvItem({ c, on }: { c: Conversation; on: boolean }) {
@@ -326,7 +369,7 @@ function MembersPanel({ conv }: { conv: Conversation }) {
   const convId = String(conv.id)
   const isDm = conv.kind === Conversation_Kind.DM
   const canRemove = !isDm && hasScope(s, wsId, 'channels:manage')
-  const add = !isDm && (
+  const add = !isDm && !conv.selfChat && (
     <>
       <button className="ch" onClick={() => setAdding(true)}><span className="h">+</span><span className="nm">{t('Add members')}</span></button>
       {adding && <AddPeopleDialog conv={conv} onClose={() => setAdding(false)} />}

@@ -1,4 +1,10 @@
 {
+ "My chat": "自分とのチャット",
+ "Notifications for {name}": "{name} の通知",
+ "All messages": "すべてのメッセージ",
+ "Mentions and DMs": "メンションとDM",
+ "DMs only": "DMのみ",
+ "Mute": "ミュート",
  " (this device)": " (このデバイス)",
  " · gets push notifications": " · プッシュ通知を受信",
  "(edited)": "(編集済み)",

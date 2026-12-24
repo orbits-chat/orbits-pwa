@@ -23,6 +23,7 @@ const sw = self as unknown as {
 interface Payload {
   kind?: string; workspaceId?: string; conversationId?: string; seq?: string; senderId?: string
   title?: string; body?: string; badge?: number; collapseKey?: string; silent?: boolean; highPriority?: boolean; e2ee?: boolean
+  threadRootSeq?: string // on READ: only this thread was read (ORB-44)
 }
 
 const SHELL = 'orbits-shell-v1'
@@ -99,7 +100,11 @@ async function handlePush(p: Payload) {
   const tag = p.collapseKey || (p.conversationId ? `c:${p.conversationId}` : 'orbits')
   if (p.kind === 'RETRACT' || p.kind === 'READ') {
     for (const n of await sw.registration.getNotifications({ tag })) {
-      if (p.kind === 'READ' || !p.seq || Number((n.data as Payload | undefined)?.seq ?? 0) <= Number(p.seq)) n.close()
+      const shown = n.data as Payload | undefined
+      const upTo = !p.seq || Number(shown?.seq ?? 0) <= Number(p.seq)
+      // a thread read leaves the conversation's other notifications
+      if (p.kind === 'READ' && p.threadRootSeq) { if (shown?.threadRootSeq === p.threadRootSeq && upTo) n.close() }
+      else if (p.kind === 'READ' || upTo) n.close()
     }
     return setBadge(p.badge)
   }

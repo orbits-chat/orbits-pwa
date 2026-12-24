@@ -8,6 +8,7 @@ import { mkdtempSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 
 const APP = process.env.APP ?? 'http://localhost:5173'
@@ -80,7 +81,14 @@ const dm = (await json('POST', '/v1/rpc', bob.token, { reqId: '1', createConvers
 await json('POST', '/v1/rpc', bob.token, { reqId: '2', send: { conversationId: dm.id, clientMsgId: '11', plain: { message: { content: { text: '데스크톱 알림 테스트 https://example.com/link' } } } } })
 await win.waitForFunction(() => window.__notes.length > 0)
 assert.deepEqual(await win.evaluate(() => window.__notes[0]), ['밥', '데스크톱 알림 테스트 https://example.com/link', `c:${dm.id}`])
-assert.equal(await app.evaluate(() => global.spaceDesktopTest.badge), 1)
+// The notification is immediate; the launcher badge follows the debounced server count via IPC.
+const badgeDeadline = Date.now() + 10_000
+let badge = await app.evaluate(() => global.spaceDesktopTest.badge)
+while (badge !== 1 && Date.now() < badgeDeadline) {
+  await delay(100)
+  badge = await app.evaluate(() => global.spaceDesktopTest.badge)
+}
+assert.equal(badge, 1)
 console.log('✓ a DM in the background: desktop notification and launcher badge')
 
 await win.locator('.side .ch', { hasText: '밥' }).click()
