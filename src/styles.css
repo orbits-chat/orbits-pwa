@@ -333,6 +333,19 @@ details.menu summary:hover { background: var(--bg3); }
 mark { background: rgba(245,181,68,.35); color: inherit; border-radius: 3px; padding: 0 1px; }
 .small { font-size: 12px; }
 .msg.flash { animation: flash 2s ease-out; }
+/* ORB-50: chat bubbles (each member's own style): mine on the right, others on the left */
+.feed.bubbles .msg-main { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; flex: 1; }
+.feed.bubbles .msg .body { display: inline-block; max-width: min(560px, 78%); padding: 7px 12px; border-radius: 4px 16px 16px 16px; background: var(--bg3); overflow-wrap: anywhere; }
+.feed.bubbles .msg.mine, .feed.bubbles .msg.pending, .feed.bubbles .msg.failed { flex-direction: row-reverse; }
+.feed.bubbles .msg.mine > .av, .feed.bubbles .msg.mine > .profile-avatar, .feed.bubbles .msg.mine > .gut, .feed.bubbles .msg.pending > .av, .feed.bubbles .msg.failed > .av { display: none; }
+.feed.bubbles .msg.mine .msg-main, .feed.bubbles .msg.pending .msg-main, .feed.bubbles .msg.failed .msg-main { align-items: flex-end; }
+.feed.bubbles .msg.mine .who > :not(time), .feed.bubbles .msg.pending .who > b, .feed.bubbles .msg.failed .who > b { display: none; }
+.feed.bubbles .msg.mine .body, .feed.bubbles .msg.pending .body, .feed.bubbles .msg.failed .body { border-radius: 16px 4px 16px 16px; background: var(--brand); color: #fff; }
+.feed.bubbles .msg.mine .body a, .feed.bubbles .msg.mine .body .mention { color: #fff; }
+.feed.bubbles .msg.mine .body .mention, .feed.bubbles .msg.mine .body code { background: rgba(255,255,255,.2); color: #fff; }
+.feed.bubbles .msg.mine .body .edited, .feed.bubbles .msg.mine .body .del { color: rgba(255,255,255,.75); }
+.feed.bubbles .msg.mine .acts { left: 18px; right: auto; }
+.feed.bubbles .msg.mine .atts, .feed.bubbles .msg.mine .reacts { justify-content: flex-end; }
 @keyframes flash { 0%, 30% { background: rgba(245,181,68,.28); } 100% { background: transparent; } }
 .jump-bar { position: sticky; bottom: 0; display: flex; align-items: center; gap: 12px; justify-content: center; padding: 8px; background: var(--bg2); border-top: 1px solid var(--line); font-size: 13px; color: var(--tx2); }
 .jump-bar .send { margin-left: 0; }

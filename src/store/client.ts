@@ -14,7 +14,7 @@ import { BotsSchema } from '../gen/orbits/v1/bot_pb'
 import { version as APP_VERSION } from '../../package.json'
 import { DeleteAccountSchema } from '../gen/orbits/v1/admin_pb'
 import { Error_Code, PresenceStatus, SendSchema, Typing_Kind, type ServerFrame } from '../gen/orbits/v1/frame_pb'
-import { Conversation_Kind, ConversationSchema, PlainSchema, type Conversation, type Event, type Plain, type User } from '../gen/orbits/v1/timeline_pb'
+import { Conversation_Kind, ConversationSchema, MessageStyle, PlainSchema, type Conversation, type Event, type Plain, type User } from '../gen/orbits/v1/timeline_pb'
 import { buildMentions, randomU64, type Pick } from '../lib/text'
 import { platform } from '../platform'
 import { LOCALES, locale, pickLocale, setLocale, t, type Locale } from '../i18n'
@@ -1078,6 +1078,8 @@ function onPush(f: ServerFrame) {
       void db?.saveConvs([next])
       return r.userId === state.me?.id ? platform.setBadge(r.badge) : undefined
     }
+    case 'messageStyleChanged':
+      return applyMessageStyle(key(b.value.conversationId), b.value.style)
     case 'threadReadState': {
       const r = b.value
       const c = state.convs.get(key(r.conversationId))
@@ -1128,11 +1130,25 @@ function onPush(f: ServerFrame) {
 function upsertConversation(u: Conversation, viewerFields = false) {
   const c = state.convs.get(key(u.id))
   const next = c && !viewerFields
-    ? create(ConversationSchema, { ...u, lastReadSeq: c.lastReadSeq, unreadCount: c.unreadCount, mentionCount: c.mentionCount, lastMessage: c.lastMessage, lastSeq: c.lastSeq > u.lastSeq ? c.lastSeq : u.lastSeq })
+    ? create(ConversationSchema, { ...u, lastReadSeq: c.lastReadSeq, unreadCount: c.unreadCount, mentionCount: c.mentionCount, lastMessage: c.lastMessage, messageStyle: c.messageStyle, lastSeq: c.lastSeq > u.lastSeq ? c.lastSeq : u.lastSeq })
     : u
   set({ convs: withEntry(state.convs, key(u.id), next) })
   void db?.saveConvs([next])
   return next
+}
+
+/** ORB-50: this user's own message style for a conversation; the server syncs it to their other devices. */
+export async function setMessageStyle(convId: string, style: MessageStyle) {
+  const b = await request({ case: 'setMessageStyle', value: { conversationId: BigInt(convId), style } })
+  if (b.case === 'conversations' && b.value.conversations[0]) applyMessageStyle(convId, b.value.conversations[0].messageStyle)
+}
+
+function applyMessageStyle(convId: string, style: MessageStyle) {
+  const c = state.convs.get(convId)
+  if (!c || c.messageStyle === style) return
+  const next = create(ConversationSchema, { ...c, messageStyle: style })
+  set({ convs: withEntry(state.convs, convId, next) })
+  void db?.saveConvs([next])
 }
 
 function dropConversation(id: string) {
