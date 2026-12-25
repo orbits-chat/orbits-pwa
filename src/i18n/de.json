@@ -1,4 +1,8 @@
 {
+ "{n} photos": "{n} Fotos",
+ "Photo {i} of {n}": "Foto {i} von {n}",
+ "Previous photo": "Vorheriges Foto",
+ "Next photo": "Nächstes Foto",
  "My chat": "Mein Chat",
  "Notifications for {name}": "Benachrichtigungen für {name}",
  "All messages": "Alle Nachrichten",

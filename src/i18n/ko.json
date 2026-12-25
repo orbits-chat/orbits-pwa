@@ -1,4 +1,8 @@
 {
+ "{n} photos": "사진 {n}장",
+ "Photo {i} of {n}": "사진 {i}/{n}",
+ "Previous photo": "이전 사진",
+ "Next photo": "다음 사진",
  "My chat": "나와의 채팅",
  "Notifications for {name}": "{name} 알림",
  "All messages": "모든 메시지",

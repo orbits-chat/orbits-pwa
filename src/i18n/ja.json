@@ -1,4 +1,8 @@
 {
+ "{n} photos": "写真 {n}枚",
+ "Photo {i} of {n}": "写真 {i}/{n}",
+ "Previous photo": "前の写真",
+ "Next photo": "次の写真",
  "My chat": "自分とのチャット",
  "Notifications for {name}": "{name} の通知",
  "All messages": "すべてのメッセージ",
