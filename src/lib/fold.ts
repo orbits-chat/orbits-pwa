@@ -17,6 +17,8 @@ export interface Msg {
   reactions: Map<string, Set<string>>
   /** E2EE ciphertext this device has not (or cannot) decrypt */
   undecryptable?: boolean
+  /** the message this one quotes (MessagePosted.reply_to_seq, ORB-49) */
+  replyToSeq?: bigint
   /** membership line: joined/left/removed */
   system?: { change: Membership_Change; userId: bigint; actorId: bigint }
 }
@@ -47,7 +49,7 @@ export function foldAll(events: Iterable<Event>): { top: Msg[]; bySeq: Map<bigin
     if (b.case === 'plain') {
       const k = b.value.kind
       if (k.case === 'message') {
-        const m: Msg = { ...base, content: k.value.content }
+        const m: Msg = { ...base, content: k.value.content, replyToSeq: k.value.replyToSeq || undefined }
         bySeq.set(e.seq, m)
         if (k.value.threadRootSeq !== 0n) replies.push({ m, root: k.value.threadRootSeq })
         else top.push(m)

@@ -13,6 +13,7 @@ export interface OutboxItem {
   error?: string
   kind?: 'message' | 'edit' | 'delete' | 'reaction' | 'action' // missing: message (entries from before this field)
   threadRootSeq?: string
+  replyToSeq?: string // the quoted message (ORB-49)
   targetSeq?: string
   emoji?: string
   removed?: boolean

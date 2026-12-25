@@ -55,7 +55,7 @@ export interface Platform {
    */
   notify?(n: { title: string; body: string; tag: string; onClick(): void }): void
   /** Called with a conversation to open: at start (from the URL) and when a notification is clicked. */
-  onOpenConversation(cb: (target: { convId: string; seq?: string }) => void): () => void
+  onOpenConversation(cb: (target: { convId: string; seq?: string; thread?: string }) => void): () => void
 }
 
 export interface PushSubscriptionInfo {

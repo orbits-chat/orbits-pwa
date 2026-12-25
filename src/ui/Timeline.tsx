@@ -1,13 +1,14 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { create } from '@bufbuild/protobuf'
-import { Button_Style, ContentSchema, Membership_Change, MessageStyle, type Block, type Conversation, type Event } from '../gen/orbits/v1/timeline_pb'
+import { Button_Style, ContentSchema, Membership_Change, MessageStyle, type Block, type Content, type Conversation, type Event } from '../gen/orbits/v1/timeline_pb'
 import { foldAll, visiblePosts, type Msg } from '../lib/fold'
 import { formatSize } from '../lib/media'
 import { splitMentions, type Pick } from '../lib/text'
 import { platform } from '../platform'
 import {
-  closeThread, deleteMessage, discardSend, dmBlocked, editMessage, getState, hasScope, invokeAction, leaveJump, loadOlder,
-  loadOlderInJump, markRead, markThreadRead, moderateMessage, nameOf, openThread, react, retrySend, sendMessage, stopStream, threadKey, useStore, type State, type Stream,
+  clearQuote, closeThread, deleteMessage, discardSend, dmBlocked, editMessage, getState, hasScope, invokeAction, leaveJump, loadOlder,
+  loadOlderInJump, markRead, markThreadRead, messageLink, moderateMessage, nameOf, notice, openMessage, openThread, quoteMessage, react, retrySend,
+  sendMessage, stopStream, threadKey, useStore, type State, type Stream,
 } from '../store/client'
 import type { OutboxItem } from '../store/db'
 import { Avatar, formatDay, formatTime } from './common'
@@ -31,7 +32,7 @@ function folded(events: Map<string, Event>): Folded {
 const GROUP_MS = 5n * 60_000n
 const QUICK = ['👍', '❤️', '😂', '🎉', '👀', '🙏', '🔥', '✅']
 
-interface Ctx { convId: string; wsId: string; meId?: bigint; canModerate: boolean; encrypted: boolean; inThread?: boolean }
+interface Ctx { convId: string; wsId: string; meId?: bigint; canModerate: boolean; encrypted: boolean; inThread?: boolean; threadRoot?: bigint }
 
 function canModerateIn(s: State, wsId: string) {
   return s.workspaces.some(w => String(w.id) === wsId && w.moderatorDeletionEnabled) && hasScope(s, wsId, 'messages:moderate')
@@ -268,6 +269,7 @@ const MessageRow = memo(function MessageRow({ m, cont, ctx, readers }: { m: Msg;
             <ProfileTrigger wsId={ctx.wsId} id={m.senderId} name={name(m.senderId)} encrypted={ctx.encrypted} />{isBot(getState(), ctx.wsId, m.senderId) && <span className="tag">APP</span>}<time>{formatTime(m.createdAt)}</time>
           </div>
         )}
+        {m.replyToSeq && !editing && <QuotedMessage convId={ctx.convId} wsId={ctx.wsId} seq={m.replyToSeq} />}
         {editing && m.content ? (
           <Composer
             convId={ctx.convId} wsId={ctx.wsId} placeholder={t('Edit message')} submitLabel={t('Save')}
@@ -314,6 +316,8 @@ const MessageRow = memo(function MessageRow({ m, cont, ctx, readers }: { m: Msg;
           <button ref={reactButton} className="react-trigger" onClick={() => setPicker(!picker)} title={t('React')} aria-label={t('React')} aria-expanded={picker}><Icon name="reaction" /></button>
           {picker && <div className="quick">{QUICK.map(e => <button key={e} onClick={() => toggle(e)} aria-label={t('React with {emoji}', { emoji: e })}>{e}</button>)}</div>}
           {!ctx.inThread && <button onClick={() => void openThread(ctx.convId, m.seq)} title={t('Reply in thread')} aria-label={t('Reply in thread')}><Icon name="thread" /></button>}
+          <button onClick={() => quoteMessage(ctx.convId, m.seq, ctx.threadRoot)} title={t('Quote')} aria-label={t('Quote')}><Icon name="quote" /></button>
+          <button onClick={() => void copyMessageLink(ctx.convId, m.seq, ctx.threadRoot)} title={t('Copy link')} aria-label={t('Copy link')}><Icon name="link" /></button>
           {mine && <button onClick={() => setEditing(true)} title={t('Edit')} aria-label={t('Edit')}><Icon name="edit" /></button>}
           {mine && (
             <button onClick={async () => { if (await confirmDialog({ title: t('Delete message'), body: t('Delete this message? This cannot be undone.'), confirm: t('Delete'), danger: true })) void deleteMessage(ctx.convId, m.seq) }} title={t('Delete')} aria-label={t('Delete')}><Icon name="delete" /></button>
@@ -330,6 +334,80 @@ const MessageRow = memo(function MessageRow({ m, cont, ctx, readers }: { m: Msg;
     </div>
   )
 }, sameRow)
+
+async function copyMessageLink(convId: string, seq: bigint, thread?: bigint) {
+  try { await navigator.clipboard.writeText(messageLink(convId, seq, thread)); notice(t('Link copied')) }
+  catch { notice(t('Could not copy the link')) }
+}
+
+/** The raw event at seq, wherever this tab holds it (timeline, a jump window or a thread). */
+function heldEvent(s: State, convId: string, seq: bigint): Event | undefined {
+  const k = String(seq)
+  const found = s.timelines.get(convId)?.events.get(k) ?? (s.jump?.convId === convId ? s.jump.events?.get(k) : undefined)
+  if (found) return found
+  for (const [thread, events] of s.threadEvents) if (thread.startsWith(`${convId}:`) && events.has(k)) return events.get(k)
+  return undefined
+}
+
+/** A short line for a quoted message: its text, else its first attachment's name. */
+function snippet(c?: Content): string {
+  const text = c?.text.replace(/\s+/g, ' ').trim()
+  return text ? (text.length > 140 ? `${text.slice(0, 140)}…` : text) : c?.attachments[0]?.name ?? ''
+}
+
+/**
+ * What a held message shows now, as one string so the store selector stays stable: "" = not held here,
+ * "\u0000" = deleted, else "<sender id>\u0000<latest text>".
+ */
+function quoteLine(s: State, convId: string, seq: bigint): string {
+  const e = heldEvent(s, convId, seq)
+  if (!e) return ''
+  if (e.body.case !== 'plain' || e.body.value.kind.case !== 'message') return '\u0000'
+  let content = e.body.value.kind.value.content, latest = 0n
+  const held = [s.timelines.get(convId)?.events, s.jump?.convId === convId ? s.jump.events : undefined,
+    ...[...s.threadEvents].filter(([k]) => k.startsWith(`${convId}:`)).map(([, v]) => v)]
+  for (const events of held) for (const x of events?.values() ?? []) {
+    if (x.senderId !== e.senderId || x.body.case !== 'plain') continue
+    const k = x.body.value.kind
+    if (k.case === 'delete' && k.value.targetSeq === seq) return '\u0000'
+    if (k.case === 'edit' && k.value.targetSeq === seq && x.seq > latest) { latest = x.seq; content = k.value.content }
+  }
+  return `${e.senderId}\u0000${snippet(content)}`
+}
+
+/** ORB-49: the quoted message above a reply; it opens the original. */
+function QuotedMessage({ convId, wsId, seq }: { convId: string; wsId: string; seq: bigint }) {
+  const line = useStore(s => quoteLine(s, convId, seq))
+  const root = useStore(s => {
+    const e = heldEvent(s, convId, seq)
+    return e?.body.case === 'plain' && e.body.value.kind.case === 'message' ? e.body.value.kind.value.threadRootSeq : 0n
+  })
+  useStore(s => s.members)
+  const thread = root ? String(root) : undefined
+  const [sender, latest] = line.split('\u0000')
+  const who = sender ? nameOf(getState(), wsId, BigInt(sender)) : undefined
+  const text = !line ? t('Original message') : !sender ? t('This message was deleted') : latest
+  return (
+    <button className="quote" onClick={() => void openMessage({ convId, seq: String(seq), thread })} aria-label={t('Go to the quoted message')}>
+      {who && <b>{who}</b>}<span>{text}</span>
+    </button>
+  )
+}
+
+/** ORB-49: what the next message here quotes, with a way to drop it. */
+export function QuoteDraft({ convId, wsId, thread }: { convId: string; wsId: string; thread?: bigint }) {
+  const q = useStore(s => s.quoting)
+  const line = useStore(s => (q ? quoteLine(s, q.convId, BigInt(q.seq)) : ''))
+  if (!q || q.convId !== convId || q.thread !== (thread ? String(thread) : undefined)) return null
+  const [sender, latest] = line.split('\u0000')
+  const who = sender ? nameOf(getState(), wsId, BigInt(sender)) : ''
+  return (
+    <div className="quote-draft" role="status">
+      <Icon name="quote" /><span>{t('Quoting {name}', { name: who })}{latest ? `: ${latest}` : ''}</span>
+      <button onClick={clearQuote} aria-label={t('Stop quoting')} title={t('Stop quoting')}>✕</button>
+    </div>
+  )
+}
 
 function PendingRow({ item, me }: { item: OutboxItem; me?: { id: bigint; name: string; ws?: string } }) {
   const failed = item.state === 'failed'
@@ -380,7 +458,7 @@ export function ThreadPanel({ conv, rootSeq }: { conv: Conversation; rootSeq: bi
   const outbox = useStore(s => s.outbox)
   const me = useStore(s => s.me)
   const canModerate = useStore(s => canModerateIn(s, wsId))
-  const ctx = useMemo<Ctx>(() => ({ convId, wsId, meId: me?.id, canModerate, encrypted: conv.e2ee, inThread: true }), [convId, wsId, me?.id, canModerate, conv.e2ee])
+  const ctx = useMemo<Ctx>(() => ({ convId, wsId, meId: me?.id, canModerate, encrypted: conv.e2ee, inThread: true, threadRoot: rootSeq }), [convId, wsId, me?.id, canModerate, conv.e2ee, rootSeq])
   const events = useMemo(() => new Map([...(extra ?? []), ...(tl?.events ?? [])]), [tl?.events, extra])
   const blocked = useStore(s => s.blocked)
   const f = useMemo(() => visiblePosts(folded(events), blocked), [events, blocked])
@@ -417,6 +495,7 @@ export function ThreadPanel({ conv, rootSeq }: { conv: Conversation; rootSeq: bi
         {pending.map(o => <PendingRow key={o.id} item={o} me={me ? { id: me.id, name: nameOf(getState(), wsId, me.id), ws: wsId } : undefined} />)}
         <div ref={end} />
       </div>
+      <QuoteDraft convId={convId} wsId={wsId} thread={rootSeq} />
       <Composer key={`t${convId}:${rootSeq}`} convId={convId} wsId={wsId} placeholder={t('Reply in the thread')} disabled={conv.archived || dmBlocked(conv, blocked) || (root?.deleted === true && !conv.e2ee)} encrypted={conv.e2ee}
         onSubmit={(text, picks, atts) => void sendMessage(convId, text, picks, rootSeq, atts)} />
       <div style={{ height: 10 }} />

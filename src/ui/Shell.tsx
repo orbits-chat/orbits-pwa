@@ -20,7 +20,7 @@ import { ProfileAvatar, ProfileTrigger } from './MemberProfile'
 import { SafetyPanel } from './Safety'
 import { SearchPanel } from './Search'
 import { ConversationLevel, SettingsPanel } from './Settings'
-import { ThreadPanel, Timeline } from './Timeline'
+import { QuoteDraft, ThreadPanel, Timeline } from './Timeline'
 import { WorkspaceAvatar, WorkspaceDirectoryDialog, WorkspaceEditor } from './Workspaces'
 import { clearDownloads, Downloads } from './Downloads'
 
@@ -333,6 +333,7 @@ function ConversationView({ conv }: { conv: Conversation }) {
             )}
             <Timeline key={id} conv={conv} />
             <TypingLine convId={id} wsId={String(conv.workspaceId)} />
+            {!blocked && <QuoteDraft convId={id} wsId={wsId} />}
             {blocked ? <div className="e2ee-wait">{t('Direct messaging is unavailable')}</div>
               : <Composer key={`c${id}`} convId={id} wsId={wsId} placeholder={t('Message {name}', { name: label })} disabled={conv.archived || waiting}
                 encrypted={conv.e2ee} onSubmit={(text, picks, atts) => void sendMessage(id, text, picks, undefined, atts)} />}

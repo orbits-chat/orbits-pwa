@@ -815,6 +815,47 @@ console.log('✓ my chat: one per workspace, no members, private to me')
 }
 console.log('✓ message style: chat bubbles for me only, synced from my other device')
 
+// ORB-49: quote a message in a reply, and share a link to a message that opens it in place
+{
+  await A.ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: APP })
+  await A.page.locator('.side .ch', { hasText: 'general' }).click()
+  const bobsRow = A.page.locator('.msg', { has: A.page.locator('.body', { hasText: '밥이 보낸 메시지' }) }).first()
+  await bobsRow.hover()
+  await bobsRow.getByRole('button', { name: '인용', exact: true }).click()
+  await A.page.locator('.quote-draft', { hasText: '밥 님 메시지 인용: 밥이 보낸 메시지' }).waitFor()
+  await A.page.locator('.main .composer textarea').fill('인용 답장입니다')
+  await A.page.keyboard.press('Enter')
+  const reply = A.page.locator('.msg:not(.pending):not(.failed)', { has: A.page.locator('.body', { hasText: '인용 답장입니다' }) })
+  await reply.locator('.quote', { hasText: '밥이 보낸 메시지' }).waitFor()
+  assert.equal(await A.page.locator('.quote-draft').count(), 0, 'the quote goes with the message')
+  // Bob edits the original: the quote follows the edit
+  {
+    const tokB = await B.page.evaluate(() => localStorage.getItem('token'))
+    const generalId = (await json('POST', '/v1/rpc', tokB, { reqId: '949', listConversations: {} })).conversations.conversations.find(c => c.name === 'general').id
+    const original = await bobsRow.getAttribute('data-seq')
+    const r = await json('POST', '/v1/rpc', tokB, { reqId: '950', send: { conversationId: generalId, clientMsgId: '9501', plain: { edit: { targetSeq: original, content: { text: '밥이 보낸 메시지 (고침)' } } } } })
+    assert.ok(!r.error, JSON.stringify(r.error))
+    await reply.locator('.quote', { hasText: '밥이 보낸 메시지 (고침)' }).waitFor()
+  }
+  const bobsCopy = B.page.locator('.msg', { has: B.page.locator('.body', { hasText: '인용 답장입니다' }) })
+  await bobsCopy.locator('.quote', { hasText: '밥' }).filter({ hasText: '밥이 보낸 메시지' }).click()
+  await B.page.locator('.msg.flash', { hasText: '밥이 보낸 메시지' }).waitFor()
+
+  const target = A.page.locator('.msg', { has: A.page.locator('.body', { hasText: '말풍선으로 보이나요' }) }).first()
+  await target.hover()
+  await target.getByRole('button', { name: '링크 복사' }).click()
+  await A.page.getByText('링크를 복사했습니다').waitFor()
+  const link = await A.page.evaluate(() => navigator.clipboard.readText())
+  assert.match(link, /^http:\/\/localhost:\d+\/\?c=\d+&seq=\d+$/, link)
+  await A.page.locator('.main .composer textarea').fill(`여기 보세요 ${link}`)
+  await A.page.keyboard.press('Enter')
+  const pages = B.ctx.pages().length
+  await B.page.locator('.body a', { hasText: link }).last().click()
+  await B.page.locator('.msg.flash', { hasText: '말풍선으로 보이나요' }).waitFor()
+  assert.equal(B.ctx.pages().length, pages, 'a message link opens in place, not in a new tab')
+}
+console.log('✓ quote and message link: the reply shows and opens the original; a shared link jumps to the message in place')
+
 // E2EE channel: Alice adds Bob from the members panel (MLS Add + Welcome), then removes him (MLS Remove)
 await A.page.getByRole('button', { name: '채널 만들기' }).click()
 await A.page.getByPlaceholder('새 채널 이름').fill('secret')

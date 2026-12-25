@@ -2,7 +2,7 @@ import { memo, type ReactNode } from 'react'
 import type { Content } from '../gen/orbits/v1/timeline_pb'
 import { parseBlocks, parseInline, splitMentions, type Inline } from '../lib/text'
 import { Conversation_Kind } from '../gen/orbits/v1/timeline_pb'
-import { selectConversation, useStore } from '../store/client'
+import { openMessageLink, selectConversation, useStore } from '../store/client'
 import { ProfileTrigger } from './MemberProfile'
 
 function ChannelMention({ id, wsId, label }: { id: bigint; wsId?: string; label: string }) {
@@ -18,7 +18,9 @@ function renderInline(nodes: Inline[]): ReactNode[] {
       case 'code': return <code key={i}>{n.v}</code>
       case 'bold': return <strong key={i}>{renderInline(n.v)}</strong>
       case 'italic': return <em key={i}>{renderInline(n.v)}</em>
-      case 'link': return <a key={i} href={n.href} target="_blank" rel="noopener noreferrer nofollow">{n.v}</a>
+      // ORB-49: a link to a message on this server opens it here instead of a new tab
+      case 'link': return <a key={i} href={n.href} target="_blank" rel="noopener noreferrer nofollow"
+        onClick={e => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && openMessageLink(n.href)) e.preventDefault() }}>{n.v}</a>
     }
   })
 }
