@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { create } from '@bufbuild/protobuf'
-import { Button_Style, ContentSchema, Membership_Change, type Block, type Conversation, type Event } from '../gen/orbits/v1/timeline_pb'
+import { Button_Style, ContentSchema, Membership_Change, MessageStyle, type Block, type Conversation, type Event } from '../gen/orbits/v1/timeline_pb'
 import { foldAll, visiblePosts, type Msg } from '../lib/fold'
 import { formatSize } from '../lib/media'
 import { splitMentions, type Pick } from '../lib/text'
@@ -140,7 +140,7 @@ export function Timeline({ conv }: { conv: Conversation }) {
   }
 
   return (
-    <div className="feed timeline-feed" ref={feed} onScroll={onScroll} role="log" aria-live="polite">
+    <div className={`feed timeline-feed${conv.messageStyle === MessageStyle.BUBBLES ? ' bubbles' : ''}`} ref={feed} onScroll={onScroll} role="log" aria-live="polite">
       {(past ? !jump!.hasMore && !jump!.loading : tl && !tl.hasMore) && <div className="feed-top">{t('This is the start of the conversation')}</div>}
       {(past ? jump!.loading : tl?.loading) && <div className="feed-top">{t('Loading…')}</div>}
       {rows}
@@ -259,7 +259,7 @@ const MessageRow = memo(function MessageRow({ m, cont, ctx, readers }: { m: Msg;
   }
 
   return (
-    <div className={`msg${cont ? ' cont' : ''}${mentioned ? ' hl' : ''}${tapped ? ' tapped' : ''}`} data-seq={String(m.seq)}
+    <div className={`msg${cont ? ' cont' : ''}${mine ? ' mine' : ''}${mentioned ? ' hl' : ''}${tapped ? ' tapped' : ''}`} data-seq={String(m.seq)}
       tabIndex={alive && !editing ? 0 : undefined} onClick={e => { if (!(e.target as HTMLElement).closest('button, a, select, textarea, input')) setTapped(!tapped) }}>
       {cont ? <span className="gut">{formatTime(m.createdAt, true)}</span> : <ProfileAvatar id={m.senderId} ws={ctx.wsId} name={name(m.senderId)} presence={presence} encrypted={ctx.encrypted} />}
       <div className="msg-main">
@@ -405,7 +405,7 @@ export function ThreadPanel({ conv, rootSeq }: { conv: Conversation; rootSeq: bi
   return (
     <aside className="thread-panel" aria-label={t('Thread')}>
       <div className="top"><b>{t('Thread')}</b><div className="tools"><button onClick={closeThread} aria-label={t('Close the thread')}><Icon name="close" /></button></div></div>
-      <div className="feed">
+      <div className={`feed${conv.messageStyle === MessageStyle.BUBBLES ? ' bubbles' : ''}`}>
         {!root && <div className="feed-top">{t('Loading…')}</div>}
         {root && blocked.has(root.senderId) ? <BlockedRoot root={root} /> : shownRoot && <MessageRow m={shownRoot} cont={false} ctx={ctx} />}
         {replies.length > 0 && <div className="day">{t('{n} replies', { n: replies.length })}</div>}

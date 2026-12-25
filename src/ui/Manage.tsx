@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import type { Invite, InviteInfo } from '../gen/orbits/v1/auth_pb'
-import { Conversation_Kind, type Conversation } from '../gen/orbits/v1/timeline_pb'
+import { Conversation_Kind, MessageStyle, type Conversation } from '../gen/orbits/v1/timeline_pb'
 import {
   createInvite, deleteConversation, getState, hasScope, inviteLink, leaveConversation, listInvites, nameOf, notice,
-  openSafety, revokeInvite, updateConversation, useStore,
+  openSafety, revokeInvite, setMessageStyle, updateConversation, useStore,
 } from '../store/client'
-import { confirmDialog, promptDialog } from './dialog'
+import { choiceDialog, confirmDialog, promptDialog } from './dialog'
 import { Icon } from './Icon'
 import { locale, t } from '../i18n'
 
@@ -82,6 +82,13 @@ export function ConversationMenu({ conv, label }: { conv: Conversation; label: s
   const close = (e: { currentTarget: HTMLElement }) => e.currentTarget.closest('details')?.removeAttribute('open')
   const items: [string, () => void][] = []
   if (conv.e2ee) items.push([t('Safety numbers…'), () => openSafety(id)])
+  // ORB-50: your own choice for this conversation, synced to your other devices; other members keep theirs
+  items.push([t('Message style…'), async () => {
+    const current = conv.messageStyle === MessageStyle.BUBBLES ? MessageStyle.BUBBLES : MessageStyle.LIST
+    const v = await choiceDialog({ title: t('Message style'), body: t('Only you see this style. Your other devices use it too.'), confirm: t('Save'), value: String(current),
+      choices: [{ value: String(MessageStyle.LIST), label: t('List') }, { value: String(MessageStyle.BUBBLES), label: t('Chat bubbles') }] })
+    if (v !== null && Number(v) !== current) void run(setMessageStyle(id, Number(v) as MessageStyle))
+  }])
   if (!isDm && !conv.selfChat && (canManage || conv.kind === Conversation_Kind.GROUP)) {
     items.push([t('Rename'), async () => {
       const name = await promptDialog({ title: t('Rename'), label: t('New name'), value: conv.name, confirm: t('Change') })
