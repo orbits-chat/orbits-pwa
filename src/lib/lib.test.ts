@@ -2,7 +2,7 @@ import { create } from '@bufbuild/protobuf'
 import { describe, expect, it } from 'vitest'
 import { EventSchema, MentionSchema, type Event } from '../gen/orbits/v1/timeline_pb'
 import { fold, foldAll, visiblePosts } from './fold'
-import { applyInlineFormat, buildMentions, firstPreviewUrl, mentionQuery, parseBlocks, parseInline, safeHref, splitMentions, type Pick } from './text'
+import { applyInlineFormat, buildMentions, firstPreviewUrl, mentionQuery, messageLinkPath, parseBlocks, parseInline, parseMessageLink, safeHref, splitMentions, type Pick } from './text'
 
 const ev = (seq: number, sender: number, kind: Record<string, unknown>): Event =>
   create(EventSchema, { conversationId: 1n, seq: BigInt(seq), senderId: BigInt(sender), body: { case: 'plain', value: { kind } } } as never)
@@ -213,5 +213,29 @@ describe('composer formatting (ORB-2)', () => {
     expect(after.text).toBe('안녕 @민아 오늘 `😀` 회의')
     expect(buildMentions(after.text, picks)[0].offset).toBe(new TextEncoder().encode('안녕 ').length)
     expect(after.text.slice(after.start, after.end)).toBe('😀')
+  })
+})
+
+describe('message links and quotes (ORB-49)', () => {
+  const origin = 'https://web.orbits-chat.team'
+  it('round-trips a link to a message and to a thread reply', () => {
+    expect(messageLinkPath({ convId: '12', seq: '34' })).toBe('/?c=12&seq=34')
+    expect(messageLinkPath({ convId: '12', seq: '40', thread: '34' })).toBe('/?c=12&seq=40&thread=34')
+    expect(messageLinkPath({ convId: '12', seq: '34', thread: '34' })).toBe('/?c=12&seq=34') // the root itself
+    expect(parseMessageLink(origin + '/?c=12&seq=40&thread=34', origin)).toEqual({ convId: '12', seq: '40', thread: '34' })
+    expect(parseMessageLink(origin + '/?seq=34&c=12', origin)).toEqual({ convId: '12', seq: '34', thread: undefined })
+  })
+  it('ignores other servers, paths and malformed ids', () => {
+    expect(parseMessageLink('https://evil.example/?c=12&seq=34', origin)).toBeNull()
+    expect(parseMessageLink(origin + '/admin/?c=12&seq=34', origin)).toBeNull()
+    expect(parseMessageLink(origin + '/?c=12', origin)).toBeNull()
+    expect(parseMessageLink(origin + '/?c=0&seq=34', origin)).toBeNull()
+    expect(parseMessageLink(origin + '/?c=12&seq=3e4', origin)).toBeNull()
+    expect(parseMessageLink(origin + '/?c=12&seq=34&thread=x', origin)).toBeNull()
+    expect(parseMessageLink('not a url', origin)).toBeNull()
+  })
+  it('keeps the quoted seq on the folded message', () => {
+    const m = foldAll([ev(1, 1, msg('hi')), ev(2, 2, { case: 'message', value: { content: { text: 'quoted' }, replyToSeq: 1n } })]).top
+    expect(m.map(x => x.replyToSeq)).toEqual([undefined, 1n])
   })
 })

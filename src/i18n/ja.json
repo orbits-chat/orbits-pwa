@@ -1,4 +1,12 @@
 {
+ "Quote": "引用",
+ "Link copied": "リンクをコピーしました",
+ "Could not copy the link": "リンクをコピーできませんでした",
+ "Original message": "元のメッセージ",
+ "Go to the quoted message": "引用元のメッセージへ移動",
+ "Quoting {name}": "{name} さんのメッセージを引用",
+ "Stop quoting": "引用をやめる",
+ "You cannot open this message.": "このメッセージは開けません。",
  "Message style…": "メッセージの表示…",
  "Message style": "メッセージの表示",
  "Only you see this style. Your other devices use it too.": "この表示は自分だけに適用され、自分の他のデバイスにも反映されます。",

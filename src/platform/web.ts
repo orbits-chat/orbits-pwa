@@ -45,13 +45,13 @@ async function subscribe(vapidPublicKey: string): Promise<PushSubscriptionInfo |
   }
 }
 
-function openTargetFromUrl(): { convId: string; seq?: string } | null {
+function openTargetFromUrl(): { convId: string; seq?: string; thread?: string } | null {
   const q = new URLSearchParams(location.search)
   const convId = q.get('c')
   if (!convId || !/^\d+$/.test(convId)) return null
   history.replaceState(null, '', location.pathname) // consume the deep link
-  const seq = q.get('seq') ?? undefined
-  return { convId, seq: seq && /^\d+$/.test(seq) ? seq : undefined }
+  const seq = q.get('seq') ?? undefined, thread = q.get('thread') ?? undefined
+  return { convId, seq: seq && /^\d+$/.test(seq) ? seq : undefined, thread: thread && /^\d+$/.test(thread) ? thread : undefined }
 }
 
 export const webPlatform: Platform = {

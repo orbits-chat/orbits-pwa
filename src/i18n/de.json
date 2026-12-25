@@ -1,4 +1,12 @@
 {
+ "Quote": "Zitieren",
+ "Link copied": "Link kopiert",
+ "Could not copy the link": "Link konnte nicht kopiert werden",
+ "Original message": "Ursprüngliche Nachricht",
+ "Go to the quoted message": "Zur zitierten Nachricht",
+ "Quoting {name}": "Zitat von {name}",
+ "Stop quoting": "Zitat entfernen",
+ "You cannot open this message.": "Diese Nachricht kann nicht geöffnet werden.",
  "Message style…": "Nachrichtenstil…",
  "Message style": "Nachrichtenstil",
  "Only you see this style. Your other devices use it too.": "Nur du siehst diesen Stil. Deine anderen Geräte übernehmen ihn.",

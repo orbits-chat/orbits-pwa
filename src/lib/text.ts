@@ -188,3 +188,21 @@ function count(nodes: (Rendered | Inline)[], target: string): number {
   return nodes.reduce((sum, n) => sum + (JSON.stringify(n) === target ? 1
     : n.t === 'para' || n.t === 'bold' || n.t === 'italic' ? count(n.v, target) : 0), 0)
 }
+
+/** ORB-49: a link to one message, `<origin>/?c=<conversation>&seq=<seq>[&thread=<root>]`, as the app opens it. */
+export interface MessageLink { convId: string; seq: string; thread?: string }
+
+export function messageLinkPath(l: MessageLink): string {
+  return `/?c=${l.convId}&seq=${l.seq}${l.thread && l.thread !== l.seq ? `&thread=${l.thread}` : ''}`
+}
+
+/** The message a link points to when it belongs to this server (same origin, root path), else null. */
+export function parseMessageLink(href: string, origin: string): MessageLink | null {
+  let u: URL
+  try { u = new URL(href) } catch { return null }
+  if (u.origin !== origin || u.pathname !== '/') return null
+  const id = /^[1-9]\d{0,18}$/
+  const c = u.searchParams.get('c') ?? '', seq = u.searchParams.get('seq') ?? '', thread = u.searchParams.get('thread') ?? undefined
+  if (!id.test(c) || !id.test(seq) || (thread !== undefined && !id.test(thread))) return null
+  return { convId: c, seq, thread }
+}

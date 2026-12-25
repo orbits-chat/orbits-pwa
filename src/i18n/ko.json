@@ -1,4 +1,12 @@
 {
+ "Quote": "인용",
+ "Link copied": "링크를 복사했습니다",
+ "Could not copy the link": "링크를 복사하지 못했습니다",
+ "Original message": "원본 메시지",
+ "Go to the quoted message": "인용한 메시지로 이동",
+ "Quoting {name}": "{name} 님 메시지 인용",
+ "Stop quoting": "인용 취소",
+ "You cannot open this message.": "이 메시지를 열 수 없습니다.",
  "Message style…": "메시지 스타일…",
  "Message style": "메시지 스타일",
  "Only you see this style. Your other devices use it too.": "이 스타일은 나에게만 적용되며, 내 다른 기기에도 같이 적용됩니다.",

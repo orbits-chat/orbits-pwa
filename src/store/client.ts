@@ -15,7 +15,7 @@ import { version as APP_VERSION } from '../../package.json'
 import { DeleteAccountSchema } from '../gen/orbits/v1/admin_pb'
 import { Error_Code, PresenceStatus, SendSchema, Typing_Kind, type ServerFrame } from '../gen/orbits/v1/frame_pb'
 import { Conversation_Kind, ConversationSchema, MessageStyle, PlainSchema, type Conversation, type Event, type Plain, type User } from '../gen/orbits/v1/timeline_pb'
-import { buildMentions, randomU64, type Pick } from '../lib/text'
+import { buildMentions, messageLinkPath, parseMessageLink, randomU64, type Pick } from '../lib/text'
 import { platform } from '../platform'
 import { LOCALES, locale, pickLocale, setLocale, t, type Locale } from '../i18n'
 import {
@@ -92,6 +92,7 @@ export interface State {
   notif?: NotificationSettings
   e2eeBlocked: boolean // another tab or window of this browser owns the MLS state
   joinedWorkspace?: string // just joined: the UI offers a notification preset (ORB-54)
+  quoting?: { convId: string; seq: string; thread?: string } // the message the next send quotes (ORB-49)
 }
 
 const initial: State = {
@@ -295,7 +296,7 @@ async function startSession(token: string, deviceId: bigint) {
     platform.onInput(() => presenceActivity(true)),
     platform.onDecryptRequest((convId, seq) => textForPush(convId, seq)),
     platform.onOpenConversation(t => {
-      if (state.convs.has(t.convId)) void (t.seq ? jumpTo(t.convId, BigInt(t.seq)) : selectConversation(t.convId))
+      if (state.convs.has(t.convId)) void openMessage(t)
       else pendingOpen = t.convId // not known yet: opened after the conversation list arrives
     }),
   )
@@ -728,10 +729,42 @@ const toMentions = (text: string, picks: Pick[]): OutboxItem['mentions'] =>
 export async function sendMessage(convId: string, text: string, picks: Pick[] = [], threadRootSeq?: bigint, attachments: OutboxAttachment[] = []) {
   stopTyping(convId)
   if (!threadRootSeq && state.jump?.convId === convId) set({ jump: undefined }) // show where the message goes
+  const thread = threadRootSeq ? key(threadRootSeq) : undefined
+  const q = state.quoting
+  const replyToSeq = q && q.convId === convId && q.thread === thread ? q.seq : undefined
+  if (replyToSeq) set({ quoting: undefined })
   await enqueue({
-    convId, kind: 'message', text, mentions: toMentions(text, picks), threadRootSeq: threadRootSeq ? key(threadRootSeq) : undefined,
+    convId, kind: 'message', text, mentions: toMentions(text, picks), threadRootSeq: thread, replyToSeq,
     attachments: attachments.length ? attachments : undefined,
   })
+}
+
+/** ORB-49: the next message sent where `thread` is (undefined: the main timeline) quotes this one. */
+export function quoteMessage(convId: string, seq: bigint, thread?: bigint) {
+  set({ quoting: { convId, seq: key(seq), thread: thread ? key(thread) : undefined } })
+}
+export function clearQuote() { set({ quoting: undefined }) }
+
+/** ORB-49: a shareable link to one message on this server. */
+export const messageLink = (convId: string, seq: bigint, thread?: bigint) =>
+  platform.appLink(messageLinkPath({ convId, seq: key(seq), thread: thread ? key(thread) : undefined }))
+
+/** Opens a message: jumps to it, or to its thread root and opens the thread. */
+export async function openMessage(target: { convId: string; seq?: string; thread?: string }) {
+  if (!state.convs.has(target.convId)) return notice(t('You cannot open this message.'))
+  if (target.thread) {
+    await jumpTo(target.convId, BigInt(target.thread))
+    await openThread(target.convId, BigInt(target.thread))
+  } else if (target.seq) await jumpTo(target.convId, BigInt(target.seq))
+  else await selectConversation(target.convId)
+}
+
+/** A link in a message: true when it points to a message on this server and the app opened it in place. */
+export function openMessageLink(href: string): boolean {
+  const l = parseMessageLink(href, new URL(platform.appLink('/')).origin)
+  if (!l) return false
+  void openMessage(l)
+  return true
 }
 
 /** Edits keep text and mentions only; attachments cannot change (CG 8). */
@@ -789,7 +822,7 @@ function plainOf(o: OutboxItem): MessageInitShape<typeof PlainSchema> {
     case 'delete': return { kind: { case: 'delete', value: { targetSeq: target } } }
     case 'reaction': return { kind: { case: 'reaction', value: { targetSeq: target, emoji: o.emoji, removed: o.removed } } }
     case 'action': return { kind: { case: 'action', value: { targetSeq: target, actionId: o.actionId, value: o.value } } }
-    default: return { kind: { case: 'message', value: { content: content(), threadRootSeq: BigInt(o.threadRootSeq ?? '0') } } }
+    default: return { kind: { case: 'message', value: { content: content(), threadRootSeq: BigInt(o.threadRootSeq ?? '0'), replyToSeq: BigInt(o.replyToSeq ?? '0') } } }
   }
 }
 
