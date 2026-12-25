@@ -275,7 +275,7 @@ const MessageRow = memo(function MessageRow({ m, cont, ctx, readers }: { m: Msg;
             onSubmit={(text, picks) => { void editMessage(ctx.convId, m.seq, text, picks); setEditing(false) }}
             onCancel={() => setEditing(false)}
           />
-        ) : (
+        ) : alive && !m.edited && !m.content!.text.trim() ? null /* images or files only: no empty body (or bubble) above them */ : (
           <div className="body">
             {alive ? <MessageText content={m.content!} nameOf={name} wsId={ctx.wsId} encrypted={ctx.encrypted} />
               : m.moderationReason ? <span className="del">{t('Deleted by a moderator')} · {m.moderationReason}</span>
