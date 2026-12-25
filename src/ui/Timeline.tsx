@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { create } from '@bufbuild/protobuf'
-import { Button_Style, ContentSchema, Membership_Change, MessageStyle, type Block, type Conversation, type Event } from '../gen/orbits/v1/timeline_pb'
+import { Button_Style, ContentSchema, Membership_Change, MessageStyle, type Block, type Content, type Conversation, type Event } from '../gen/orbits/v1/timeline_pb'
 import { foldAll, visiblePosts, type Msg } from '../lib/fold'
 import { formatSize } from '../lib/media'
 import { splitMentions, type Pick } from '../lib/text'
@@ -350,21 +350,43 @@ function heldEvent(s: State, convId: string, seq: bigint): Event | undefined {
 }
 
 /** A short line for a quoted message: its text, else its first attachment's name. */
-function snippet(e: Event): string | undefined {
-  if (e.body.case !== 'plain' || e.body.value.kind.case !== 'message') return undefined
-  const c = e.body.value.kind.value.content
+function snippet(c?: Content): string {
   const text = c?.text.replace(/\s+/g, ' ').trim()
-  return text ? (text.length > 140 ? `${text.slice(0, 140)}…` : text) : c?.attachments[0]?.name
+  return text ? (text.length > 140 ? `${text.slice(0, 140)}…` : text) : c?.attachments[0]?.name ?? ''
+}
+
+/**
+ * What a held message shows now, as one string so the store selector stays stable: "" = not held here,
+ * "\u0000" = deleted, else "<sender id>\u0000<latest text>".
+ */
+function quoteLine(s: State, convId: string, seq: bigint): string {
+  const e = heldEvent(s, convId, seq)
+  if (!e) return ''
+  if (e.body.case !== 'plain' || e.body.value.kind.case !== 'message') return '\u0000'
+  let content = e.body.value.kind.value.content, latest = 0n
+  const held = [s.timelines.get(convId)?.events, s.jump?.convId === convId ? s.jump.events : undefined,
+    ...[...s.threadEvents].filter(([k]) => k.startsWith(`${convId}:`)).map(([, v]) => v)]
+  for (const events of held) for (const x of events?.values() ?? []) {
+    if (x.senderId !== e.senderId || x.body.case !== 'plain') continue
+    const k = x.body.value.kind
+    if (k.case === 'delete' && k.value.targetSeq === seq) return '\u0000'
+    if (k.case === 'edit' && k.value.targetSeq === seq && x.seq > latest) { latest = x.seq; content = k.value.content }
+  }
+  return `${e.senderId}\u0000${snippet(content)}`
 }
 
 /** ORB-49: the quoted message above a reply; it opens the original. */
 function QuotedMessage({ convId, wsId, seq }: { convId: string; wsId: string; seq: bigint }) {
-  const e = useStore(s => heldEvent(s, convId, seq))
+  const line = useStore(s => quoteLine(s, convId, seq))
+  const root = useStore(s => {
+    const e = heldEvent(s, convId, seq)
+    return e?.body.case === 'plain' && e.body.value.kind.case === 'message' ? e.body.value.kind.value.threadRootSeq : 0n
+  })
   useStore(s => s.members)
-  const posted = e?.body.case === 'plain' && e.body.value.kind.case === 'message' ? e.body.value.kind.value : undefined
-  const thread = posted?.threadRootSeq ? String(posted.threadRootSeq) : undefined
-  const who = e && posted ? nameOf(getState(), wsId, e.senderId) : undefined
-  const text = e ? (posted ? snippet(e) : t('This message was deleted')) : t('Original message')
+  const thread = root ? String(root) : undefined
+  const [sender, latest] = line.split('\u0000')
+  const who = sender ? nameOf(getState(), wsId, BigInt(sender)) : undefined
+  const text = !line ? t('Original message') : !sender ? t('This message was deleted') : latest
   return (
     <button className="quote" onClick={() => void openMessage({ convId, seq: String(seq), thread })} aria-label={t('Go to the quoted message')}>
       {who && <b>{who}</b>}<span>{text}</span>
@@ -375,12 +397,13 @@ function QuotedMessage({ convId, wsId, seq }: { convId: string; wsId: string; se
 /** ORB-49: what the next message here quotes, with a way to drop it. */
 export function QuoteDraft({ convId, wsId, thread }: { convId: string; wsId: string; thread?: bigint }) {
   const q = useStore(s => s.quoting)
-  const e = useStore(s => (q ? heldEvent(s, q.convId, BigInt(q.seq)) : undefined))
+  const line = useStore(s => (q ? quoteLine(s, q.convId, BigInt(q.seq)) : ''))
   if (!q || q.convId !== convId || q.thread !== (thread ? String(thread) : undefined)) return null
-  const who = e ? nameOf(getState(), wsId, e.senderId) : ''
+  const [sender, latest] = line.split('\u0000')
+  const who = sender ? nameOf(getState(), wsId, BigInt(sender)) : ''
   return (
     <div className="quote-draft" role="status">
-      <Icon name="quote" /><span>{t('Quoting {name}', { name: who })}{e && snippet(e) ? `: ${snippet(e)}` : ''}</span>
+      <Icon name="quote" /><span>{t('Quoting {name}', { name: who })}{latest ? `: ${latest}` : ''}</span>
       <button onClick={clearQuote} aria-label={t('Stop quoting')} title={t('Stop quoting')}>✕</button>
     </div>
   )
