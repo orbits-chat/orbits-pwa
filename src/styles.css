@@ -52,7 +52,7 @@ input, textarea { font: inherit; color: var(--tx); }
 .ch.on { background: var(--sel); color: var(--tx); }
 .ch.unread { color: var(--tx); font-weight: 600; }
 .ch .h { width: 16px; text-align: center; color: var(--tx3); flex: none; }
-.ch .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ch .nm, .chip .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ch .n { margin-left: auto; background: var(--busy); color: #fff; font-size: 11px; font-weight: 600; border-radius: 9px; padding: 0 6px; }
 .ch .lock { margin-left: auto; font-size: 11px; opacity: .6; }
 .inline-form { padding: 4px 8px; }
@@ -316,7 +316,7 @@ button.blk:hover:not(:disabled) { border-color: var(--brand); }
 .invite-made p { margin: 0; color: var(--tx2); font-size: 13px; }
 .invite-made code { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; background: var(--bg0); padding: 4px 8px; border-radius: 6px; overflow-wrap: anywhere; }
 .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
-.chip { font-size: 12px; padding: 2px 8px; border-radius: 10px; background: var(--sel); color: var(--tx); }
+.chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; font-size: 12px; padding: 4px 9px 4px 4px; border-radius: 12px; background: var(--sel); color: var(--tx); }
 .picker-actions { margin-top: 6px; }
 .picker-actions .send { margin-left: 0; font-size: 12px; }
 .mem { position: relative; }
@@ -477,7 +477,6 @@ dialog.dialog { bottom: max(0px, calc(100% - var(--app-height))); }
 .channel-form .choices label:has(:checked) { color: var(--brand2); font-weight: 600; }
 .channel-form input { accent-color: var(--brand); }
 .channel-form label > :is(input:not([type]), textarea) { font-size: 16px; min-width: 0; color: var(--tx); }
-.channel-form .chip { overflow-wrap: anywhere; }
 .channel-form button { min-height: 36px; }
 .workspace-dialog .picker { max-height: 40vh; overflow: auto; }
 .workspace-avatar { flex: none; width: 38px; height: 38px; display: grid; place-items: center; background: var(--bg2); border-radius: 10px; overflow: hidden; }

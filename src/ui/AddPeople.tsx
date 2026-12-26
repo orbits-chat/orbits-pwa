@@ -11,6 +11,17 @@ const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e))
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 const MAX_EMAILS = 20 // the server's limit per invite
 
+function MemberChips({ wsId, ids, onChange }: { wsId: string; ids: bigint[]; onChange(ids: bigint[]): void }) {
+  if (!ids.length) return null
+  return <div className="chips">{ids.map(id => {
+    const name = nameOf(getState(), wsId, id)
+    return <button key={String(id)} type="button" className="chip" title={t('Take out')}
+      aria-label={`${t('Take out')}: ${name}`} onClick={() => onChange(ids.filter(x => x !== id))}>
+      <Avatar id={id} ws={wsId} name={name} /><span className="nm">{name}</span>✕
+    </button>
+  })}</div>
+}
+
 /** Member search: pick one or more people, then act (start a DM or group, add to a conversation). */
 export function MemberPicker({ wsId, action, e2eeOption, exclude = [], initial, onDone, onClose, onInvite }: {
   wsId: string; action: string; e2eeOption?: boolean; exclude?: bigint[]; initial?: bigint[]
@@ -33,11 +44,7 @@ export function MemberPicker({ wsId, action, e2eeOption, exclude = [], initial, 
   const pick = (id: bigint) => { setPicked([...picked, id]); setQ('') }
   return (
     <div className="inline-form">
-      {picked.length > 0 && (
-        <div className="chips">
-          {picked.map(id => <button key={String(id)} className="chip" onClick={() => setPicked(picked.filter(x => x !== id))} title={t('Take out')}>{name(id)} ✕</button>)}
-        </div>
-      )}
+      <MemberChips wsId={wsId} ids={picked} onChange={setPicked} />
       <input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder={t('Find by name or handle')} aria-label={t('Find members')}
         onKeyDown={e => {
           if (e.key === 'Escape') { e.preventDefault(); onClose() }
@@ -107,9 +114,7 @@ export function CreateChannelDialog({ wsId, me, first, onClose }: {
         <div className="dialog-head"><strong>{t('Initial members')}</strong>
           <button type="button" className="ghost" disabled={busy} onClick={() => setPicking(true)}>{t('Add members')}</button>
         </div>
-        {members.length > 0 && <div className="chips">{members.map(id => (
-          <button key={String(id)} type="button" className="chip" title={t('Take out')} onClick={() => setMembers(members.filter(m => m !== id))}>{nameOf(getState(), wsId, id)} ✕</button>
-        ))}</div>}
+        <MemberChips wsId={wsId} ids={members} onChange={setMembers} />
         {error && <div className="err" role="alert">{error}</div>}
         <div className="dialog-actions">
           <button type="button" className="ghost" disabled={busy} onClick={close}>{t('Cancel')}</button>
