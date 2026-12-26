@@ -1,4 +1,6 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
+import { rest } from '../api/rest'
+import { ServerPolicySchema } from '../gen/orbits/v1/admin_pb'
 import { t } from '../i18n'
 import { login, signup, useStore } from '../store/client'
 import { ThemeButton } from './common'
@@ -6,6 +8,12 @@ import logo from '../../branding/prod/web/icon-192.png'
 
 export function Login({ notice }: { notice?: string }) {
   const invite = useStore(s => s.pendingInvite)
+  const [publicServer, setPublicServer] = useState(false)
+  useEffect(() => {
+    let active = true
+    void rest('GET', '/v1/auth/policy', ServerPolicySchema).then(p => { if (active) setPublicServer(p.publicServer) }).catch(() => {}) // Older servers require a handle.
+    return () => { active = false }
+  }, [])
   const params = new URLSearchParams(window.location.search)
   const workspaceSignup = !invite && params.get('createWorkspace') === '1' && params.get('signup') === '1'
   const [mode, setMode] = useState<'login' | 'signup'>(invite || workspaceSignup ? 'signup' : 'login')
@@ -20,7 +28,7 @@ export function Login({ notice }: { notice?: string }) {
     setError(undefined)
     try {
       if (mode === 'login') await login(f.handle.trim(), f.password)
-      else await signup({ ...f, handle: f.handle.trim(), email: f.email.trim(), inviteCode: f.inviteCode.trim() })
+      else await signup({ ...f, handle: publicServer ? '' : f.handle.trim(), email: f.email.trim(), inviteCode: f.inviteCode.trim() })
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err))
     } finally {
@@ -39,10 +47,10 @@ export function Login({ notice }: { notice?: string }) {
           ? (mode === 'login' ? t('Sign in to create a workspace.') : t('Sign up to create a workspace.'))
           : (mode === 'login' ? t('Sign in to your account.') : t('Create a new account.'))}</p>
         {invite && <p className="muted">{t('You have been invited.')} {mode === 'login' ? t('Sign in to join the workspace.') : t('Sign up to join the workspace.')}</p>}
-        <label>{t('Handle')}<input required autoComplete="username" autoCapitalize="none" {...field('handle')} /></label>
+        {(!publicServer || mode === 'login') && <label>{publicServer ? `${t('Email')} / ${t('Handle')}` : t('Handle')}<input required autoComplete="username" autoCapitalize="none" {...field('handle')} /></label>}
         {mode === 'signup' && (
           <>
-            <label>{t('Display name')}<input required autoComplete="name" {...field('displayName')} /></label>
+            <label>{t('Display name')}<input required pattern={publicServer ? '.*\\S.*' : undefined} maxLength={64} autoComplete="name" {...field('displayName')} /></label>
             <label>{t('Email')}<input required type="email" autoComplete="email" {...field('email')} /></label>
           </>
         )}

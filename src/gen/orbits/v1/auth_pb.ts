@@ -23,13 +23,15 @@ export const file_orbits_v1_auth: GenFile = /*@__PURE__*/
  */
 export type SignupRequest = Message<"orbits.v1.SignupRequest"> & {
   /**
-   * [a-z0-9_.-]{2,32}, unique per server
+   * [a-z0-9_.-]{2,32}, unique per server; omit on public servers for an assigned handle
    *
    * @generated from field: string handle = 1;
    */
   handle: string;
 
   /**
+   * required on public servers; need not be unique
+   *
    * @generated from field: string display_name = 2;
    */
   displayName: string;
@@ -82,6 +84,8 @@ export const SignupRequestSchema: GenMessage<SignupRequest> = /*@__PURE__*/
  */
 export type LoginRequest = Message<"orbits.v1.LoginRequest"> & {
   /**
+   * handle on all servers, or email on public servers
+   *
    * @generated from field: string handle = 1;
    */
   handle: string;
