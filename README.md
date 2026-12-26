@@ -43,6 +43,10 @@ CI (`.github/workflows/ci.yml`) runs type checks, unit tests, the build and end-
 match the root `package.json` version and push a `vX.Y.Z` tag (e.g. `v0.1.1` publishes image `0.1.1`). That tag
 publishes the web image only, not signed desktop installers.
 
+The web app checks `GET /v1/pwa/version` before sign-in and while open. When the server announces a newer stable
+version than the loaded bundle, the app offers a reload; it never reloads automatically. Announce the version
+only after the matching web image is live. Servers without the endpoint or without an announcement show no notice.
+
 ## Deployment behind your own proxy
 
 The server sends no CORS headers, so the PWA must be served from the API's origin (GUIDE 2):

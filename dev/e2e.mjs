@@ -3,6 +3,7 @@ import { chromium, devices as deviceProfiles } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { execSync, spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+import { checkPwaUpdate } from './pwa-update-e2e.mjs'
 const compose = cmd => execSync(`docker compose --env-file .env.orbits -f compose.yaml ${cmd}`, { cwd: fileURLToPath(new URL('.', import.meta.url)), stdio: 'ignore' })
 
 const APP = process.env.APP ?? 'http://localhost:5173' // or the image: APP=http://localhost:28090
@@ -43,6 +44,8 @@ const json = async (method, path, token, body) => {
   if (!r.ok) throw new Error(`${method} ${path} ${r.status} ${t}`)
   return t ? JSON.parse(t) : {}
 }
+
+await checkPwaUpdate(browser, APP)
 
 // --- Alice: is this the first account on the server? then she signs up without an invite and becomes admin
 const A = await newUser()

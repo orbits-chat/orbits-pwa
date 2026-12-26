@@ -1,4 +1,7 @@
 {
+ "Version {version} is available.": "新しいバージョン {version} が利用できます。",
+ "Reload to update": "再読み込みして更新",
+ "Later": "後で",
  "Quote": "引用",
  "Link copied": "リンクをコピーしました",
  "Could not copy the link": "リンクをコピーできませんでした",

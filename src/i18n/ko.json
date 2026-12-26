@@ -1,4 +1,7 @@
 {
+ "Version {version} is available.": "새 버전 {version}을 사용할 수 있어요.",
+ "Reload to update": "새로고침하여 업데이트",
+ "Later": "나중에",
  "Quote": "인용",
  "Link copied": "링크를 복사했습니다",
  "Could not copy the link": "링크를 복사하지 못했습니다",
