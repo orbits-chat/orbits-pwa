@@ -159,6 +159,7 @@ input, textarea { font: inherit; color: var(--tx); }
 .toast button { color: var(--tx3); }
 .pwa-update { top: max(16px, env(safe-area-inset-top)); bottom: auto; flex-wrap: wrap; width: max-content; }
 .pwa-update button { color: var(--tx); }
+.pwa-update-notes { white-space: pre-wrap; overflow-wrap: anywhere; max-width: min(60ch, 80vw); max-height: 35dvh; overflow: auto; margin: 6px 0 0; }
 .download-shelf { position: fixed; z-index: 10; inset-inline-end: 12px; bottom: min(74px, calc(var(--app-height) * .2)); width: min(320px, calc(100% - 24px)); max-height: calc(var(--app-height) * .38); overflow: auto; background: var(--bg1); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px #0004; }
 .download-status { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; }
 .download-status + .download-status { border-top: 1px solid var(--line); }
