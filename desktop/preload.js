@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld('spaceDesktop', {
   os: process.platform,
   setBadge: n => ipcRenderer.send('badge', n),
   focus: () => ipcRenderer.send('focus'),
+  notify: (title, body, tag) => ipcRenderer.invoke('notification:show', title, body, tag),
   openExternal: url => ipcRenderer.send('open-external', url),
   saveDownload: (bytes, name) => ipcRenderer.invoke('download:save', bytes, name),
   openDownload: (token, inFolder) => ipcRenderer.invoke('download:open', token, inFolder),

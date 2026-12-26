@@ -1,6 +1,8 @@
 // Everything that differs between the browser and a desktop shell (Electron, Tauri) lives behind this interface.
 // The rest of the app never touches window/localStorage/document directly, so a port adds one file here.
 
+export interface OpenTarget { convId: string; seq?: string; thread?: string }
+
 export interface Platform {
   /** Base URL of the orbits server: '' for same origin (web), 'https://chat.example.com' for desktop shells. */
   apiBase: string
@@ -14,8 +16,6 @@ export interface Platform {
   isActive(): boolean
   /** Called on focus/blur/visibility changes. */
   onActiveChange(cb: (active: boolean) => void): () => void
-  /** Called on keyboard/pointer input, for presence. */
-  onInput(cb: () => void): () => void
   /** Called when the network comes back, to reconnect at once. */
   onOnline(cb: () => void): () => void
   setBadge(count: number): void
@@ -55,7 +55,7 @@ export interface Platform {
    */
   notify?(n: { title: string; body: string; tag: string; onClick(): void }): void
   /** Called with a conversation to open: at start (from the URL) and when a notification is clicked. */
-  onOpenConversation(cb: (target: { convId: string; seq?: string; thread?: string }) => void): () => void
+  onOpenConversation(cb: (target: OpenTarget) => void): () => void
 }
 
 export interface PushSubscriptionInfo {

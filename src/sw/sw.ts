@@ -10,7 +10,7 @@ interface ExtendableEvent extends Event { waitUntil(p: Promise<unknown>): void }
 interface FetchEvent extends ExtendableEvent { request: Request; respondWith(r: Promise<Response>): void }
 interface PushEvent extends ExtendableEvent { data: { json(): unknown } | null }
 interface NotificationEvent extends ExtendableEvent { notification: Notification & { data: Payload } }
-interface WindowClient { focused: boolean; visibilityState: string; postMessage(m: unknown, t?: Transferable[]): void; focus(): Promise<unknown> }
+interface WindowClient { url: string; focused: boolean; visibilityState: string; postMessage(m: unknown, t?: Transferable[]): void; focus(): Promise<unknown> }
 const sw = self as unknown as {
   addEventListener(type: string, fn: (e: never) => void): void
   skipWaiting(): Promise<void>
@@ -23,7 +23,7 @@ const sw = self as unknown as {
 interface Payload {
   kind?: string; workspaceId?: string; conversationId?: string; seq?: string; senderId?: string
   title?: string; body?: string; badge?: number; collapseKey?: string; silent?: boolean; highPriority?: boolean; e2ee?: boolean
-  threadRootSeq?: string // on READ: only this thread was read (ORB-44)
+  threadRootSeq?: string // thread reply or thread-only read (ORB-44)
 }
 
 const SHELL = 'orbits-shell-v1'
@@ -189,12 +189,28 @@ sw.addEventListener('notificationclick', (event: NotificationEvent) => {
   const p = event.notification.data || {}
   event.waitUntil((async () => {
     const wins = await sw.clients.matchAll({ type: 'window', includeUncontrolled: true })
-    if (p.conversationId && wins[0]) {
-      wins[0].postMessage({ type: 'open', convId: p.conversationId, seq: p.seq })
-      return wins[0].focus()
+    // Admin and onboarding pages share the origin but cannot route chat notifications.
+    const app = wins.find(w => new URL(w.url).pathname === '/')
+    const query = new URLSearchParams()
+    if (p.conversationId) {
+      query.set('c', p.conversationId)
+      if (p.seq) query.set('seq', p.seq)
+      if (p.threadRootSeq) query.set('thread', p.threadRootSeq)
     }
-    const url = p.conversationId ? `/?c=${p.conversationId}${p.seq ? `&seq=${p.seq}` : ''}` : '/'
-    return wins[0] ? wins[0].focus() : sw.clients.openWindow(url)
+    if (app) {
+      try {
+        await app.focus()
+        if (!p.conversationId) return
+        const channel = new MessageChannel()
+        const received = new Promise<boolean>(resolve => {
+          const timeout = setTimeout(() => resolve(false), 1500)
+          channel.port1.onmessage = () => { clearTimeout(timeout); resolve(true) }
+        })
+        app.postMessage({ type: 'open', convId: p.conversationId, seq: p.seq, thread: p.threadRootSeq }, [channel.port2])
+        if (await received) return
+      } catch { /* The client closed or could not be focused. */ }
+    }
+    return sw.clients.openWindow(query.size ? `/?${query}` : '/')
   })())
 })
 

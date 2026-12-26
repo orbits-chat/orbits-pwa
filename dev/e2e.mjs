@@ -1243,6 +1243,26 @@ await B.page.goto(APP)
 await B.page.locator('.side .ch', { hasText: 'general' }).waitFor()
 console.log('✓ service worker shows pushes and clears them on READ')
 
+await B.page.getByRole('button', { name: '설정', exact: true }).click()
+const onboarding = await B.ctx.newPage()
+await onboarding.goto(`${APP}/onboarding/workspace/`)
+await sw.evaluate(async data => {
+  // A synthetic click has no OS user activation; only stub the privileged focus operation.
+  const focus = WindowClient.prototype.focus
+  WindowClient.prototype.focus = async function () { return this }
+  try {
+    let done
+    self.dispatchEvent(Object.assign(new Event('notificationclick'), {
+      notification: { data, close() {} }, waitUntil(promise) { done = promise },
+    }))
+    await done
+  } finally { WindowClient.prototype.focus = focus }
+}, { conversationId: general.id })
+await B.page.locator('.top b', { hasText: '# general' }).waitFor()
+assert.ok(onboarding.url().includes('/onboarding/workspace/'))
+await onboarding.close()
+console.log('✓ notification click targets the already running chat, not the most recent server page')
+
 // production build: the service worker serves the app shell when the web server itself is gone
 execSync('npx vite build', { stdio: 'ignore' })
 const preview = spawn('npx', ['vite', 'preview', '--port', '4173', '--strictPort'], { stdio: 'ignore', detached: true })

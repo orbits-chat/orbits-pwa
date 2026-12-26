@@ -63,7 +63,10 @@ export class SharedConnection {
     this.lock = platform.exclusive(`orbits-ws-${this.userId}`)
     void this.lock.acquired.then(() => { if (!this.closed) this.takeOver() })
     // followers repeat their presence vote, so the owner can drop tabs that disappeared
-    this.voteTimer = window.setInterval(() => { if (!this.owner && this.myVote) this.post({ t: 'fire', from: this.tabId, op: encodeOp(this.myVote) }) }, 60_000)
+    this.voteTimer = window.setInterval(() => {
+      if (this.owner) this.applyPresence()
+      else if (this.myVote) this.post({ t: 'fire', from: this.tabId, op: encodeOp(this.myVote) })
+    }, 60_000)
   }
 
   wake() { if (this.socket) this.socket.wake(); else this.post({ t: 'wake' }) }
@@ -105,9 +108,9 @@ export class SharedConnection {
     this.socket = new Socket(this.token, {
       onReady: r => {
         this.ready = r
+        this.sentStatus = undefined
         this.h.onReady(r)
         this.post({ t: 'state', state: 'online', ready: toBinary(ReadySchema, r) })
-        this.sentStatus = undefined
         this.applyPresence()
       },
       onPush: f => {

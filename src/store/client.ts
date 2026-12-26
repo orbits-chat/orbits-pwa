@@ -16,7 +16,7 @@ import { DeleteAccountSchema } from '../gen/orbits/v1/admin_pb'
 import { Error_Code, PresenceStatus, SendSchema, Typing_Kind, type ServerFrame } from '../gen/orbits/v1/frame_pb'
 import { Conversation_Kind, ConversationSchema, MessageStyle, PlainSchema, type Conversation, type Event, type Plain, type User } from '../gen/orbits/v1/timeline_pb'
 import { buildMentions, messageLinkPath, parseMessageLink, randomU64, type Pick } from '../lib/text'
-import { platform } from '../platform'
+import { platform, type OpenTarget } from '../platform'
 import { LOCALES, locale, pickLocale, setLocale, t, type Locale } from '../i18n'
 import {
   BadgeCountSchema, NotificationLevel, NotificationSettingsSchema, PushRegistration_Channel, PushRegistrationSchema, UpdateNotificationSettingsSchema, VapidKeySchema,
@@ -212,6 +212,7 @@ export async function logout() {
 }
 
 async function endSession(message?: string) {
+  pendingOpen = undefined
   const me = state.me
   void platform.push.unsubscribe()
   platform.shareSession(null)
@@ -288,6 +289,7 @@ async function startSession(token: string, deviceId: bigint, preferredWorkspace?
   socket = new SharedConnection(token, key(me.user!.id), {
     onReady: r => {
       set({ deviceId: r.deviceId })
+      presenceActivity(platform.isActive())
       platform.shareSession({ token, userId: key(me.user!.id), deviceId: key(r.deviceId), locale: locale() })
       void onConnected()
     },
@@ -302,12 +304,8 @@ async function startSession(token: string, deviceId: bigint, preferredWorkspace?
       if (active) { socket?.wake(); if (state.conn === 'online') void refreshBlocks().catch(() => {}) }
       presenceActivity(active)
     }),
-    platform.onInput(() => presenceActivity(true)),
     platform.onDecryptRequest((convId, seq) => textForPush(convId, seq)),
-    platform.onOpenConversation(t => {
-      if (state.convs.has(t.convId)) void openMessage(t)
-      else pendingOpen = t.convId // not known yet: opened after the conversation list arrives
-    }),
+    platform.onOpenConversation(openNotification),
   )
   const sweep = window.setInterval(expireTyping, 1000)
   cleanups.push(() => clearInterval(sweep))
@@ -315,8 +313,24 @@ async function startSession(token: string, deviceId: bigint, preferredWorkspace?
 
 // ================= connection lifecycle (CG 6)
 
-let pendingOpen: string | undefined
+let pendingOpen: OpenTarget | undefined
 let restoreOnConnect = false
+
+function openNotification(target: OpenTarget) {
+  pendingOpen = target
+  socket?.wake()
+  if (state.convs.has(target.convId)) return openPending()
+  // Push can beat the membership update on an already connected socket.
+  if (state.conn === 'online') void refreshConversations().catch(e => { if (!unreachable(e)) notice(errText(e)) })
+}
+
+function openPending() {
+  const target = pendingOpen
+  if (!target || !state.convs.has(target.convId)) return
+  pendingOpen = undefined
+  set({ thread: undefined, membersOpen: false })
+  void openMessage(target)
+}
 
 async function onConnected() {
   set({ streams: new Map() }) // deltas sent while we were away are gone; finals come with Sync
@@ -328,17 +342,13 @@ async function onConnected() {
     const ids = [...state.timelines.keys()]
     await Promise.all(ids.map(id => catchUp(id)))
     void maintainE2ee()
-    if (pendingOpen && state.convs.has(pendingOpen)) void selectConversation(pendingOpen)
-    else if (restoreOnConnect && !state.convId && !state.panel && state.wsId) restoreView(state.wsId)
-    pendingOpen = undefined
+    if (restoreOnConnect && !state.convId && !state.panel && state.wsId) restoreView(state.wsId)
     restoreOnConnect = false
     flushOutbox()
     void subscribePresence()
     // register this device for pushes on every start: cheap and idempotent (GUIDE 5)
     if (!state.pushRegistered && platform.push.permission() === 'granted') void enablePush(false)
     void loadNotificationSettings()
-    lastPresence = undefined
-    presenceActivity(platform.isActive())
   } catch (e) {
     if (!unreachable(e)) notice(t('Sync failed: {error}', { error: errText(e) }))
   }
@@ -367,6 +377,7 @@ async function refreshConversations() {
   for (const id of state.convs.keys()) if (!convs.has(id)) void db?.deleteConv(id)
   const timelines = new Map([...state.timelines].filter(([id]) => convs.has(id)))
   set({ convs, timelines, convId: state.convId && convs.has(state.convId) ? state.convId : undefined })
+  openPending()
   await db?.saveConvs(all)
   updateBadge()
 }
@@ -421,6 +432,7 @@ function restoreView(wsId: string) {
 export async function selectConversation(id: string) {
   const conv = state.convs.get(id)
   if (conv) {
+    if (state.wsId !== key(conv.workspaceId)) void loadMembers(key(conv.workspaceId))
     set({
       convId: id, wsId: key(conv.workspaceId), panel: undefined,
       thread: state.thread?.convId === id ? state.thread : undefined, jump: state.jump?.convId === id ? state.jump : undefined,
@@ -759,11 +771,11 @@ export const messageLink = (convId: string, seq: bigint, thread?: bigint) =>
   platform.appLink(messageLinkPath({ convId, seq: key(seq), thread: thread ? key(thread) : undefined }))
 
 /** Opens a message: jumps to it, or to its thread root and opens the thread. */
-export async function openMessage(target: { convId: string; seq?: string; thread?: string }) {
+export async function openMessage(target: OpenTarget) {
   if (!state.convs.has(target.convId)) return notice(t('You cannot open this message.'))
   if (target.thread) {
     await jumpTo(target.convId, BigInt(target.thread))
-    await openThread(target.convId, BigInt(target.thread))
+    if (state.convId === target.convId && state.jump?.seq === BigInt(target.thread)) await openThread(target.convId, BigInt(target.thread))
   } else if (target.seq) await jumpTo(target.convId, BigInt(target.seq))
   else await selectConversation(target.convId)
 }
@@ -1006,17 +1018,9 @@ function expireTyping() {
   if (changed) set({ typing: next })
 }
 
-const IDLE_MS = 2 * 60_000
-let lastPresence: PresenceStatus | undefined
-let idleTimer: number | undefined
-
-/** ONLINE while in use; AWAY after 2 minutes idle or when the window is hidden/unfocused (CG 11). */
+/** Reading a focused window counts as active. SharedConnection deduplicates votes. */
 function presenceActivity(active: boolean) {
-  clearTimeout(idleTimer)
   const status = active ? PresenceStatus.ONLINE : PresenceStatus.AWAY
-  if (active) idleTimer = window.setTimeout(() => presenceActivity(false), IDLE_MS)
-  if (status === lastPresence || state.conn !== 'online') return
-  lastPresence = status
   socket?.fire({ case: 'setPresence', value: { status } })
 }
 
@@ -1176,6 +1180,7 @@ function upsertConversation(u: Conversation, viewerFields = false) {
     : u
   set({ convs: withEntry(state.convs, key(u.id), next) })
   void db?.saveConvs([next])
+  openPending()
   return next
 }
 
@@ -1333,7 +1338,9 @@ function maybeNotify(convId: string, e: Event) {
     title: conv.kind === Conversation_Kind.CHANNEL ? `${sender} · #${conv.name}` : sender,
     body: (n?.hidePreviews || !text ? t('New message') : text).slice(0, 200),
     tag: `c:${convId}`,
-    onClick: () => void jumpTo(convId, m.threadRootSeq || e.seq),
+    onClick: () => {
+      if (state.me?.id === me) openNotification({ convId, seq: key(e.seq), thread: m.threadRootSeq ? key(m.threadRootSeq) : undefined })
+    },
   })
 }
 
@@ -1466,13 +1473,14 @@ export function searchLocal(query: string, wsId: string | undefined): { convId: 
 /** Opens a conversation at a message: scrolls to it if held, else loads the history around it. */
 export async function jumpTo(convId: string, seq: bigint) {
   await selectConversation(convId)
+  if (state.convId !== convId) return
   const flash = Date.now()
   const tl = state.timelines.get(convId)
   if (!tl || tl.events.has(key(seq))) return set({ jump: { convId, seq, flash, oldest: 0n, hasMore: false, loading: false } })
   set({ jump: { convId, seq, flash, events: new Map(), oldest: 0n, hasMore: false, loading: true } })
   try {
     const b = await request({ case: 'getHistory', value: { conversationId: BigInt(convId), aroundSeq: seq, limit: 60 } })
-    if (b.case !== 'events') return
+    if (b.case !== 'events' || state.jump?.flash !== flash || state.convId !== convId) return
     const evs = b.value.events
     const newest = evs.length ? evs[evs.length - 1].seq : 0n
     const cur = state.timelines.get(convId)
@@ -1484,6 +1492,7 @@ export async function jumpTo(convId: string, seq: bigint) {
     }
     set({ jump: { convId, seq, flash: Date.now(), events: new Map(evs.map(e => [key(e.seq), e])), oldest: evs[0]?.seq ?? 0n, hasMore: b.value.hasMore, loading: false } })
   } catch (e) {
+    if (state.jump?.flash !== flash || state.convId !== convId) return
     set({ jump: undefined })
     if (!unreachable(e)) notice(errText(e))
   }

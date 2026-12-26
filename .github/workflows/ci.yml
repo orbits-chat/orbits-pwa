@@ -46,7 +46,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: orbits-chat/orbits
-          ref: c4024a5c80432e92e7a56efbb0e88625631b4aad
+          ref: e008bab5a65518c10b64f049bc6e74456e46532c
           path: orbits
       - uses: actions/setup-node@v4
         with:

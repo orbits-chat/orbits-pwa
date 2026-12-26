@@ -2,7 +2,7 @@
 // origin (the server sends no CORS headers), so this shell only adds what a browser tab lacks: a window that stays
 // connected in the tray, the launcher badge, links in the system browser, and a first-run server choice.
 'use strict'
-const { app, BrowserWindow, dialog, Menu, Tray, ipcMain, nativeImage, net, session, shell } = require('electron')
+const { app, BrowserWindow, dialog, Menu, Notification, Tray, ipcMain, nativeImage, net, session, shell } = require('electron')
 const fs = require('node:fs')
 const path = require('node:path')
 const { randomUUID } = require('node:crypto')
@@ -101,8 +101,10 @@ function createWindow() {
 function showWindow() {
   if (!win) return
   if (win.isMinimized()) win.restore()
+  if (MAC) app.show()
   win.show()
   win.focus()
+  win.webContents.focus()
 }
 
 function changeServer() {
@@ -151,16 +153,42 @@ ipcMain.on('badge', (_e, n) => { test.badge = Math.max(0, Number(n) || 0); app.s
 ipcMain.on('focus', showWindow)
 ipcMain.on('open-external', (_e, url) => openExternal(String(url)))
 
-function downloadOrigin(event) {
+function appOrigin(event) {
   const frame = event.senderFrame
   if (event.sender !== win?.webContents || !frame || frame !== event.sender.mainFrame) throw new Error('Not the app window')
   const origin = new URL(frame.url).origin
-  if (origin !== serverOrigin()) throw new Error('Downloads are only available on the configured server')
+  if (origin !== serverOrigin()) throw new Error('Not the configured server')
   return origin
 }
 
+// The main process can bring a hidden window forward before dispatching its click.
+const notifications = new Map()
+ipcMain.handle('notification:show', (event, title, body, tag) => {
+  const origin = appOrigin(event)
+  if (typeof title !== 'string' || typeof body !== 'string' || typeof tag !== 'string' || !/^c:\d+$/.test(tag)) throw new Error('Invalid notification')
+  if (!TEST && !Notification.isSupported()) throw new Error('Native notifications unavailable')
+  notifications.get(tag)?.close()
+  return new Promise((resolve, reject) => {
+    const note = new Notification({ title: title.slice(0, 256), body: body.slice(0, 200), icon: icon('icon-192.png') })
+    notifications.set(tag, note)
+    function finish(clicked) {
+      if (notifications.get(tag) === note) notifications.delete(tag)
+      resolve(clicked)
+    }
+    note.once('click', () => {
+      if (notifications.get(tag) !== note || origin !== serverOrigin() || win.isDestroyed()) return finish(false)
+      showWindow()
+      finish(true)
+    })
+    note.once('close', () => finish(false))
+    note.once('failed', () => { reject(new Error('Notification failed')); finish(false) })
+    if (TEST) test.notification = { title, body, tag, click: () => note.emit('click') }
+    else note.show()
+  })
+})
+
 ipcMain.handle('download:save', async (event, bytes, name) => {
-  const origin = downloadOrigin(event)
+  const origin = appOrigin(event)
   if (!(bytes instanceof Uint8Array) || bytes.byteLength > 128 * 1024 * 1024 || typeof name !== 'string') throw new Error('Invalid download')
   const leaf = name.replace(/[\\/\\\\:*?"<>|\x00-\x1f]/g, '_').trim().slice(0, 180)
   const safeName = !leaf || leaf === '.' || leaf === '..' ? 'download' : leaf
@@ -180,7 +208,7 @@ ipcMain.handle('download:save', async (event, bytes, name) => {
 })
 
 ipcMain.handle('download:open', async (event, token, inFolder) => {
-  const origin = downloadOrigin(event)
+  const origin = appOrigin(event)
   const saved = savedDownloads.get(token)
   if (!saved || saved.origin !== origin) throw new Error('Unknown download')
   if (TEST) { test.downloadActions.push({ token, inFolder: !!inFolder }); return }

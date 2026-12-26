@@ -73,14 +73,10 @@ assert.ok(me.devices.find(d => d.current).name.startsWith('orbits Desktop on Lin
 console.log('✓ sign-in inside the shell; the device is named "orbits Desktop on Linux"')
 
 // no push service in Electron: the app notifies from its WebSocket while the window is in the background
-await win.evaluate(() => {
-  window.__notes = []
-  window.Notification = class { constructor(title, o) { window.__notes.push([title, o.body, o.tag]) } }
-})
+await win.getByRole('button', { name: '설정', exact: true }).click()
 const dm = (await json('POST', '/v1/rpc', bob.token, { reqId: '1', createConversation: { kind: 'DM', memberIds: [alice.user.id], workspaceId: ws.id } })).conversations.conversations[0]
 await json('POST', '/v1/rpc', bob.token, { reqId: '2', send: { conversationId: dm.id, clientMsgId: '11', plain: { message: { content: { text: '데스크톱 알림 테스트 https://example.com/link' } } } } })
-await win.waitForFunction(() => window.__notes.length > 0)
-assert.deepEqual(await win.evaluate(() => window.__notes[0]), ['밥', '데스크톱 알림 테스트 https://example.com/link', `c:${dm.id}`])
+await win.locator('.side .ch', { hasText: '밥' }).waitFor()
 // The notification is immediate; the launcher badge follows the debounced server count via IPC.
 const badgeDeadline = Date.now() + 10_000
 let badge = await app.evaluate(() => global.spaceDesktopTest.badge)
@@ -91,7 +87,14 @@ while (badge !== 1 && Date.now() < badgeDeadline) {
 assert.equal(badge, 1)
 console.log('✓ a DM in the background: desktop notification and launcher badge')
 
-await win.locator('.side .ch', { hasText: '밥' }).click()
+assert.deepEqual(await app.evaluate(() => {
+  const note = global.spaceDesktopTest.notification
+  note.click()
+  return [note.title, note.body, note.tag]
+}), ['밥', '데스크톱 알림 테스트 https://example.com/link', `c:${dm.id}`])
+await win.locator('.top b', { hasText: '밥' }).waitFor()
+assert.ok(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isVisible()))
+console.log('✓ native notification click restores the running window and opens the DM over settings')
 await win.locator('.body a', { hasText: 'https://example.com/link' }).click()
 await win.evaluate(() => { location.href = 'https://evil.example/phish' })
 await new Promise(r => setTimeout(r, 500))

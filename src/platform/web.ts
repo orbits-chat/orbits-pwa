@@ -1,5 +1,5 @@
 import { openDB } from 'idb'
-import type { Platform, PushSubscriptionInfo } from './index'
+import type { OpenTarget, Platform, PushSubscriptionInfo } from './index'
 
 function deviceName(): string {
   const ua = navigator.userAgent
@@ -45,7 +45,7 @@ async function subscribe(vapidPublicKey: string): Promise<PushSubscriptionInfo |
   }
 }
 
-function openTargetFromUrl(): { convId: string; seq?: string; thread?: string } | null {
+function openTargetFromUrl(): OpenTarget | null {
   const q = new URLSearchParams(location.search)
   const convId = q.get('c')
   if (!convId || !/^\d+$/.test(convId)) return null
@@ -67,7 +67,6 @@ export const webPlatform: Platform = {
     const off2 = listen(document, ['visibilitychange'], () => cb(isActive()))
     return () => { off1(); off2() }
   },
-  onInput: cb => listen(window, ['keydown', 'pointerdown', 'pointermove', 'wheel'], cb),
   onOnline: cb => listen(window, ['online'], cb),
   openUrl: url => { window.open(url, '_blank', 'noopener,noreferrer') },
   saveFile: (blob, name) => {
@@ -130,8 +129,11 @@ export const webPlatform: Platform = {
     if (initial) queueMicrotask(() => cb(initial))
     if (!('serviceWorker' in navigator)) return () => {}
     const onMsg = (e: MessageEvent) => {
-      const d = e.data as { type?: string; convId?: string; seq?: string } | null
-      if (d?.type === 'open' && d.convId) cb({ convId: d.convId, seq: d.seq })
+      const d = e.data as (OpenTarget & { type?: string }) | null
+      if (d?.type !== 'open' || !/^\d+$/.test(d.convId)) return
+      cb({ convId: d.convId, seq: d.seq && /^\d+$/.test(d.seq) ? d.seq : undefined,
+        thread: d.thread && /^\d+$/.test(d.thread) ? d.thread : undefined })
+      e.ports[0]?.postMessage('opened')
     }
     navigator.serviceWorker.addEventListener('message', onMsg)
     return () => navigator.serviceWorker.removeEventListener('message', onMsg)

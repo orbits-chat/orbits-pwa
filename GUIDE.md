@@ -78,7 +78,7 @@ decryption).
 
 - `new WebSocket(`${location.origin.replace('http', 'ws')}/v1/ws`)`, binary.
 - Reconnect on `online` and `visibilitychange` → visible; back off otherwise (CG 4).
-- **Presence:** `SetPresence{ONLINE}` on focus and input, `AWAY` after ~2 min idle or on `blur`/hidden
+- **Presence:** `SetPresence{ONLINE}` while focused and visible, even without input; `AWAY` on `blur`/hidden
   (`document.visibilityState`). Without AWAY the user's phone gets no pushes (CG 11).
 - Typing: send on `input` events, throttled to one per 3 s, `STOPPED` on send.
 - `MarkRead` only when `document.visibilityState === 'visible'`, the window has focus, and the newest message is in
@@ -175,7 +175,7 @@ a copied database alone is useless. Follow CG 13 for the rules every client shar
 - [ ] CSP without `unsafe-inline`; no `innerHTML` with server data
 - [ ] Binary protobuf on the socket; `bigint` ids everywhere
 - [ ] One socket per browser (Web Locks + BroadcastChannel) or a deliberate decision not to
-- [ ] AWAY on idle and blur
+- [ ] ONLINE while reading; AWAY on blur and background
 - [ ] Web Push with keys, RETRACT/READ handling, badge
 - [ ] Outbox with stable `client_msg_id`
 - [ ] Works installed (standalone) on desktop Chrome/Edge and iOS Safari

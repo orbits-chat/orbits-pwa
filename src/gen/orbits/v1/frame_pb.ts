@@ -1131,7 +1131,7 @@ export const Typing_KindSchema: GenEnum<Typing_Kind> = /*@__PURE__*/
   enumDesc(file_orbits_v1_frame, 19, 0);
 
 /**
- * ONLINE or AWAY. Without sessions a user is OFFLINE; the manual AWAY ends with the last session.
+ * ONLINE or AWAY for this WebSocket. Any ONLINE session wins; without sessions the user is OFFLINE.
  *
  * @generated from message orbits.v1.SetPresence
  */

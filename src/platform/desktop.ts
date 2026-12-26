@@ -8,6 +8,7 @@ export interface DesktopBridge {
   os: string
   setBadge(n: number): void
   focus(): void
+  notify?(title: string, body: string, tag: string): Promise<boolean>
   openExternal(url: string): void
   saveDownload?(bytes: Uint8Array, name: string): Promise<string | null>
   openDownload?(token: string, inFolder: boolean): Promise<void>
@@ -25,8 +26,12 @@ export function desktopPlatform(bridge: DesktopBridge): Platform {
     openNativeDownload: bridge.openDownload,
     push: { permission: () => 'unsupported', subscribe: async () => null, unsubscribe: async () => {} },
     notify: ({ title, body, tag, onClick }) => {
-      const n = new Notification(title, { body, tag, icon: '/icons/icon-192.png' })
-      n.onclick = () => { bridge.focus(); onClick() }
+      const fallback = () => {
+        const n = new Notification(title, { body, tag, icon: '/icons/icon-192.png' })
+        n.onclick = () => { bridge.focus(); onClick() }
+      }
+      if (!bridge.notify) return fallback() // older desktop shells
+      void bridge.notify(title, body, tag).then(clicked => { if (clicked) onClick() }, fallback)
     },
   }
 }
