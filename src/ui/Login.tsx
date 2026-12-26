@@ -9,14 +9,28 @@ import logo from '../../branding/prod/web/icon-192.png'
 export function Login({ notice }: { notice?: string }) {
   const invite = useStore(s => s.pendingInvite)
   const [publicServer, setPublicServer] = useState(false)
+  const [webSignup, setWebSignup] = useState<boolean>()
   useEffect(() => {
     let active = true
-    void rest('GET', '/v1/auth/policy', ServerPolicySchema).then(p => { if (active) setPublicServer(p.publicServer) }).catch(() => {}) // Older servers require a handle.
+    void rest('GET', '/v1/auth/web-signup', ServerPolicySchema).then(p => {
+      if (active) { setPublicServer(p.publicServer); setWebSignup(p.publicServer) }
+    }).catch(async () => {
+      const policy = await rest('GET', '/v1/auth/policy', ServerPolicySchema).catch(() => null)
+      if (active) { setPublicServer(!!policy?.publicServer); setWebSignup(false) }
+    })
     return () => { active = false }
   }, [])
   const params = new URLSearchParams(window.location.search)
   const workspaceSignup = !invite && params.get('createWorkspace') === '1' && params.get('signup') === '1'
-  const [mode, setMode] = useState<'login' | 'signup'>(invite || workspaceSignup ? 'signup' : 'login')
+  const [mode, setMode] = useState<'login' | 'signup'>(params.get('signin') !== '1' && (invite || workspaceSignup) ? 'signup' : 'login')
+  useEffect(() => {
+    if (!webSignup || mode !== 'signup') return
+    const url = new URL('/onboarding/workspace/signup.html', location.origin)
+    if (invite) url.searchParams.set('invite', invite)
+    if (!invite && new URLSearchParams(location.search).get('createWorkspace') === '1') url.searchParams.set('createWorkspace', '1')
+    url.searchParams.set('lang', new URLSearchParams(location.search).get('lang') || localStorage.getItem('locale') || navigator.language)
+    location.replace(url)
+  }, [webSignup, mode, invite, workspaceSignup])
   const [f, setF] = useState({ handle: '', password: '', displayName: '', email: '', inviteCode: invite ?? '' })
   const [error, setError] = useState(notice)
   const [busy, setBusy] = useState(false)
@@ -36,6 +50,7 @@ export function Login({ notice }: { notice?: string }) {
     }
   }
 
+  if (mode === 'signup' && webSignup !== false) return <div className="center" role="status">Orbits…</div>
   return (
     <div className="center">
       <form className="card" onSubmit={submit}>
