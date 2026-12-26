@@ -3,7 +3,7 @@ import type { Workspace, WorkspaceDirectory } from '../gen/orbits/v1/auth_pb'
 import { t } from '../i18n'
 import { squareAvatar } from '../lib/media'
 import { platform } from '../platform'
-import { createWorkspace, discoverWorkspaces, joinListedWorkspace, selectWorkspace, updateWorkspace, useStore } from '../store/client'
+import { discoverWorkspaces, joinListedWorkspace, selectWorkspace, updateWorkspace, useStore } from '../store/client'
 
 const errMsg = (e: unknown) => e instanceof Error ? e.message : String(e)
 
@@ -24,11 +24,11 @@ function WorkspaceDialog({ title, onClose, children }: { title: string; onClose(
   </dialog>
 }
 
-export function WorkspaceEditor({ workspace, onClose }: { workspace?: Workspace; onClose(): void }) {
-  const [description, setDescription] = useState(workspace?.description ?? '')
-  const [listed, setListed] = useState(workspace?.listed ?? false)
-  const [openJoin, setOpenJoin] = useState(workspace?.openJoin ?? false)
-  const [avatar, setAvatar] = useState(workspace?.avatarJpeg ?? new Uint8Array())
+export function WorkspaceEditor({ workspace, onClose }: { workspace: Workspace; onClose(): void }) {
+  const [description, setDescription] = useState(workspace.description)
+  const [listed, setListed] = useState(workspace.listed)
+  const [openJoin, setOpenJoin] = useState(workspace.openJoin)
+  const [avatar, setAvatar] = useState(workspace.avatarJpeg)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
   const bytes = new TextEncoder().encode(description.trim()).length
@@ -49,21 +49,20 @@ export function WorkspaceEditor({ workspace, onClose }: { workspace?: Workspace;
     const name = String(new FormData(e.currentTarget).get('name') ?? '').trim()
     if (!name || bytes > 500 || busy) return
     setBusy(true); setError(undefined)
-    const value = { name, description: description.trim(), listed, openJoin, avatarJpeg: avatar === workspace?.avatarJpeg ? undefined : avatar }
+    const value = { name, description: description.trim(), listed, openJoin, avatarJpeg: avatar === workspace.avatarJpeg ? undefined : avatar }
     try {
-      if (workspace) await updateWorkspace(workspace.id, value)
-      else await createWorkspace(value)
+      await updateWorkspace(workspace.id, value)
       onClose()
     } catch (e) { setError(errMsg(e)) } finally { setBusy(false) }
   }
 
-  return <WorkspaceDialog title={workspace ? t('Workspace settings') : t('Create workspace')} onClose={onClose}>
+  return <WorkspaceDialog title={t('Workspace settings')} onClose={onClose}>
     <form className="workspace-form" onSubmit={save}>
-      <label>{t('Workspace name')}<input name="name" defaultValue={workspace?.name} maxLength={80} required autoFocus /></label>
+      <label>{t('Workspace name')}<input name="name" defaultValue={workspace.name} maxLength={80} required autoFocus /></label>
       <label>{t('Workspace description')} <textarea rows={3} value={description} onChange={e => setDescription(e.target.value)} aria-describedby="workspace-description-bytes" /></label>
       <small id="workspace-description-bytes" className={bytes > 500 ? 'err' : 'muted'}>{bytes} / 500 B</small>
       <div className="row-inline">
-        <WorkspaceAvatar name={workspace?.name ?? ''} avatarJpeg={avatar} />
+        <WorkspaceAvatar name={workspace.name} avatarJpeg={avatar} />
         <label>{t('Workspace photo')}
           <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy}
             onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; if (file) void photo(file) }} />
@@ -82,7 +81,7 @@ export function WorkspaceEditor({ workspace, onClose }: { workspace?: Workspace;
       <p className="small" id="workspace-join-help">{t('List the workspace to allow joining without an invite. Changing this setting does not remove existing members.')}</p>
       {error && <div className="err" role="alert">{error}</div>}
       <div className="dialog-actions"><button type="button" className="ghost" onClick={onClose}>{t('Cancel')}</button>
-        <button className="send" disabled={busy || bytes > 500}>{workspace ? t('Save') : t('Create')}</button></div>
+        <button className="send" disabled={busy || bytes > 500}>{t('Save')}</button></div>
     </form>
   </WorkspaceDialog>
 }

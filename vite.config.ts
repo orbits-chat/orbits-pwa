@@ -86,6 +86,7 @@ export default defineConfig(({ mode }) => {
         '/oauth': target,
         '/reset-password': target,
         '/i18n': target,
+        '/onboarding/workspace': target,
       },
     },
   }

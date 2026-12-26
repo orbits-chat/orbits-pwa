@@ -28,7 +28,7 @@ interface Payload {
 
 const SHELL = 'orbits-shell-v1'
 // never cached: the API and everything the server renders itself
-const SERVER = /^\/(v1|oauth|admin|reset-password|health)(\/|$)/
+const SERVER = /^\/(v1|oauth|admin|reset-password|onboarding\/workspace|health)(\/|$)/
 
 // Precache index.html and the hashed assets it references, so the app opens offline after the first visit.
 sw.addEventListener('install', (event: ExtendableEvent) => {

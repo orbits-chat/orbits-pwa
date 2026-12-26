@@ -5,7 +5,7 @@ import { SharedConnection } from '../api/shared'
 import type { ConnState, Op } from '../api/socket'
 import {
   AuthResultSchema, BlockedUsersSchema, LoginRequestSchema, MeSchema, MemberSchema, MembersSchema, SignupRequestSchema,
-  CreateInviteSchema, CreateWorkspaceSchema, InviteSchema, InvitesSchema, UpdateWorkspaceSchema, WorkspaceDirectorySchema, WorkspaceSchema, WorkspacesSchema,
+  CreateInviteSchema, InviteSchema, InvitesSchema, UpdateWorkspaceSchema, WorkspaceDirectorySchema, WorkspaceSchema, WorkspacesSchema,
   ChangePasswordSchema, DevicesSchema, SendFeedbackSchema, UpdateMeSchema, UpdateProfileSchema, type Device,
   type Invite, type InviteInfo, type Me, type Member, type Workspace,
 } from '../gen/orbits/v1/auth_pb'
@@ -155,6 +155,12 @@ function applyLocale(accountLocale: string | undefined) {
 
 let booted = false
 
+export function openWorkspaceOnboarding() { window.location.assign('/onboarding/workspace/') }
+
+function resumeWorkspaceOnboarding() {
+  if (new URLSearchParams(window.location.search).get('createWorkspace') === '1') window.location.replace('/onboarding/workspace/')
+}
+
 /** Starts the app once (React StrictMode runs effects twice in development). */
 export async function boot() {
   if (booted) return
@@ -163,11 +169,13 @@ export async function boot() {
   if (stored && (LOCALES as readonly string[]).includes(stored)) setLocale(stored as Locale)
   setOnUnauthenticated(() => endSession(t('Your session expired. Sign in again.')))
   const invite = platform.takeUrlParam('invite') ?? undefined
+  const workspace = platform.takeUrlParam('workspace')
   const token = platform.getItem('token')
   if (!token) return set({ phase: 'signed-out', pendingInvite: invite })
   try {
-    await startSession(token, BigInt(platform.getItem('deviceId') ?? '0'))
+    await startSession(token, BigInt(platform.getItem('deviceId') ?? '0'), workspace)
     if (invite) await acceptInvite(invite).catch(e => notice(t('Could not accept the invite: {error}', { error: errText(e) })))
+    resumeWorkspaceOnboarding()
   } catch (e) {
     // offline at start: without /v1/me we do not know the account, so ask to sign in again later
     if (!(e instanceof ApiError && e.status === 401)) set({ phase: 'signed-out', notice: t('Cannot reach the server: {error}', { error: errText(e) }) })
@@ -195,6 +203,7 @@ async function adopt(token: string, deviceId: bigint, joinedBySignup = false) {
   set({ pendingInvite: undefined })
   await startSession(token, deviceId)
   if (invite && !joinedBySignup) await acceptInvite(invite).catch(e => notice(t('Could not accept the invite: {error}', { error: errText(e) })))
+  resumeWorkspaceOnboarding()
 }
 
 export async function logout() {
@@ -223,7 +232,7 @@ async function endSession(message?: string) {
   listeners.forEach(l => l())
 }
 
-async function startSession(token: string, deviceId: bigint) {
+async function startSession(token: string, deviceId: bigint, preferredWorkspace?: string | null) {
   let me: Me, workspaces: Workspace[]
   try {
     me = await rest('GET', '/v1/me', MeSchema)
@@ -249,7 +258,7 @@ async function startSession(token: string, deviceId: bigint) {
   set({
     phase: 'ready', me: me.user, account: me, deviceId, serverScopes: me.scopes, workspaces, convs, outbox, push: platform.push.permission(),
     blocked: new Map(cachedBlocks?.users.map(user => [user.id, user])),
-    wsId: workspaces[0] ? key(workspaces[0].id) : undefined,
+    wsId: workspaces.find(w => key(w.id) === preferredWorkspace)?.id.toString() ?? workspaces[0]?.id.toString(),
   })
   if (state.wsId) void loadMembers(state.wsId)
   restoreOnConnect = true // after the first sync, once E2EE is ready to read the timeline
@@ -1643,12 +1652,6 @@ export function nameOf(s: State, wsId: string | undefined, userId: bigint): stri
       .catch(() => {})
   }
   return `#${userId}`
-}
-
-export async function createWorkspace(value: MessageInitShape<typeof CreateWorkspaceSchema>) {
-  const w = await rest('POST', '/v1/workspaces', WorkspaceSchema, { schema: CreateWorkspaceSchema, value })
-  await refreshWorkspaces()
-  selectWorkspace(key(w.id))
 }
 
 export async function updateWorkspace(id: bigint, value: MessageInitShape<typeof UpdateWorkspaceSchema>) {

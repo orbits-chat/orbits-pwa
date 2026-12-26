@@ -4,7 +4,7 @@ import { PresenceStatus, Typing_Kind } from '../gen/orbits/v1/frame_pb'
 import { Conversation_Kind, type Conversation, type User } from '../gen/orbits/v1/timeline_pb'
 import {
   acceptInvite, createChannel, createGroup, finishJoin, getState, hasScope, joinChannel, listChannels, logout,
-  openSafety, openSelfChat, openSearch, removeMember, toggleMembers,
+  openSafety, openSelfChat, openSearch, openWorkspaceOnboarding, removeMember, toggleMembers,
   dmBlocked, enablePush, listApps, nameOf, notice, openBrowser, openDm, openSettings, selectConversation, selectWorkspace, sendMessage, setTopic, useStore,
   type State, useView,
 } from '../store/client'
@@ -21,7 +21,7 @@ import { SafetyPanel } from './Safety'
 import { SearchPanel } from './Search'
 import { ConversationLevel, SettingsPanel } from './Settings'
 import { QuoteDraft, ThreadPanel, Timeline } from './Timeline'
-import { WorkspaceAvatar, WorkspaceDirectoryDialog, WorkspaceEditor } from './Workspaces'
+import { WorkspaceAvatar, WorkspaceDirectoryDialog } from './Workspaces'
 import { clearDownloads, Downloads } from './Downloads'
 
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e))
@@ -83,7 +83,6 @@ function Rail() {
   const wsId = useStore(s => s.wsId)
   const convs = useStore(s => s.convs)
   const canCreate = useStore(canCreateWorkspace)
-  const [creating, setCreating] = useState(false)
   const [discovering, setDiscovering] = useState(false)
   const unreadByWs = useMemo(() => {
     const m = new Map<string, number>()
@@ -102,9 +101,8 @@ function Rail() {
           </button>
         )
       })}
-      {canCreate && <button className="ws add" title={t('Create workspace')} aria-label={t('Create workspace')} onClick={() => setCreating(true)}>+</button>}
+      {canCreate && <button className="ws add" title={t('Create workspace')} aria-label={t('Create workspace')} onClick={openWorkspaceOnboarding}>+</button>}
       <button className="ws" title={t('Browse workspaces')} aria-label={t('Browse workspaces')} onClick={() => setDiscovering(true)}><Icon name="search" /></button>
-      {creating && <WorkspaceEditor onClose={() => setCreating(false)} />}
       {discovering && <WorkspaceDirectoryDialog onClose={() => setDiscovering(false)} />}
     </nav>
   )
@@ -417,7 +415,6 @@ function MembersPanel({ conv }: { conv: Conversation }) {
 
 function NoWorkspace() {
   const canCreate = useStore(canCreateWorkspace)
-  const [creating, setCreating] = useState(false)
   const [discovering, setDiscovering] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
@@ -433,8 +430,7 @@ function NoWorkspace() {
       <div className="card">
         <h1>{t('You are in no workspace')}</h1>
         <button className="primary" onClick={() => setDiscovering(true)}>{t('Browse workspaces')}</button>
-        {canCreate && <button className="primary" onClick={() => setCreating(true)}>{t('Create workspace')}</button>}
-        {creating && <WorkspaceEditor onClose={() => setCreating(false)} />}
+        {canCreate && <button className="primary" onClick={openWorkspaceOnboarding}>{t('Create workspace')}</button>}
         {discovering && <WorkspaceDirectoryDialog onClose={() => setDiscovering(false)} />}
         <form onSubmit={e => run(e, acceptInvite)} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <label>{t('Join with an invite code')}<input name="v" required /></label>

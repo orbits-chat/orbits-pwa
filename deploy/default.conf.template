@@ -11,8 +11,8 @@ server {
     server_tokens off;
 
     # The orbits server: API, WebSocket (/v1/ws), OAuth consent, admin console, password reset, the translations those
-    # server pages load (/i18n), health.
-    location ~ ^/(v1|oauth|admin|reset-password|i18n|health)(/|$) {
+    # server pages load (/i18n), workspace onboarding, health.
+    location ~ ^/(v1|oauth|admin|reset-password|i18n|onboarding/workspace|health)(/|$) {
         proxy_pass ${ORBITS_UPSTREAM};
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
