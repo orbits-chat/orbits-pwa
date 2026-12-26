@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { t } from '../i18n'
 import { login, signup, useStore } from '../store/client'
 import { ThemeButton } from './common'
+import logo from '../../branding/prod/web/icon-192.png'
 
 export function Login({ notice }: { notice?: string }) {
   const invite = useStore(s => s.pendingInvite)
@@ -29,7 +30,7 @@ export function Login({ notice }: { notice?: string }) {
     <div className="center">
       <form className="card" onSubmit={submit}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <h1>orbits</h1>
+          <h1 className="wordmark"><img src={logo} width="33" height="33" alt="" />orbits</h1>
           <ThemeButton />
         </div>
         <p>{mode === 'login' ? t('Sign in to your account.') : t('Create a new account.')}</p>

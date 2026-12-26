@@ -51,6 +51,11 @@ await checkPwaUpdate(browser, APP)
 const A = await newUser()
 await A.page.goto(`${APP}/onboarding/workspace/`)
 await A.page.getByRole('button', { name: '계정이 없나요? 가입하기' }).click()
+await A.page.getByRole('heading', { name: 'orbits', exact: true }).evaluate(async el => {
+  await el.querySelector('img').decode()
+  await document.fonts.ready
+  if (![...document.fonts].some(f => f.family === 'Manrope' && f.status === 'loaded')) throw new Error('Wordmark font missing')
+})
 await A.page.getByLabel('핸들').fill(`alice${run}`)
 await A.page.getByLabel('표시 이름').fill('앨리스')
 await A.page.getByLabel('이메일').fill(`alice${run}@ex.com`)
