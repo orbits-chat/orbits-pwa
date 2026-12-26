@@ -1,9 +1,10 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import type { Member } from '../gen/orbits/v1/auth_pb'
 import type { Conversation } from '../gen/orbits/v1/timeline_pb'
-import { addMembers, createInvite, getState, hasScope, nameOf, notice, searchMembers, useStore } from '../store/client'
+import { addMembers, createChannel, createInvite, getState, hasScope, nameOf, notice, searchMembers, useStore } from '../store/client'
 import { Avatar } from './common'
 import { InviteLinks } from './Manage'
+import { WorkspaceDialog } from './Workspaces'
 import { t } from '../i18n'
 
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e))
@@ -11,15 +12,15 @@ const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 const MAX_EMAILS = 20 // the server's limit per invite
 
 /** Member search: pick one or more people, then act (start a DM or group, add to a conversation). */
-export function MemberPicker({ wsId, action, e2eeOption, exclude = [], onDone, onClose, onInvite }: {
-  wsId: string; action: string; e2eeOption?: boolean; exclude?: bigint[]
+export function MemberPicker({ wsId, action, e2eeOption, exclude = [], initial, onDone, onClose, onInvite }: {
+  wsId: string; action: string; e2eeOption?: boolean; exclude?: bigint[]; initial?: bigint[]
   onDone(userIds: bigint[], encrypted: boolean): void; onClose(): void
   onInvite?(): void // offered when nobody else in the workspace can be picked
 }) {
   const [q, setQ] = useState('')
   const [enc, setEnc] = useState(false)
   const [found, setFound] = useState<Member[]>([])
-  const [picked, setPicked] = useState<bigint[]>([])
+  const [picked, setPicked] = useState<bigint[]>(initial ?? [])
   useEffect(() => {
     let live = true
     const t = window.setTimeout(() => searchMembers(wsId, q).then(m => { if (live) setFound(m) }).catch(() => {}), 150)
@@ -39,7 +40,7 @@ export function MemberPicker({ wsId, action, e2eeOption, exclude = [], onDone, o
       )}
       <input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder={t('Find by name or handle')} aria-label={t('Find members')}
         onKeyDown={e => {
-          if (e.key === 'Escape') onClose()
+          if (e.key === 'Escape') { e.preventDefault(); onClose() }
           if (e.key === 'Enter') { if (q && choices[0]) pick(choices[0].user!.id); else if (!q && picked.length) onDone(picked, enc) }
         }} />
       {e2eeOption && <label className="e2ee-opt"><input type="checkbox" checked={enc} onChange={e => setEnc(e.target.checked)} /> {t('🔒 End-to-end encrypted')}</label>}
@@ -58,11 +59,65 @@ export function MemberPicker({ wsId, action, e2eeOption, exclude = [], onDone, o
         )}
       </div>
       <div className="row-inline picker-actions">
-        <button className="send" disabled={!picked.length} onClick={() => onDone(picked, enc)}>{action}{picked.length > 1 ? ` ${t('({n} people)', { n: picked.length })}` : ''}</button>
+        <button className="send" disabled={!picked.length && !initial} onClick={() => onDone(picked, enc)}>{action}{picked.length > 1 ? ` ${t('({n} people)', { n: picked.length })}` : ''}</button>
         <button className="ghost" onClick={onClose}>{t('Cancel')}</button>
       </div>
     </div>
   )
+}
+
+export function CreateChannelDialog({ wsId, me, first, onClose }: {
+  wsId: string; me: bigint; first: boolean; onClose(): void
+}) {
+  const online = useStore(s => s.conn === 'online')
+  const [name, setName] = useState(first ? 'general' : '')
+  const [topic, setTopic] = useState('')
+  const [isPrivate, setPrivate] = useState(false)
+  const [encrypted, setEncrypted] = useState(false)
+  const [members, setMembers] = useState<bigint[]>([])
+  const [picking, setPicking] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const title = name.trim().replace(/^#+/, '').trim()
+  function close() {
+    if (picking) setPicking(false)
+    else if (!busy) onClose()
+  }
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    if (!title || busy || !online) return
+    setBusy(true); setError('')
+    try {
+      await createChannel(wsId, title, topic.trim(), encrypted, isPrivate, members)
+      onClose()
+    } catch (err) { setError(errMsg(err)); setBusy(false) }
+  }
+  return <WorkspaceDialog title={picking ? t('Initial members') : t('Create a channel')} onClose={close}>
+    {picking ? <MemberPicker wsId={wsId} action={t('Save')} initial={members} exclude={[me]} onClose={close}
+      onDone={ids => { setMembers(ids); setPicking(false) }} /> : (
+      <form className="workspace-form channel-form" onSubmit={submit}>
+        <fieldset className="choices">
+          <legend>{t('Channel visibility')}</legend>
+          <label><input type="radio" name="visibility" checked={!isPrivate} onChange={() => setPrivate(false)} />{t('Public: visible in this workspace')}</label>
+          <label><input type="radio" name="visibility" checked={isPrivate} onChange={() => setPrivate(true)} />{t('Private: only invited members')}</label>
+        </fieldset>
+        <label>{t('Channel name')}<input autoFocus required maxLength={80} placeholder={t('New channel name')} value={name} onChange={e => setName(e.target.value)} /></label>
+        <label>{t('Channel description (optional)')}<textarea rows={2} maxLength={250} value={topic} onChange={e => setTopic(e.target.value)} /></label>
+        <label className="check"><input type="checkbox" name="e2ee" checked={encrypted} onChange={e => setEncrypted(e.target.checked)} />{t('🔒 End-to-end encrypted')}</label>
+        <div className="dialog-head"><strong>{t('Initial members')}</strong>
+          <button type="button" className="ghost" disabled={busy} onClick={() => setPicking(true)}>{t('Add members')}</button>
+        </div>
+        {members.length > 0 && <div className="chips">{members.map(id => (
+          <button key={String(id)} type="button" className="chip" title={t('Take out')} onClick={() => setMembers(members.filter(m => m !== id))}>{nameOf(getState(), wsId, id)} ✕</button>
+        ))}</div>}
+        {error && <div className="err" role="alert">{error}</div>}
+        <div className="dialog-actions">
+          <button type="button" className="ghost" disabled={busy} onClick={close}>{t('Cancel')}</button>
+          <button className="send" disabled={busy || !title || !online}>{first ? t('Start chatting') : t('Create a channel')}</button>
+        </div>
+      </form>
+    )}
+  </WorkspaceDialog>
 }
 
 /** "Add members" from a conversation's member list: only people already in the workspace. */

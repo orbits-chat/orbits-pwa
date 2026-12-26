@@ -13,10 +13,10 @@ export function WorkspaceAvatar({ name, avatarJpeg }: { name: string; avatarJpeg
     : [...name].slice(0, 2).join('').toUpperCase() || '+'}</span>
 }
 
-function WorkspaceDialog({ title, onClose, children }: { title: string; onClose(): void; children: ReactNode }) {
+export function WorkspaceDialog({ title, onClose, children }: { title: string; onClose(): void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => { ref.current?.showModal() }, [])
-  return <dialog className="dialog wide workspace-dialog" ref={ref} aria-labelledby="workspace-dialog-title" onCancel={onClose}>
+  return <dialog className="dialog wide workspace-dialog" ref={ref} aria-labelledby="workspace-dialog-title" onCancel={e => { e.preventDefault(); onClose() }}>
     <header className="dialog-head"><h2 id="workspace-dialog-title">{title}</h2>
       <button type="button" className="ghost" onClick={onClose} aria-label={t('Close')}>✕</button>
     </header>

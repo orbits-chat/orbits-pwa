@@ -38,7 +38,7 @@ input, textarea { font: inherit; color: var(--tx); }
 
 /* sidebar */
 .side { background: var(--bg2); display: flex; flex-direction: column; border-right: 1px solid var(--line); min-height: 0; overflow: auto; }
-.side header { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.side > header { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .side header b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .conn { font-size: 11px; padding: 2px 7px; border-radius: 10px; white-space: nowrap; }
 .conn.connecting { background: rgba(245,181,68,.15); color: var(--away); }
@@ -59,6 +59,7 @@ input, textarea { font: inherit; color: var(--tx); }
 .inline-form input { width: 100%; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg0); outline: 0; }
 .inline-form input:focus { border-color: var(--brand); }
 .empty-hint { color: var(--tx3); font-size: 12px; padding: 4px 8px; }
+.side .nav .primary { display: block; width: 100%; margin-top: 8px; min-height: 44px; font-size: 14px; }
 
 .av { width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #fff; position: relative; flex: none; }
 .pres { position: absolute; right: -3px; bottom: -3px; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--bg2); }
@@ -470,6 +471,15 @@ dialog.dialog { bottom: max(0px, calc(100% - var(--app-height))); }
 .workspace-form input[type=file] { max-width: min(54vw, 240px); }
 .workspace-form select { min-width: 0; padding: 8px; background: var(--bg2); color: inherit; border: 1px solid var(--line); border-radius: 8px; }
 .workspace-form p { overflow-wrap: anywhere; }
+.channel-form { gap: 14px; }
+.channel-form .choices { min-width: 0; }
+.channel-form legend { padding: 0 0 8px; color: var(--tx2); font-size: 12px; }
+.channel-form .choices label:has(:checked) { color: var(--brand2); font-weight: 600; }
+.channel-form input { accent-color: var(--brand); }
+.channel-form label > :is(input:not([type]), textarea) { font-size: 16px; min-width: 0; color: var(--tx); }
+.channel-form .chip { overflow-wrap: anywhere; }
+.channel-form button { min-height: 36px; }
+.workspace-dialog .picker { max-height: 40vh; overflow: auto; }
 .workspace-avatar { flex: none; width: 38px; height: 38px; display: grid; place-items: center; background: var(--bg2); border-radius: 10px; overflow: hidden; }
 .workspace-avatar img { width: 100%; height: 100%; object-fit: cover; }
 .ws .workspace-avatar { background: transparent; }

@@ -294,7 +294,7 @@ export class E2ee {
   }
 
   /** Creates an E2EE conversation and its MLS group with the approved devices of the members. */
-  async create(v: { kind: Conversation_Kind; name: string; memberIds: bigint[]; workspaceId: bigint }): Promise<Conversation> {
+  async create(v: { kind: Conversation_Kind; name: string; topic?: string; memberIds: bigint[]; workspaceId: bigint }): Promise<Conversation> {
     const b = await this.d.request({ case: 'createConversation', value: { ...v, e2ee: true } })
     if (b.case !== 'conversations' || !b.value.conversations[0]) throw new Error('conversation not created')
     const conv = b.value.conversations[0]

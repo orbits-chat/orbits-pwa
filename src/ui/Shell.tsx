@@ -1,9 +1,9 @@
-import { memo, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { memo, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { NotificationLevel } from '../gen/orbits/v1/notify_pb'
 import { PresenceStatus, Typing_Kind } from '../gen/orbits/v1/frame_pb'
 import { Conversation_Kind, type Conversation, type User } from '../gen/orbits/v1/timeline_pb'
 import {
-  acceptInvite, createChannel, createGroup, finishJoin, getState, hasScope, joinChannel, listChannels, logout,
+  acceptInvite, createGroup, finishJoin, getState, hasScope, joinChannel, listChannels, logout,
   openSafety, openSelfChat, openSearch, openWorkspaceOnboarding, removeMember, toggleMembers,
   dmBlocked, enablePush, listApps, nameOf, notice, openBrowser, openDm, openSettings, selectConversation, selectWorkspace, sendMessage, setTopic, useStore,
   type State, useView,
@@ -15,7 +15,7 @@ import { choiceDialog, confirmDialog } from './dialog'
 import { msg, t } from '../i18n'
 import { Composer } from './Composer'
 import { ConversationMenu } from './Manage'
-import { AddPeopleDialog, InviteDialog, MemberPicker } from './AddPeople'
+import { AddPeopleDialog, CreateChannelDialog, InviteDialog, MemberPicker } from './AddPeople'
 import { ProfileAvatar, ProfileTrigger } from './MemberProfile'
 import { SafetyPanel } from './Safety'
 import { SearchPanel } from './Search'
@@ -115,9 +115,8 @@ function Sidebar({ wsId, convId, browsing }: { wsId?: string; convId?: string; b
   useStore(s => s.e2eePending)
   const s = useView()
   const ws = s.workspaces.find(w => String(w.id) === wsId)
+  const canCreateChannel = hasScope(s, wsId, 'channels:create')
   const [creating, setCreating] = useState(false)
-  const [pickingMembers, setPickingMembers] = useState(false)
-  const createForm = useRef<HTMLFormElement>(null)
   const [dmPicking, setDmPicking] = useState(false)
   const [inviting, setInviting] = useState(false)
   const [apps, setApps] = useState<User[]>([])
@@ -138,21 +137,6 @@ function Sidebar({ wsId, convId, browsing }: { wsId?: string; convId?: string; b
     }
   }, [s.convs, wsId, convId])
 
-  async function create(el: HTMLFormElement, memberIds: bigint[] = []) {
-    const form = new FormData(el)
-    const name = form.get('name')?.toString().trim().replace(/^#/, '')
-    if (!name || !wsId) return notice(t('New channel name'))
-    try {
-      await createChannel(wsId, name, form.get('e2ee') === 'on', form.get('private') === 'on', memberIds)
-      setCreating(false)
-      setPickingMembers(false)
-    } catch (err) { notice(errMsg(err)) }
-  }
-  function onCreate(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    void create(e.currentTarget)
-  }
-
   const me = s.me!
   return (
     <aside className="side">
@@ -171,22 +155,14 @@ function Sidebar({ wsId, convId, browsing }: { wsId?: string; convId?: string; b
       <div className="nav">
         <div className="sec">
           <span>{t('Channels')}</span>
-          {hasScope(s, wsId, 'channels:create') && <button onClick={() => setCreating(!creating)} title={t('Create a channel')} aria-label={t('Create a channel')}>+</button>}
+          {canCreateChannel && <button onClick={() => setCreating(!creating)} title={t('Create a channel')} aria-label={t('Create a channel')}>+</button>}
         </div>
-        {creating && (
-          <form ref={createForm} className="inline-form" onSubmit={onCreate}>
-            <input name="name" autoFocus placeholder={t('New channel name')} onKeyDown={e => e.key === 'Escape' && setCreating(false)} />
-            <label className="e2ee-opt"><input type="checkbox" name="private" /> {t('Private: only invited members')}</label>
-            <label className="e2ee-opt"><input type="checkbox" name="e2ee" /> {t('🔒 End-to-end encrypted')}</label>
-            <button type="button" className="link" onClick={() => setPickingMembers(true)}>{t('Add members')}</button>
-          </form>
-        )}
-        {creating && pickingMembers && wsId && (
-          // ORB-53: the channel starts with these members in one CreateConversation
-          <MemberPicker wsId={wsId} action={t('Create a channel')} exclude={[s.me!.id]} onClose={() => setPickingMembers(false)}
-            onDone={ids => { if (createForm.current) void create(createForm.current, ids) }} />
-        )}
-        {channels.length === 0 && !creating && <div className="empty-hint">{t('You are in no channels')}</div>}
+        {creating && canCreateChannel && wsId && <CreateChannelDialog key={wsId} wsId={wsId} me={me.id}
+          first={channels.length === 0} onClose={() => setCreating(false)} />}
+        {channels.length === 0 && <div className="empty-hint">
+          {t('You are in no channels')}
+          {canCreateChannel && <button className="primary" onClick={() => setCreating(true)}>{t('Create your first channel')}</button>}
+        </div>}
         {channels.map(c => <ConvItem key={String(c.id)} c={c} on={String(c.id) === convId} />)}
         <button className={`ch${browsing ? ' on' : ''}`} onClick={openBrowser}><span className="h">⌕</span><span className="nm">{t('Browse channels')}</span></button>
         <div className="sec">

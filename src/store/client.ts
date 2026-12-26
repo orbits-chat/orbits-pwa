@@ -165,8 +165,8 @@ function resumeWorkspaceOnboarding() {
 export async function boot() {
   if (booted) return
   booted = true
-  const stored = platform.getItem('locale')
-  if (stored && (LOCALES as readonly string[]).includes(stored)) setLocale(stored as Locale)
+  const language = new URLSearchParams(window.location.search).get('lang') ?? platform.getItem('locale')
+  if (language && (LOCALES as readonly string[]).includes(language)) setLocale(language as Locale)
   setOnUnauthenticated(() => endSession(t('Your session expired. Sign in again.')))
   const invite = platform.takeUrlParam('invite') ?? undefined
   const workspace = platform.takeUrlParam('workspace')
@@ -1679,14 +1679,15 @@ export async function acceptInvite(code: string) {
 }
 
 /** A private channel is a named GROUP (ORB-47): not listed or joinable, members are invited. */
-export async function createChannel(wsId: string, name: string, encrypted = false, isPrivate = false, memberIds: bigint[] = []) {
+export async function createChannel(wsId: string, name: string, topic: string, encrypted: boolean, isPrivate: boolean, memberIds: bigint[]) {
   const kind = isPrivate ? Conversation_Kind.GROUP : Conversation_Kind.CHANNEL
+  const channel = { kind, name, topic, memberIds, workspaceId: BigInt(wsId) }
   let c: Conversation | undefined
   if (encrypted) {
     if (!e2ee) throw new Error(t('This tab cannot create encrypted conversations'))
-    c = await e2ee.create({ kind, name, memberIds, workspaceId: BigInt(wsId) })
+    c = await e2ee.create(channel)
   } else {
-    const b = await request({ case: 'createConversation', value: { kind, name, memberIds, workspaceId: BigInt(wsId) } })
+    const b = await request({ case: 'createConversation', value: channel })
     c = b.case === 'conversations' ? b.value.conversations[0] : undefined
   }
   if (!c) return

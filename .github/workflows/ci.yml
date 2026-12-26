@@ -38,7 +38,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       COMPOSE_PROFILES: web
-      ORBITS_TEST_SERVER_IMAGE: ghcr.io/orbits-chat/orbits:sha-0add31e
+      ORBITS_TEST_SERVER_IMAGE: ghcr.io/orbits-chat/orbits:sha-c4024a5
     steps:
       - uses: actions/checkout@v4
         with:
@@ -46,7 +46,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: orbits-chat/orbits
-          ref: 0add31eca086e6bde5d15e3d1a939a6e8cea7735
+          ref: c4024a5c80432e92e7a56efbb0e88625631b4aad
           path: orbits
       - uses: actions/setup-node@v4
         with:

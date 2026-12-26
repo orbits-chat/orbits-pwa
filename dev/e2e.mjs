@@ -49,7 +49,11 @@ await checkPwaUpdate(browser, APP)
 
 // --- Alice starts at the landing page's destination, then creates the first account and becomes admin.
 const A = await newUser()
-await A.page.goto(`${APP}/onboarding/workspace/`)
+const workspaceSignup = `${APP}/?createWorkspace=1&signup=1&lang=ko`
+await A.page.goto(workspaceSignup)
+await A.page.getByText('가입하고 워크스페이스를 만드세요.').waitFor()
+assert.equal(await A.page.getByLabel(/초대 코드/).count(), 0)
+await A.page.getByRole('button', { name: '이미 계정이 있나요? 로그인' }).click()
 await A.page.getByRole('button', { name: '계정이 없나요? 가입하기' }).click()
 await A.page.getByRole('heading', { name: 'orbits', exact: true }).evaluate(async el => {
   await el.querySelector('img').decode()
@@ -71,10 +75,9 @@ await A.page.getByRole('button', { name: '워크스페이스 만들기', exact: 
 await A.page.setViewportSize({ width: 1400, height: 820 })
 await A.page.getByText('왼쪽에서 대화를 선택하세요').waitFor()
 await A.page.locator('.side header .conn').waitFor({ state: 'hidden' })
-await A.page.getByRole('button', { name: '채널 만들기' }).click()
-const firstChannel = A.page.getByPlaceholder('새 채널 이름')
-await firstChannel.fill('general')
-await firstChannel.press('Enter')
+await A.page.getByRole('button', { name: '첫 채널 만들기' }).click()
+assert.equal(await A.page.getByPlaceholder('새 채널 이름').inputValue(), 'general')
+await A.page.getByRole('button', { name: '대화 시작하기' }).click()
 await A.page.getByText('# general').first().waitFor()
 await A.page.locator('.main .composer textarea').fill('안녕하세요 **굵게** `code` https://example.com')
 await A.page.keyboard.press('Enter')
@@ -115,7 +118,7 @@ const general = convs.conversations.conversations[0]
 const bobId = (await json('GET', '/v1/me', await B.page.evaluate(() => localStorage.getItem('token')))).user.id
 
 // Alice opts a second workspace into the directory. Bob finds it by its description and joins without an invite.
-await A.page.getByRole('button', { name: '워크스페이스 만들기' }).click()
+await A.page.goto(workspaceSignup) // already signed in: skip the signup form
 await A.page.getByLabel('워크스페이스 이름', { exact: true }).fill('Orbits Directory')
 await A.page.getByLabel(/워크스페이스 소개/).fill('Developer community')
 const avatar = await A.page.evaluate(() => {
@@ -723,7 +726,7 @@ console.log('✓ e2ee push: the app shows what the worker decrypted, and the MLS
 // ORB-47: a private channel (a named group) is listed with a lock, reaches Bob only once invited, and goes on removal
 await A.page.getByRole('button', { name: '채널 만들기' }).click()
 await A.page.getByPlaceholder('새 채널 이름').fill('skunkworks')
-await A.page.locator('.inline-form input[name=private]').check()
+await A.page.getByRole('radio', { name: /^비공개:/ }).check()
 await A.page.getByPlaceholder('새 채널 이름').press('Enter')
 await A.page.locator('.top b', { hasText: 'skunkworks' }).getByRole('img', { name: '비공개 채널' }).waitFor()
 await A.page.locator('.side .nav .ch', { hasText: 'skunkworks' }).getByRole('img', { name: '비공개 채널' }).waitFor()
@@ -745,10 +748,17 @@ console.log('✓ private channel: lock in the sidebar, invite opens it, removal 
 // ORB-53: a channel can start with members picked at creation; they have it without joining
 await A.page.getByRole('button', { name: '채널 만들기' }).click()
 await A.page.getByPlaceholder('새 채널 이름').fill('launch-team')
-await A.page.locator('.inline-form').getByRole('button', { name: '멤버 추가' }).click()
+const channelDialog = A.page.getByRole('dialog', { name: '채널 만들기' })
+await channelDialog.getByRole('radio', { name: /^공개:/, checked: true }).waitFor()
+await channelDialog.getByLabel(/채널 설명/).fill('출시 일정 공유')
+await channelDialog.getByRole('button', { name: '멤버 추가' }).click()
 await A.page.getByLabel('멤버 찾기').fill('밥')
 await A.page.locator('.picker .ch', { hasText: '밥' }).click()
-await A.page.locator('.picker-actions').getByRole('button', { name: /채널 만들기/ }).click()
+await A.page.locator('.picker-actions').getByRole('button', { name: '저장' }).click()
+await channelDialog.locator('.chip', { hasText: '밥' }).waitFor()
+assert.equal(await channelDialog.getByLabel(/채널 설명/).inputValue(), '출시 일정 공유')
+await channelDialog.getByRole('button', { name: '채널 만들기' }).click()
+await A.page.locator('.top .topic', { hasText: '출시 일정 공유' }).waitFor()
 await A.page.locator('.top b', { hasText: '# launch-team' }).waitFor()
 await B.page.locator('.side .ch', { hasText: 'launch-team' }).waitFor()
 console.log('✓ channel created with an initial member')
@@ -872,7 +882,7 @@ console.log('✓ quote and message link: the reply shows and opens the original;
 // E2EE channel: Alice adds Bob from the members panel (MLS Add + Welcome), then removes him (MLS Remove)
 await A.page.getByRole('button', { name: '채널 만들기' }).click()
 await A.page.getByPlaceholder('새 채널 이름').fill('secret')
-await A.page.locator('.inline-form input[name=e2ee]').check()
+await A.page.locator('.channel-form input[name=e2ee]').check()
 await A.page.getByPlaceholder('새 채널 이름').press('Enter')
 await A.page.locator('.top b', { hasText: '🔒 secret' }).waitFor()
 await A.page.locator('.members').getByRole('button', { name: '멤버 추가' }).click()

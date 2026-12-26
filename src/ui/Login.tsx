@@ -6,7 +6,9 @@ import logo from '../../branding/prod/web/icon-192.png'
 
 export function Login({ notice }: { notice?: string }) {
   const invite = useStore(s => s.pendingInvite)
-  const [mode, setMode] = useState<'login' | 'signup'>(invite ? 'signup' : 'login')
+  const params = new URLSearchParams(window.location.search)
+  const workspaceSignup = !invite && params.get('createWorkspace') === '1' && params.get('signup') === '1'
+  const [mode, setMode] = useState<'login' | 'signup'>(invite || workspaceSignup ? 'signup' : 'login')
   const [f, setF] = useState({ handle: '', password: '', displayName: '', email: '', inviteCode: invite ?? '' })
   const [error, setError] = useState(notice)
   const [busy, setBusy] = useState(false)
@@ -33,7 +35,9 @@ export function Login({ notice }: { notice?: string }) {
           <h1 className="wordmark"><img src={logo} width="33" height="33" alt="" />orbits</h1>
           <ThemeButton />
         </div>
-        <p>{mode === 'login' ? t('Sign in to your account.') : t('Create a new account.')}</p>
+        <p>{workspaceSignup
+          ? (mode === 'login' ? t('Sign in to create a workspace.') : t('Sign up to create a workspace.'))
+          : (mode === 'login' ? t('Sign in to your account.') : t('Create a new account.'))}</p>
         {invite && <p className="muted">{t('You have been invited.')} {mode === 'login' ? t('Sign in to join the workspace.') : t('Sign up to join the workspace.')}</p>}
         <label>{t('Handle')}<input required autoComplete="username" autoCapitalize="none" {...field('handle')} /></label>
         {mode === 'signup' && (
@@ -43,7 +47,7 @@ export function Login({ notice }: { notice?: string }) {
           </>
         )}
         <label>{t('Password')}<input required type="password" minLength={mode === 'signup' ? 8 : undefined} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} {...field('password')} /></label>
-        {mode === 'signup' && <label>{t('Invite code (leave empty for the first account)')}<input {...field('inviteCode')} /></label>}
+        {mode === 'signup' && !workspaceSignup && <label>{t('Invite code (leave empty for the first account)')}<input {...field('inviteCode')} /></label>}
         {error && <div className="err" role="alert">{error}</div>}
         <button className="primary" disabled={busy}>{mode === 'login' ? t('Sign in') : t('Sign up')}</button>
         <button type="button" className="link" onClick={() => { setMode(mode === 'login' ? 'signup' : 'login'); setError(undefined) }}>
