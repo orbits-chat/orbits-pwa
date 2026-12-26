@@ -1,7 +1,7 @@
 {
   "name": "orbits-desktop",
   "productName": "orbits",
-  "version": "0.9.4",
+  "version": "0.9.7",
   "description": "orbits desktop app: the orbits PWA from your server in its own window",
   "main": "main.js",
   "author": {
