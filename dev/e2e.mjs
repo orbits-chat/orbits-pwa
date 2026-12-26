@@ -141,7 +141,7 @@ await directoryRow.getByRole('button', { name: '참여하기', exact: true }).cl
 await B.page.getByRole('button', { name: 'Orbits Directory' }).waitFor()
 // ORB-54: joining offers a notification preset; DMs only becomes the workspace default
 const preset = B.page.getByRole('dialog', { name: 'Orbits Directory 알림' })
-assert.ok(await preset.getByLabel('멘션과 DM').isChecked(), 'mentions and DMs preselected')
+await preset.getByRole('radio', { name: '멘션과 DM', checked: true }).waitFor()
 await preset.getByLabel('DM만').check()
 await preset.getByRole('button', { name: '저장', exact: true }).click()
 await preset.waitFor({ state: 'detached' })
