@@ -16,9 +16,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Platform-specific tags must not depend on other platforms' signing credentials.
-        flavor: [prod, stg]
+        flavor: [prod]
         edition: [official, self-hosted]
+        # Platform-specific tags must not depend on other platforms' signing credentials.
         target: >-
           ${{ fromJSON(
             github.ref_type == 'tag' && endsWith(github.ref_name, '-macos')
@@ -107,7 +107,7 @@ jobs:
           node-version: 22
       - uses: actions/download-artifact@v4
         with:
-          pattern: desktop-*
+          pattern: desktop-*-prod-*
           path: release
           merge-multiple: true
       - name: Publish installers and checksums
@@ -123,11 +123,11 @@ jobs:
           fi
           release_tag="$GITHUB_REF_NAME"
           release_args=(--verify-tag)
-          title="Orbits Desktop ${GITHUB_REF_NAME#desktop-} · PROD + STG"
+          title="Orbits Desktop ${GITHUB_REF_NAME#desktop-} · PROD"
           if [[ "$GITHUB_REF_TYPE" != tag ]]; then
             release_tag="preview-$GITHUB_RUN_ID"
             release_args=(--target "$GITHUB_SHA" --prerelease --latest=false)
-            title="Orbits Desktop preview $(date -u +%F) · PROD + STG"
+            title="Orbits Desktop preview $(date -u +%F) · PROD"
           elif [[ "$GITHUB_REF_NAME" == *-macos || "$GITHUB_REF_NAME" == *-linux ]]; then
             release_args+=(--prerelease --latest=false)
           fi

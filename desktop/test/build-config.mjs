@@ -16,18 +16,24 @@ for (const flavor of ['prod', 'stg', 'dev']) {
   })
 }
 
-test('all four public apps have distinct identities, profiles, package names, executables and artifacts', () => {
-  const configs = PUBLIC_FLAVORS.flatMap(flavor => EDITIONS.map(edition => createBuildConfig({ flavor, edition })))
+test('production and local staging apps have distinct identities, profiles, package names, executables and artifacts', () => {
+  const configs = ['prod', 'stg'].flatMap(flavor => EDITIONS.map(edition => createBuildConfig({ flavor, edition })))
   for (const select of [c => c.appId, c => c.productName, c => c.extraMetadata.profileName, c => c.extraMetadata.name,
     c => c.extraMetadata.desktopName, c => c.linux.executableName, c => c.linux.artifactName]) {
     assert.equal(new Set(configs.map(select)).size, 4)
   }
-  assert.deepEqual(PUBLIC_FLAVORS, ['prod', 'stg'])
+})
+
+test('GitHub Actions only builds the two production editions for release', () => {
+  const workflow = readFileSync(new URL('../../.github/workflows/desktop-release.yml', import.meta.url), 'utf8')
+  assert.deepEqual(PUBLIC_FLAVORS, ['prod'])
   assert.deepEqual(EDITIONS, ['official', 'self-hosted'])
+  assert.match(workflow, /^\s*flavor: \[prod\]$/m)
+  assert.doesNotMatch(workflow, /\bstg\b/i)
 })
 
 test('artifact names are readable and consistent across platforms', () => {
-  for (const flavor of PUBLIC_FLAVORS) {
+  for (const flavor of ['prod', 'stg', 'dev']) {
     for (const edition of EDITIONS) {
       const config = createBuildConfig({ flavor, edition })
       const expected = `${artifactStem(flavor, edition)}-\${version}-\${arch}.\${ext}`

@@ -19,11 +19,11 @@ export function expectedAssets(platform, version) {
 function renderLocale(t, { platforms, version, tag, base, download, sha, runId }) {
   const lines = [
     `<a name="${t.anchor}"></a>`, '', `## ${t.name}`, '', `> ${t.intro}`, '', `### ${t.choose}`, '',
-    `| ${t.connection} | 🟢 PROD | 🟠 STG |`, '| :--- | :--- | :--- |',
-    `| **${t.official}** | ${t.prodOfficial} | ${t.stgOfficial} |`,
-    `| **${t.selfHosted}** | ${t.prodSelf} | ${t.stgSelf} |`, '',
+    `| ${t.connection} | 🟢 PROD |`, '| :--- | :--- |',
+    `| **${t.official}** | ${t.prodOfficial} |`,
+    `| **${t.selfHosted}** | ${t.prodSelf} |`, '',
     `**${t.server}:** [${OFFICIAL_SERVER}](${OFFICIAL_SERVER}) · ${t.fixedServer}`, '',
-    '> [!IMPORTANT]', `> ${t.sharedServer}`, '', t.coexist, '',
+    t.coexist, '',
     `### ${t.downloads}`, '', t.downloadHelp, '',
   ]
   for (const platform of platforms) {
@@ -34,7 +34,7 @@ function renderLocale(t, { platforms, version, tag, base, download, sha, runId }
     for (const flavor of PUBLIC_FLAVORS) {
       for (const edition of EDITIONS) {
         const app = edition === 'official' ? t.official : t.selfHosted
-        const channel = flavor === 'prod' ? '🟢 **PROD**' : '🟠 **STG**'
+        const channel = `🟢 **${flavor.toUpperCase()}**`
         const links = formats.map(([name, suffix]) => `[⬇ ${label(name)}](${download(`${artifactStem(flavor, edition)}-${version}-${suffix}`)})`)
         lines.push(`| ${app} | ${channel} | ${links.join(' | ')} |`)
       }
@@ -57,7 +57,7 @@ function renderLocale(t, { platforms, version, tag, base, download, sha, runId }
   lines.push(`### ${t.integrity}`, '', `[⬇ ${t.checksums}](${download('SHA256SUMS')})`, '', t.verify, '',
     '```bash', 'sha256sum --ignore-missing -c SHA256SUMS', '```', '', t.hashWarning, '',
     `### ${t.buildInfo}`, '', `- **${t.version}:** \`${version}\` · **${t.tag}:** \`${tag}\``,
-    `- **${t.publicChannels}:** PROD / STG · **${t.platforms}:** ${platforms.join(' / ')}`,
+    `- **${t.publicChannels}:** PROD · **${t.platforms}:** ${platforms.join(' / ')}`,
     ...(sha ? [`- **${t.source}:** [\`${sha.slice(0, 7)}\`](${base}/commit/${sha})`] : []),
     ...(runId ? [`- **${t.build}:** [GitHub Actions #${runId}](${base}/actions/runs/${runId})`] : []),
     '', `> 💡 ${t.permalink}`, '', navigation, '')
@@ -78,7 +78,7 @@ export function renderReleaseNotes({ assets, platforms, version, tag, repository
   const header = [
     `<p align="center"><img src="https://raw.githubusercontent.com/${repository}/${sha || tag}/branding/prod/source.png" width="96" alt="orbits"></p>`,
     '', '# 🌌 orbits Desktop', '',
-    `${badge(`v${version}`, '6554C0')} ${badge('PROD', '16A34A')} ${badge('STG', 'F59E0B')} ${badge('Official + Self hosted', '2563EB')}`,
+    `${badge(`v${version}`, '6554C0')} ${badge('PROD', '16A34A')} ${badge('Official + Self hosted', '2563EB')}`,
     '', `🌐 ${navigation}`, '',
   ].join('\n')
   return header + '\n' + RELEASE_LOCALES.map(locale => renderLocale(locale, { platforms, version, tag, base, download, sha, runId })).join('\n---\n\n')

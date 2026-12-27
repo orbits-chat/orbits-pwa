@@ -134,23 +134,14 @@ npm run dist:win          # unsigned x64 NSIS installer for testing
 npm run dist:win:signed   # signed x64 NSIS installer
 ```
 
-The [desktop release workflow](.github/workflows/desktop-release.yml) publishes **four apps per platform**:
+The [desktop release workflow](.github/workflows/desktop-release.yml) builds and publishes **two PROD apps per platform**, including previews:
 
-| Edition | PROD | STG | Server behavior |
+| Edition | Installed name | Filename stem | Server behavior |
 |---|---|---|---|
-| Official | `orbits-official` | `orbits-stg-official` | Fixed to `https://web.orbits-chat.team` |
-| Self-hosted | `orbits-self-hosted` | `orbits-stg-self-hosted` | User chooses and can change the server |
+| Official | **Orbits** | `orbits-official` | Fixed to `https://web.orbits-chat.team` |
+| Self-hosted | **Orbits Self-hosted** | `orbits-self-hosted` | User chooses and can change the server |
 
-PROD and STG official apps connect to the **same server**, not isolated environments. They currently use the
-same source code, with separate names, icons, app/package IDs and profiles. All four apps can coexist.
-DEV is available for local builds but is not part of the public release matrix.
-
-Installed app names (download filename stems above remain unchanged):
-
-| Edition | PROD | STG |
-|---|---|---|
-| Official | **Orbits** | **Orbits STG** |
-| Self-hosted | **Orbits Self-hosted** | **Orbits STG Self-hosted** |
+STG and DEV remain available for local builds. The official STG app uses the same server as PROD, not an isolated environment.
 
 The official app name does not include "Official". Self-hosted names stay distinct even on case-insensitive
 filesystems. App IDs, package names, executable names and existing profile directories are unchanged;
@@ -178,17 +169,16 @@ Tags must match `desktop/package.json`:
 | `desktop-vX.Y.Z-linux` | Linux only | Prerelease |
 | `desktop-vX.Y.Z-macos` | macOS only | Prerelease |
 
-For example, `desktop-v0.1.2-linux` produces eight installers: four apps × (`.deb` + `.AppImage`). Linux needs
+For example, `desktop-v0.1.2-linux` produces four installers: two apps × (`.deb` + `.AppImage`). Linux needs
 no signing certificates or additional secrets. macOS produces signed, notarized Universal `.dmg` and `.zip`
 files; Windows produces signed x64 `.exe` installers. Platform-only tags do not require other platforms' secrets.
 The weekly schedule and manual runs on the default branch publish all-platform previews. Desktop tags do not
 publish web images.
 
 Each release includes `SHA256SUMS` and a generated download page in **한국어 / 日本語 / English / Deutsch**,
-with language jump links and the same channel/edition tables, installation instructions, shared-server warnings
-and source/build links in every language. GitHub Release bodies do not auto-select a language; all four sections
+with language jump links and the same edition tables, installation instructions and source/build links in every language. GitHub Release bodies do not auto-select a language; all four sections
 are available on one page. Publication fails if any expected variant is missing or an unexpected installer
-(including DEV) is present. The generator is [`desktop/release-notes.mjs`](desktop/release-notes.mjs), with copy in
+(including STG or DEV) is present. The generator is [`desktop/release-notes.mjs`](desktop/release-notes.mjs), with copy in
 [`desktop/release-locales.mjs`](desktop/release-locales.mjs); test the build/release contract with
 `node --test desktop/test/*.mjs`.
 
@@ -200,7 +190,7 @@ GitHub Actions artifacts are temporary; use release assets for public download l
 
 Configure `MAC_CSC_LINK`, `MAC_CSC_KEY_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`,
 and `WIN_CSC_LINK` / `WIN_CSC_KEY_PASSWORD` for signed releases of those platforms. Publication waits for every
-selected platform, flavor and edition to build and pass signing/verification.
+selected platform and edition to build and pass signing/verification.
 
 ## Flavors and icons
 

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 
 export const OFFICIAL_SERVER = 'https://web.orbits-chat.team'
-export const PUBLIC_FLAVORS = ['prod', 'stg']
+export const PUBLIC_FLAVORS = ['prod']
 export const EDITIONS = ['official', 'self-hosted']
 export const TARGETS = ['linux', 'linux-appimage', 'linux-deb', 'mac', 'mac-signed', 'win', 'win-signed']
 const flavors = JSON.parse(readFileSync(new URL('./flavors.json', import.meta.url), 'utf8'))

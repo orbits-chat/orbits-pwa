@@ -13,9 +13,9 @@ const version = '0.1.2'
 const context = { version, repository: 'orbits-chat/orbits-pwa', sha: '0123456789abcdef', runId: '123' }
 
 for (const platform of ['linux', 'macos', 'windows']) {
-  test(`${platform}: all four variants have real download links and no absent platforms`, () => {
+  test(`${platform}: both production editions have real download links and no absent platforms`, () => {
     const assets = expectedAssets(platform, version)
-    assert.equal(assets.length, platform === 'windows' ? 4 : 8)
+    assert.equal(assets.length, platform === 'windows' ? 2 : 4)
     assert.equal(new Set(assets).size, assets.length)
     const tag = `desktop-v${version}-${platform}`
     const notes = renderReleaseNotes({ ...context, tag, assets, platforms: [platform] })
@@ -23,7 +23,6 @@ for (const platform of ['linux', 'macos', 'windows']) {
       const section = notes.split(`## ${locale.name}\n`)[1].split('\n## ')[0]
       const linked = [...section.matchAll(/releases\/download\/[^/]+\/([^)]*)/g)].map(match => decodeURIComponent(match[1]))
       assert.deepEqual(linked.sort(), [...assets, 'SHA256SUMS'].sort(), locale.id)
-      assert.ok(section.includes(locale.sharedServer), `${locale.id}: shared-server warning`)
       assert.ok(section.includes(locale.hashWarning), `${locale.id}: checksum disclaimer`)
       assert.ok(section.includes(locale.coexist), `${locale.id}: server selection and DEV policy`)
       assert.ok(section.includes(locale[platform]), `${locale.id}: platform title`)
@@ -31,7 +30,7 @@ for (const platform of ['linux', 'macos', 'windows']) {
       if (platform === 'macos') assert.ok(section.includes(locale.macSigned), `${locale.id}: signing policy`)
       if (platform === 'windows') assert.ok(section.includes(locale.winHelp), `${locale.id}: signing policy`)
     }
-    assert.match(notes, /PROD와 STG는 같은 서버/)
+    assert.doesNotMatch(notes, /stg/i)
     assert.match(notes, /https:\/\/web\.orbits-chat\.team/)
     assert.match(notes, /DEV 빌드는 공개하지 않습니다/)
     assert.doesNotMatch(notes, /orbits-dev-/)
@@ -41,12 +40,12 @@ for (const platform of ['linux', 'macos', 'windows']) {
   })
 }
 
-test('full release contains all 20 installers and SHA256SUMS', () => {
+test('full release contains all 10 production installers and SHA256SUMS', () => {
   const platforms = ['linux', 'macos', 'windows']
   const assets = platforms.flatMap(platform => expectedAssets(platform, version))
-  assert.equal(assets.length, 20)
+  assert.equal(assets.length, 10)
   const notes = renderReleaseNotes({ ...context, tag: `desktop-v${version}`, platforms, assets })
-  assert.equal([...notes.matchAll(/\[⬇ /g)].length, 21 * RELEASE_LOCALES.length)
+  assert.equal([...notes.matchAll(/\[⬇ /g)].length, 11 * RELEASE_LOCALES.length)
   assert.ok(Buffer.byteLength(notes, 'utf8') < 125000, 'all languages fit in one release body')
 })
 
@@ -62,31 +61,27 @@ test('all four locales are complete, with stable language anchors and no fallbac
     assert.ok(notes.includes(`[${locale.name}](#${locale.anchor})`))
     assert.equal(notes.split(`<a name="${locale.anchor}"></a>`).length - 1, 1, `${locale.id}: explicit anchor`)
   }
-  assert.match(notes, /PRODとSTGは同じサーバー/)
-  assert.match(notes, /PROD and STG connect to the same server/)
-  assert.match(notes, /PROD- und STG-Apps verbinden sich mit demselben Server/)
   assert.doesNotMatch(notes, /undefined|\[object Object\]/)
 })
 
 test('release filenames agree with build artifact templates and platform-specific architecture names', () => {
   for (const [platform, formats] of Object.entries({ linux: [['amd64','deb'],['x86_64','AppImage']], macos: [['universal','dmg'],['universal','zip']], windows: [['x64','exe']] })) {
     const assets = expectedAssets(platform, version)
-    for (const flavor of ['prod','stg']) {
-      for (const edition of ['official','self-hosted']) {
-        const config = createBuildConfig({ flavor, edition })
-        const template = (platform === 'linux' ? config.linux : platform === 'macos' ? config.mac : config.win).artifactName
-        for (const [arch, ext] of formats) {
-          assert.ok(assets.includes(template.replace('${version}',version).replace('${arch}',arch).replace('${ext}',ext)))
-        }
+    for (const edition of ['official','self-hosted']) {
+      const config = createBuildConfig({ flavor: 'prod', edition })
+      const template = (platform === 'linux' ? config.linux : platform === 'macos' ? config.mac : config.win).artifactName
+      for (const [arch, ext] of formats) {
+        assert.ok(assets.includes(template.replace('${version}',version).replace('${arch}',arch).replace('${ext}',ext)))
       }
     }
   }
 })
 
-test('missing variants, dev/unknown files and wrong platform files block publication', () => {
+test('missing variants, staging/dev/unknown files and wrong platform files block publication', () => {
   const assets = expectedAssets('linux', version)
   const render = files => renderReleaseNotes({ ...context, tag: `desktop-v${version}-linux`, platforms: ['linux'], assets: files })
   assert.throws(() => render(assets.slice(1)), /Missing: orbits-official/)
+  assert.throws(() => render([...assets, 'orbits-stg-official-0.1.2-amd64.deb']), /unexpected: orbits-stg/)
   assert.throws(() => render([...assets, 'orbits-dev-official-0.1.2-amd64.deb']), /unexpected: orbits-dev/)
   assert.throws(() => render([...assets, expectedAssets('macos', version)[0]]), /unexpected:/)
   assert.throws(() => render([]), /Missing:/)
