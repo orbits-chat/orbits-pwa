@@ -40,7 +40,7 @@ server {
     location / {
         try_files $uri /index.html;
         add_header Cache-Control "no-cache";
-        add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: ${ORBITS_S3_ORIGIN}; connect-src 'self' ${ORBITS_S3_ORIGIN}; object-src 'none'; base-uri 'self'; frame-ancestors 'none'";
+        add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: ${ORBITS_S3_ORIGIN}; connect-src 'self' ${ORBITS_S3_ORIGIN}; frame-src 'self' https://orbits-chat.team/legal/ko/; object-src 'none'; base-uri 'self'; frame-ancestors 'none'";
         add_header X-Content-Type-Options nosniff;
         add_header Referrer-Policy no-referrer;
     }

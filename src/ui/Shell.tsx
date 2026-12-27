@@ -19,6 +19,7 @@ import { AddPeopleDialog, CreateChannelDialog, InviteDialog, MemberPicker } from
 import { ProfileAvatar, ProfileTrigger } from './MemberProfile'
 import { SafetyPanel } from './Safety'
 import { SearchPanel } from './Search'
+import { ServerNotice } from './OfficialLegal'
 import { ConversationLevel, SettingsPanel } from './Settings'
 import { QuoteDraft, ThreadPanel, Timeline } from './Timeline'
 import { WorkspaceAvatar, WorkspaceDirectoryDialog } from './Workspaces'
@@ -207,6 +208,7 @@ function Sidebar({ wsId, convId, browsing }: { wsId?: string; convId?: string; b
           <button className="send" onClick={() => void enablePush(true)}>{t('Turn on notifications')}</button>
         </div>
       )}
+      <ServerNotice more />
       <div className="me">
         <ProfileAvatar id={me.id} ws={wsId} name={nameOf(s, wsId, me.id)} presence={s.conn === 'online' ? PresenceStatus.ONLINE : PresenceStatus.OFFLINE} />
         <div><ProfileTrigger wsId={wsId} id={me.id} name={nameOf(s, wsId, me.id)} /><small>@{me.handle}</small></div>
@@ -413,6 +415,7 @@ function NoWorkspace() {
           <button className="primary" disabled={busy}>{t('Join')}</button>
         </form>
         {error && <div className="err" role="alert">{error}</div>}
+        <ServerNotice />
         <button className="link" onClick={() => void logout()}>{t('Sign out')}</button>
       </div>
     </div>

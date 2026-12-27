@@ -11,7 +11,7 @@ function csp(s3Origin: string): Plugin {
   const store = s3Origin ? ` ${s3Origin}` : ''
   const policy = [
     "default-src 'self'", "script-src 'self'", "style-src 'self'", `img-src 'self' data: blob:${store}`,
-    `connect-src 'self'${store}`, "object-src 'none'", "base-uri 'self'",
+    `connect-src 'self'${store}`, "frame-src 'self' https://orbits-chat.team/legal/ko/", "object-src 'none'", "base-uri 'self'",
   ].join('; ')
   return {
     name: 'csp',

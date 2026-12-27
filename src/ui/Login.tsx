@@ -4,6 +4,7 @@ import { ServerPolicySchema } from '../gen/orbits/v1/admin_pb'
 import { t } from '../i18n'
 import { login, signup, useStore } from '../store/client'
 import { ThemeButton } from './common'
+import { OfficialLegal } from './OfficialLegal'
 import logo from '../../branding/prod/web/icon-192.png'
 
 export function Login({ notice }: { notice?: string }) {
@@ -76,6 +77,7 @@ export function Login({ notice }: { notice?: string }) {
         <button type="button" className="link" onClick={() => { setMode(mode === 'login' ? 'signup' : 'login'); setError(undefined) }}>
           {mode === 'login' ? t('No account? Sign up') : t('Have an account? Sign in')}
         </button>
+        <OfficialLegal />
       </form>
     </div>
   )
