@@ -34,6 +34,7 @@ const isChannelLike = (c: Conversation) => c.kind === Conversation_Kind.CHANNEL 
 export function convName(s: State, c: Conversation): string {
   if (c.selfChat) return t('My chat')
   if (c.kind === Conversation_Kind.CHANNEL || c.name) return c.name
+  if (!c.memberIds.length && c.memberCount > 1) return t('{n} members', { n: c.memberCount })
   const others = c.memberIds.filter(id => id !== s.me?.id)
   if (others.length === 0) return nameOf(s, String(c.workspaceId), s.me!.id)
   return others.map(id => nameOf(s, String(c.workspaceId), id)).join(', ')
