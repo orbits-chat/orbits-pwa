@@ -92,16 +92,18 @@ function Rail() {
   }, [convs])
   return (
     <nav className="rail" aria-label={t('Workspaces')}>
-      {workspaces.map(w => {
-        const id = String(w.id)
-        const n = id === wsId ? 0 : unreadByWs.get(id) ?? 0
-        return (
-          <button key={id} className={`ws${id === wsId ? ' on' : ''}`} title={w.name} aria-label={w.name} onClick={() => selectWorkspace(id)}>
-            <WorkspaceAvatar name={w.name} avatarJpeg={w.avatarJpeg} />
-            {n > 0 && <span className="dot">{n > 99 ? '99+' : n}</span>}
-          </button>
-        )
-      })}
+      <div className="rail-list">
+        {workspaces.map(w => {
+          const id = String(w.id)
+          const n = id === wsId ? 0 : unreadByWs.get(id) ?? 0
+          return (
+            <button key={id} className={`ws${id === wsId ? ' on' : ''}`} title={w.name} aria-label={w.name} aria-current={id === wsId || undefined} onClick={() => selectWorkspace(id)}>
+              <WorkspaceAvatar name={w.name} avatarJpeg={w.avatarJpeg} />
+              {n > 0 && <span className="dot">{n > 99 ? '99+' : n}</span>}
+            </button>
+          )
+        })}
+      </div>
       {canCreate && <button className="ws add" title={t('Create workspace')} aria-label={t('Create workspace')} onClick={openWorkspaceOnboarding}>+</button>}
       <button className="ws" title={t('Browse workspaces')} aria-label={t('Browse workspaces')} onClick={() => setDiscovering(true)}><Icon name="search" /></button>
       {discovering && <WorkspaceDirectoryDialog onClose={() => setDiscovering(false)} />}
@@ -154,39 +156,43 @@ function Sidebar({ wsId, convId, browsing }: { wsId?: string; convId?: string; b
       </header>
       <button className="search" onClick={openSearch} aria-label={t('Search')}><span><Icon name="search" /> {t('Search')}</span><kbd>Ctrl K</kbd></button>
       <div className="nav">
-        <div className="sec">
-          <span>{t('Channels')}</span>
-          {canCreateChannel && <button onClick={() => setCreating(!creating)} title={t('Create a channel')} aria-label={t('Create a channel')}>+</button>}
-        </div>
-        {creating && canCreateChannel && wsId && <CreateChannelDialog key={wsId} wsId={wsId} me={me.id}
-          first={channels.length === 0} onClose={() => setCreating(false)} />}
-        {channels.length === 0 && <div className="empty-hint">
-          {t('You are in no channels')}
-          {canCreateChannel && <button className="primary" onClick={() => setCreating(true)}>{t('Create your first channel')}</button>}
-        </div>}
-        {channels.map(c => <ConvItem key={String(c.id)} c={c} on={String(c.id) === convId} />)}
-        <button className={`ch${browsing ? ' on' : ''}`} onClick={openBrowser}><span className="h">⌕</span><span className="nm">{t('Browse channels')}</span></button>
-        <div className="sec">
-          <span>{t('Direct messages')}</span>
-          <button onClick={() => setDmPicking(!dmPicking)} title={t('New message')} aria-label={t('New message')}>+</button>
-        </div>
-        {dmPicking && wsId && (
-          <MemberPicker wsId={wsId} action={t('Start a conversation')} e2eeOption exclude={[s.me!.id]} onClose={() => setDmPicking(false)}
-            onDone={(ids, enc) => {
-              setDmPicking(false)
-              const p = ids.length === 1 ? openDm(wsId, ids[0], enc) : createGroup(wsId, ids, enc)
-              p.catch(e => notice(errMsg(e)))
-            }} />
-        )}
-        {wsId && (
-          <button className={`ch${selfChat && String(selfChat.id) === convId ? ' on' : ''}`} onClick={() => void openSelfChat(wsId).catch(e => notice(errMsg(e)))}>
-            <Avatar id={s.me!.id} ws={wsId} name={nameOf(s, wsId, s.me!.id)} />
-            <span className="nm">{t('My chat')}</span>
-          </button>
-        )}
-        {dms.length === 0 && !dmPicking && <div className="empty-hint">{t('No conversations')}</div>}
-        {dms.map(c => <ConvItem key={String(c.id)} c={c} on={String(c.id) === convId} />)}
-        {apps.length > 0 && wsId && <>
+        <section>
+          <div className="sec">
+            <span>{t('Channels')}</span>
+            {canCreateChannel && <button onClick={() => setCreating(!creating)} title={t('Create a channel')} aria-label={t('Create a channel')}>+</button>}
+          </div>
+          {creating && canCreateChannel && wsId && <CreateChannelDialog key={wsId} wsId={wsId} me={me.id}
+            first={channels.length === 0} onClose={() => setCreating(false)} />}
+          {channels.length === 0 && <div className="empty-hint">
+            {t('You are in no channels')}
+            {canCreateChannel && <button className="primary" onClick={() => setCreating(true)}>{t('Create your first channel')}</button>}
+          </div>}
+          {channels.map(c => <ConvItem key={String(c.id)} c={c} on={String(c.id) === convId} />)}
+          <button className={`ch${browsing ? ' on' : ''}`} onClick={openBrowser}><span className="h">⌕</span><span className="nm">{t('Browse channels')}</span></button>
+        </section>
+        <section>
+          <div className="sec">
+            <span>{t('Direct messages')}</span>
+            <button onClick={() => setDmPicking(!dmPicking)} title={t('New message')} aria-label={t('New message')}>+</button>
+          </div>
+          {dmPicking && wsId && (
+            <MemberPicker wsId={wsId} action={t('Start a conversation')} e2eeOption exclude={[s.me!.id]} onClose={() => setDmPicking(false)}
+              onDone={(ids, enc) => {
+                setDmPicking(false)
+                const p = ids.length === 1 ? openDm(wsId, ids[0], enc) : createGroup(wsId, ids, enc)
+                p.catch(e => notice(errMsg(e)))
+              }} />
+          )}
+          {wsId && (
+            <button className={`ch${selfChat && String(selfChat.id) === convId ? ' on' : ''}`} onClick={() => void openSelfChat(wsId).catch(e => notice(errMsg(e)))}>
+              <Avatar id={s.me!.id} ws={wsId} name={nameOf(s, wsId, s.me!.id)} />
+              <span className="nm">{t('My chat')}</span>
+            </button>
+          )}
+          {dms.length === 0 && !dmPicking && <div className="empty-hint">{t('No conversations')}</div>}
+          {dms.map(c => <ConvItem key={String(c.id)} c={c} on={String(c.id) === convId} />)}
+        </section>
+        {apps.length > 0 && wsId && <section>
           <div className="sec"><span>{t('Apps')}</span></div>
           {apps.map(u => (
             // Bots cannot read E2EE conversations: always the plain DM.
@@ -195,7 +201,7 @@ function Sidebar({ wsId, convId, browsing }: { wsId?: string; convId?: string; b
               <span className="nm">{u.displayName || u.handle}</span>
             </button>
           ))}
-        </>}
+        </section>}
       </div>
       {s.e2eePending.length > 0 && (
         <button className="push-banner e2ee-banner" onClick={() => openSafety()}>

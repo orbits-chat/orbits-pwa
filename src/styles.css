@@ -28,12 +28,12 @@ input, textarea { font: inherit; color: var(--tx); }
 
 /* workspace rail */
 .rail { background: var(--bg0); display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 0; overflow: auto; }
+.rail-list { display: flex; flex-direction: column; align-items: center; gap: inherit; width: 100%; min-height: 0; overflow-y: auto; padding-block: 4px; }
 .ws { width: 42px; height: 42px; padding: 0; border-radius: 14px; display: grid; place-items: center; font-weight: 700; background: var(--bg3); position: relative; transition: border-radius .15s; flex: none; }
 .ws:hover { border-radius: 10px; }
 .ws.on { background: var(--brand); color: #fff; }
 .ws.on::before { content: ""; position: absolute; left: -14px; width: 4px; height: 26px; border-radius: 0 4px 4px 0; background: var(--tx); }
 .ws .dot { position: absolute; right: -3px; bottom: -3px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--busy); color: #fff; font-size: 10px; display: grid; place-items: center; border: 2px solid var(--bg0); box-sizing: content-box; }
-.rail .sep { width: 28px; height: 1px; background: var(--line); flex: none; }
 .rail .add { color: var(--ok); font-size: 22px; font-weight: 400; background: var(--bg2); }
 
 /* sidebar */
@@ -43,7 +43,8 @@ input, textarea { font: inherit; color: var(--tx); }
 .conn { font-size: 11px; padding: 2px 7px; border-radius: 10px; white-space: nowrap; }
 .conn.connecting { background: rgba(245,181,68,.15); color: var(--away); }
 .conn.offline { background: rgba(239,91,91,.15); color: var(--busy); }
-.nav { overflow: auto; flex: 1; min-height: min(90px, 25%); padding: 6px 8px; }
+.nav { overflow: auto; flex: 1; min-height: min(90px, 25%); padding: 0 8px 6px; scroll-padding-top: 3rem; }
+.nav section > .sec { position: sticky; top: 0; z-index: 1; background: var(--bg2); }
 .sec { color: var(--tx3); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; padding: 14px 8px 6px; display: flex; justify-content: space-between; align-items: center; }
 .sec button { color: var(--tx3); font-size: 15px; padding: 0 4px; border-radius: 4px; }
 .sec button:hover { color: var(--tx); background: var(--bg3); }
@@ -444,6 +445,8 @@ button.link { display: inline; padding: 0; }
 .server-more { padding: 6px 16px; font-size: 13px; }
 .server-more summary { cursor: pointer; }
 .server-more[open] summary { margin-bottom: 6px; }
+.server-more > :is(button, a) { display: block; width: 100%; padding: 6px 8px; border-radius: 6px; text-align: left; color: var(--tx2); font: inherit; text-decoration: none; }
+.server-more > :is(button, a):hover { background: var(--bg3); color: var(--tx); }
 .official-legal { width: 100%; height: min(60dvh, 640px); border: 0; }
 dialog.dialog { bottom: max(0px, calc(100% - var(--app-height))); }
 .profile-avatar { flex: none; align-self: center; padding: 0; border-radius: 8px; }
