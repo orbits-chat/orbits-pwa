@@ -1310,6 +1310,8 @@ console.log('✓ production build opens offline from the service worker cache')
 
 // a phone: one pane at a time, back to the list, thread and members as overlays, tap for message actions
 const M = await browser.newContext({ ...deviceProfiles['iPhone 13'], colorScheme: 'dark', locale: 'ko-KR' })
+// The inline signup card and the following desktop fixture both use private-server signup.
+await json('PUT', '/v1/admin/server-policy', aliceToken, { publicServer: false })
 const mp = await M.newPage()
 await mp.goto(APP)
 const assertViewportLocked = async (page, name) => {
