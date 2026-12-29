@@ -526,7 +526,7 @@ async function maintainE2ee() {
     for (const c of convs) {
       const id = key(c.id)
       await ensureTimeline(id).catch(() => {})
-      if (await e2ee.bootstrap(c)) await reconcileE2ee(id)
+      if (await e2ee.bootstrap(c)) await reconcileE2ee(id, !c.memberIds.length)
     }
     // Welcomes are re-sent right after Auth: give them a moment before asking to be added
     later(2000, () => void requestMissingJoins())
@@ -564,8 +564,10 @@ async function refreshPending() {
   set({ e2eePending: await e2ee.pendingDevices(ids) })
 }
 
+export const encryptionMembers = (c: Conversation) => e2ee?.membersOf(c) ?? c.memberIds
+
 /** The E2EE conversations a user is in with us. */
-const sharedE2ee = (userId: bigint) => [...state.convs.values()].filter(c => c.e2ee && c.memberIds.includes(userId)).map(c => key(c.id))
+const sharedE2ee = (userId: bigint) => [...state.convs.values()].filter(c => c.e2ee && encryptionMembers(c).includes(userId)).map(c => key(c.id))
 
 /**
  * For the service worker's push: this tab owns the MLS state, so it decrypts the event (it gets it anyway) and
@@ -613,8 +615,10 @@ async function processE2ee(id: string) {
   if (!e2ee || !conv?.e2ee || !tl) return
   const events = [...tl.events.values()].filter(e => e.seq <= tl.cursor)
   const { plains, membership, commits } = await e2ee.process(id, events)
-  if (membership) void reconcileE2ee(id) // someone joined or left: their devices go in or out of the group
-  else if (commits) void refreshPending() // a device may have been added by someone else
+  if (membership) {
+    e2ee.forgetMembers(id)
+    void reconcileE2ee(id)
+  } else if (commits) void refreshPending() // a device may have been added by someone else
   if (plains.size === 0) return
   const cur = state.timelines.get(id)
   if (!cur) return
@@ -1062,10 +1066,11 @@ function onPush(f: ServerFrame) {
       return set({ presence: withEntry(state.presence, key(b.value.userId), b.value.status) })
     case 'mlsWelcome': {
       if (!e2ee) return
-      void e2ee.onWelcome(b.value).then(convId => {
+      void e2ee.onWelcome(b.value).then(async convId => {
         if (!convId) return
         set({ e2eeWaiting: state.e2eeWaiting.filter(x => x !== convId) })
-        void (state.timelines.has(convId) ? processE2ee(convId) : ensureTimeline(convId))
+        await (state.timelines.has(convId) ? processE2ee(convId) : ensureTimeline(convId))
+        if (state.convs.get(convId)?.memberIds.length === 0) await reconcileE2ee(convId)
       }).catch(err => notice(t('Could not join the encrypted conversation: {error}', { error: errText(err) })))
       return
     }
@@ -1179,6 +1184,10 @@ function upsertConversation(u: Conversation, viewerFields = false) {
     ? create(ConversationSchema, { ...u, lastReadSeq: c.lastReadSeq, unreadCount: c.unreadCount, mentionCount: c.mentionCount, lastMessage: c.lastMessage, messageStyle: c.messageStyle, lastSeq: c.lastSeq > u.lastSeq ? c.lastSeq : u.lastSeq })
     : u
   set({ convs: withEntry(state.convs, key(u.id), next) })
+  if (c?.e2ee && c.memberCount !== next.memberCount && (!c.memberIds.length || !next.memberIds.length)) {
+    e2ee?.forgetMembers(key(u.id))
+    void reconcileE2ee(key(u.id))
+  }
   void db?.saveConvs([next])
   openPending()
   return next
@@ -1199,6 +1208,7 @@ function applyMessageStyle(convId: string, style: MessageStyle) {
 }
 
 function dropConversation(id: string) {
+  e2ee?.forgetMembers(id)
   void db?.deleteConv(id)
   set({
     convs: without(state.convs, id), timelines: without(state.timelines, id),

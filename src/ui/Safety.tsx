@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { msg, t } from '../i18n'
-import { confirmSafetyNumber, getState, nameOf, notice, safetyInfo, useStore, useView } from '../store/client'
+import { confirmSafetyNumber, encryptionMembers, getState, nameOf, notice, safetyInfo, useStore, useView } from '../store/client'
 import { Avatar, BackButton, ThemeButton } from './common'
 
 type Info = Awaited<ReturnType<typeof safetyInfo>>[number]
@@ -18,7 +18,7 @@ export function SafetyPanel() {
   const conv = convId ? s.convs.get(convId) : undefined
   const wsId = conv ? String(conv.workspaceId) : s.wsId
   const me = s.me!
-  const users = [...new Set([me.id, ...pending.map(p => p.userId), ...(conv?.memberIds ?? [])])]
+  const users = [...new Set([me.id, ...pending.map(p => p.userId), ...(conv ? encryptionMembers(conv) : [])])]
   const [info, setInfo] = useState<Info[]>([])
   const reload = () => safetyInfo(users).then(setInfo, e => notice(e instanceof Error ? e.message : String(e)))
   useEffect(() => { void reload() }, [users.join(), pending.length]) // eslint-disable-line react-hooks/exhaustive-deps

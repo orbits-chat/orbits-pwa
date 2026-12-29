@@ -51,6 +51,7 @@ export class E2ee {
   private directory = new Map<string, string>()
   private known = new Set<bigint>() // users whose devices are in `directory`
   private joinAsked = new Set<string>()
+  private rosters = new Map<string, bigint[]>() // only conversations without inline member IDs
 
   constructor(private d: EngineDeps) {
     mls.setVerifier(async (who, key) => {
@@ -147,6 +148,7 @@ export class E2ee {
 
   /** On every connect: identity published, KeyPackages uploaded once per device (plus a last-resort one). */
   async onConnected() {
+    this.rosters.clear()
     const key = await this.identityKey()
     // our own other devices as they are now are ours; one that signs in later must be approved from here
     const me = this.d.me().userId
@@ -179,7 +181,7 @@ export class E2ee {
     for (let i = 0; i < ids.length; i += 100) {
       const chunk = ids.slice(i, i + 100)
       const b = await this.d.request({ case: 'listUserDevices', value: { userIds: chunk } })
-      if (b.case !== 'userDevices') continue
+      if (b.case !== 'userDevices') throw new Error('Missing device directory')
       for (const u of chunk) {
         for (const k of [...this.directory.keys()]) if (k.startsWith(`${u}:`)) this.directory.delete(k)
         this.known.add(u)
@@ -222,11 +224,12 @@ export class E2ee {
    * listed when this device first meets a user are taken as theirs; any device that appears after that waits for
    * the user to check the safety number (markVerified). Comparing numbers also covers that first meeting.
    */
-  private async approved(userId: bigint, deviceId: bigint, key: string): Promise<boolean> {
+  private async approved(userId: bigint, deviceId: bigint, key: string, alreadyInGroup: boolean): Promise<boolean> {
     if (userId === this.d.me().userId && deviceId === this.d.me().deviceId) return true
     const b = await this.d.db.secretGet(`approved:${dkey(userId, deviceId)}`)
     if (b) return td.decode(b) === key
-    if (!(await this.firstContact(userId))) return false
+    // Welcome recipients may know the member through the group without a local first-contact record.
+    if (alreadyInGroup || !(await this.firstContact(userId))) return false
     return this.devicesOf(userId).some(dv => dv.deviceId === deviceId && dv.key === key)
   }
 
@@ -238,18 +241,54 @@ export class E2ee {
     return true
   }
 
+  membersOf(conv: Conversation): bigint[] {
+    if (conv.memberIds.length) return conv.memberIds
+    const ids = this.rosters.get(String(conv.id))
+    return ids?.length === conv.memberCount ? ids : []
+  }
+
+  forgetMembers(id: string) { this.rosters.delete(id) }
+
+  private async loadMembers(conv: Conversation): Promise<bigint[]> {
+    const cached = this.membersOf(conv)
+    if (cached.length || !conv.memberCount) return cached
+    const convId = String(conv.id)
+    const loading: bigint[] = []
+    this.rosters.set(convId, loading)
+    const ids: bigint[] = []
+    let afterId = 0n
+    do {
+      const b = await this.d.request({ case: 'listConversationMembers', value: { conversationId: conv.id, afterId, limit: 500 } })
+      if (b.case !== 'conversationMembers') throw new Error('Missing conversation members')
+      for (const id of b.value.userIds) {
+        if (id <= (ids.at(-1) ?? 0n) || ids.length >= conv.memberCount) throw new Error('Invalid member page')
+        ids.push(id)
+      }
+      afterId = b.value.nextAfterId
+      if (afterId && (!b.value.userIds.length || afterId !== ids.at(-1))) throw new Error('Invalid member cursor')
+    } while (afterId)
+    // Never interpret a partial snapshot as mass removal.
+    if (ids.length !== conv.memberCount || !ids.includes(this.d.me().userId)) throw new Error('Incomplete conversation membership')
+    if (this.rosters.get(convId) !== loading) throw new Error('Membership changed during lookup')
+    this.rosters.set(convId, ids)
+    return ids
+  }
+
   /** Devices of members of these E2EE conversations that are listed but not approved, and so not added. */
   async pendingDevices(convIds: string[]): Promise<PendingDevice[]> {
     const out = new Map<string, PendingDevice>()
     for (const convId of convIds) {
       const rec = await this.loadGroup(convId)
-      const members = this.d.conv(convId)?.memberIds ?? []
+      const conv = this.d.conv(convId)
+      const members = conv ? this.membersOf(conv) : []
       if (!rec || !members.length) continue
-      const inGroup = new Set(mls.leaves(rec.state).map(l => dkey(l.userId, l.deviceId)))
+      const leaves = mls.leaves(rec.state)
+      const users = new Set(leaves.map(l => l.userId))
+      const inGroup = new Set(leaves.map(l => dkey(l.userId, l.deviceId)))
       for (const u of members) {
         for (const dv of this.devicesOf(u)) {
           const k = dkey(u, dv.deviceId)
-          if (!inGroup.has(k) && !(await this.approved(u, dv.deviceId, dv.key))) out.set(k, { userId: u, deviceId: dv.deviceId })
+          if (!inGroup.has(k) && !(await this.approved(u, dv.deviceId, dv.key, users.has(u)))) out.set(k, { userId: u, deviceId: dv.deviceId })
         }
       }
     }
@@ -264,6 +303,11 @@ export class E2ee {
     return this.lock(convId, async () => {
       const current = await this.loadGroup(convId)
       let joined = !!current && mls.epochOf(current.state) >= w.epoch
+      const conv = this.d.conv(convId)
+      if (!joined && conv?.e2ee && !conv.memberIds.length) {
+        // Verify a large Welcome against batched directory reads, not one RPC per leaf.
+        await this.refreshDevices(await this.loadMembers(conv))
+      }
       for (const ref of joined ? [] : mls.welcomeRefs(w.welcome)) {
         const key = await this.findKey(ref)
         if (!key) continue
@@ -349,18 +393,19 @@ export class E2ee {
    * approved them. Races end in EPOCH_CONFLICT; the next reconcile finds nothing left to do.
    */
   async reconcile(convId: string, refresh = false): Promise<void> {
-    const conv = this.d.conv(convId)
-    const members = conv?.memberIds ?? []
-    if (!conv?.e2ee || !members.length) return // shortcut: over 50 members memberIds is empty; page ListConversationMembers then
-    if (refresh) await this.refreshDevices(members)
-    else { const unknown = members.filter(u => !this.known.has(u)); if (unknown.length) await this.refreshDevices(unknown) }
     await this.lock(convId, async () => {
+      const conv = this.d.conv(convId)
+      if (!conv?.e2ee) return
       const rec = await this.loadGroup(convId)
       if (!rec) return
+      const members = await this.loadMembers(conv)
+      if (!members.length) return
+      await this.refreshDevices(refresh ? members : members.filter(u => !this.known.has(u)))
       const me = this.d.me()
       const memberSet = new Set(members)
       const leaves = mls.leaves(rec.state)
       const inGroup = new Set(leaves.map(l => dkey(l.userId, l.deviceId)))
+      const usersInGroup = new Set(leaves.map(l => l.userId))
       const lowest = members.reduce((a, b) => (a < b ? a : b))
       const remove = leaves.filter(l => {
         if (l.userId === me.userId && l.deviceId === me.deviceId) return false
@@ -370,16 +415,21 @@ export class E2ee {
       const want: { userId: bigint; deviceId: bigint; key: string }[] = []
       for (const u of members) {
         for (const dv of this.devicesOf(u)) {
-          if (!inGroup.has(dkey(u, dv.deviceId)) && (await this.approved(u, dv.deviceId, dv.key))) want.push({ userId: u, ...dv })
+          if (!inGroup.has(dkey(u, dv.deviceId)) && (await this.approved(u, dv.deviceId, dv.key, usersInGroup.has(u)))) want.push({ userId: u, ...dv })
         }
       }
       if (!remove.length && !want.length) return
-      let wires: Uint8Array[] = []
-      let deviceIds: bigint[] = []
+      const wires: Uint8Array[] = []
+      const deviceIds: bigint[] = []
       if (want.length) {
         // claim takes one KeyPackage from every device of these users; keep the wanted ones whose key matches
-        const kb = await this.d.request({ case: 'claimKeyPackages', value: { userIds: [...new Set(want.map(w => w.userId))] } })
-        const items = kb.case === 'keyPackages' ? kb.value.items : []
+        const users = [...new Set(want.map(w => w.userId))]
+        const items = []
+        for (let i = 0; i < users.length; i += 100) {
+          const kb = await this.d.request({ case: 'claimKeyPackages', value: { userIds: users.slice(i, i + 100) } })
+          if (kb.case !== 'keyPackages') throw new Error('Missing key packages')
+          items.push(...kb.value.items)
+        }
         for (const w of want) {
           const item = items.find(i => i.userId === w.userId && i.deviceId === w.deviceId)
           const who = item && mls.keyPackageIdentity(item.keyPackage)
@@ -393,15 +443,12 @@ export class E2ee {
       }
       if (!wires.length && !remove.length) return
       const r = await mls.addMembers(rec.state, wires, remove.map(l => l.leaf))
-      try {
-        await this.d.request({ case: 'submitCommit', value: {
-          conversationId: conv.id, clientMsgId: randomU64(), commit: { epoch: mls.epochOf(rec.state), commit: r.commit },
-          welcome: r.welcome, welcomeDeviceIds: r.welcome ? deviceIds : [],
-        } })
-      } catch (e) {
-        if (e instanceof ApiError && e.code === Error_Code.EPOCH_CONFLICT) return // someone else moved first
-        throw e
-      }
+      if (!conv.memberIds.length && this.rosters.get(convId) !== members) return
+      // Let reconcileE2ee catch up and retry if another member committed first.
+      await this.d.request({ case: 'submitCommit', value: {
+        conversationId: conv.id, clientMsgId: randomU64(), commit: { epoch: mls.epochOf(rec.state), commit: r.commit },
+        welcome: r.welcome, welcomeDeviceIds: r.welcome ? deviceIds : [],
+      } })
       await this.saveGroup(convId, { state: r.state, processed: rec.processed })
     })
   }
