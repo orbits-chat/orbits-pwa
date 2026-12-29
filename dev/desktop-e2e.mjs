@@ -75,6 +75,13 @@ console.log('✓ sign-in inside the shell; the device is named', deviceName)
 
 // no push service in Electron: the app notifies from its WebSocket while the window is in the background
 await win.getByRole('button', { name: '설정', exact: true }).click()
+await win.getByRole('tab', { name: '알림', exact: true }).click()
+const desktopAlerts = win.getByRole('checkbox', { name: '이 기기에서 데스크톱 알림 받기' })
+assert.ok(await desktopAlerts.isChecked())
+assert.equal(await win.getByText(/이 브라우저는 푸시 알림/).count(), 0)
+await desktopAlerts.uncheck()
+assert.ok(!await desktopAlerts.isChecked())
+await desktopAlerts.check()
 const dm = (await json('POST', '/v1/rpc', bob.token, { reqId: '1', createConversation: { kind: 'DM', memberIds: [alice.user.id], workspaceId: ws.id } })).conversations.conversations[0]
 await json('POST', '/v1/rpc', bob.token, { reqId: '2', send: { conversationId: dm.id, clientMsgId: '11', plain: { message: { content: { text: '데스크톱 알림 테스트 https://example.com/link' } } } } })
 await win.locator('.side .ch', { hasText: '밥' }).waitFor()

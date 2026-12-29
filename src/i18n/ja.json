@@ -261,6 +261,8 @@
  "This browser does not support push notifications. On iOS they work only in the app added to the Home Screen.": "このブラウザはプッシュ通知に対応していません。iOS ではホーム画面に追加したアプリでのみ使えます。",
  "This conversation is archived": "このチャットはアーカイブされています",
  "This device": "このデバイス",
+ "Show desktop notifications on this device": "このデバイスでデスクトップ通知を受け取る",
+ "Keep the app running to receive notifications. If none appear, allow Orbits notifications in your system settings.": "通知を受け取るにはアプリを起動したままにしてください。通知が届かない場合はシステム設定で Orbits の通知を許可してください。",
  "This device is not in this encrypted conversation yet": "このデバイスはまだこの暗号化チャットに参加していません",
  "This is the start of the conversation": "チャットの始まりです",
  "This message was deleted": "このメッセージは削除されました",
