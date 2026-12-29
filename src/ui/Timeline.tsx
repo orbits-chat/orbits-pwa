@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { create } from '@bufbuild/protobuf'
+import { ReportButton } from './Reports'
 import { Button_Style, ContentSchema, Membership_Change, MessageStyle, type Block, type Content, type Conversation, type Event } from '../gen/orbits/v1/timeline_pb'
 import { foldAll, visiblePosts, type Msg } from '../lib/fold'
 import { formatSize } from '../lib/media'
@@ -322,6 +323,7 @@ const MessageRow = memo(function MessageRow({ m, cont, ctx, readers }: { m: Msg;
           {mine && (
             <button onClick={async () => { if (await confirmDialog({ title: t('Delete message'), body: t('Delete this message? This cannot be undone.'), confirm: t('Delete'), danger: true })) void deleteMessage(ctx.convId, m.seq) }} title={t('Delete')} aria-label={t('Delete')}><Icon name="delete" /></button>
           )}
+          {!mine && !ctx.encrypted && <ReportButton userId={m.senderId} message={{ conversationId: BigInt(ctx.convId), seq: m.seq }} />}
           {!mine && ctx.canModerate && (
             <button onClick={async () => {
               const reason = await promptDialog({ title: t('Delete as moderator'), label: t('Removal reason'),

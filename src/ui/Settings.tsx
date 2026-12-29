@@ -5,6 +5,7 @@ import { AccountSection, DevicesSection, ProfileSection } from './Account'
 import { disablePush, enablePush, hasScope, notice, setUserBlock, updateNotificationSettings, useStore } from '../store/client'
 import { BackButton, ThemeButton } from './common'
 import { WorkspaceEditor } from './Workspaces'
+import { ReportHistory } from './Reports'
 import { FeedbackDialog } from './Feedback'
 
 const toTime = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
@@ -66,7 +67,7 @@ export function SettingsPanel({ wsId }: { wsId?: string }) {
           </section>}
           <ProfileSection wsId={wsId} />
         </> : <p className="muted">{t('Choose a workspace')}</p>)}
-        {tab === 'account' && <><AccountSection /><BlockedUsersSection /></>}
+        {tab === 'account' && <><AccountSection /><ReportHistory /><BlockedUsersSection /></>}
         {tab === 'devices' && <DevicesSection />}
         {tab === 'notifications' && <NotificationsSection />}
       </div>

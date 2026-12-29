@@ -1593,7 +1593,7 @@ export async function createGroup(wsId: string, userIds: bigint[], encrypted: bo
 
 // ================= workspaces and members
 
-async function refreshBlocks() {
+export async function refreshBlocks() {
   const session = db, before = state.blocked
   const blocks = await rest('GET', '/v1/me/blocks', BlockedUsersSchema)
   if (!session || db !== session || state.blocked !== before) return

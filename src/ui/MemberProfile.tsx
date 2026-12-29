@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
+import { ReportButton } from './Reports'
 import { createPortal } from 'react-dom'
 import { rest } from '../api/rest'
 import { MemberSchema, type Member } from '../gen/orbits/v1/auth_pb'
@@ -80,6 +81,7 @@ function ProfileDialog({ wsId, id, encrypted, onClose }: { wsId: string; id: big
             <div><strong>{name}</strong><p>@{user.handle}</p>{profile?.title && <p>{profile.title}</p>}</div>
           </div>
           {!mine && <div className="dialog-actions">
+            <ReportButton userId={id} />
             {(publicServer || blocked) && <button className="ghost" type="button" disabled={sending} onClick={() => void toggleBlock()}>
               {blocked ? t('Unblock') : t('Block user')}
             </button>}

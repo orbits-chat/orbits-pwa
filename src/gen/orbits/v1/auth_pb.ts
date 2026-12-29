@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file orbits/v1/auth.proto.
  */
 export const file_orbits_v1_auth: GenFile = /*@__PURE__*/
-  fileDesc("ChRvcmJpdHMvdjEvYXV0aC5wcm90bxIJb3JiaXRzLnYxIpABCg1TaWdudXBSZXF1ZXN0Eg4KBmhhbmRsZRgBIAEoCRIUCgxkaXNwbGF5X25hbWUYAiABKAkSEAoIcGFzc3dvcmQYAyABKAkSEwoLZGV2aWNlX25hbWUYBCABKAkSDQoFZW1haWwYBSABKAkSEwoLaW52aXRlX2NvZGUYBiABKAkSDgoGbG9jYWxlGAcgASgJIkUKDExvZ2luUmVxdWVzdBIOCgZoYW5kbGUYASABKAkSEAoIcGFzc3dvcmQYAiABKAkSEwoLZGV2aWNlX25hbWUYAyABKAkiTQoKQXV0aFJlc3VsdBINCgV0b2tlbhgBIAEoCRIdCgR1c2VyGAIgASgLMg8ub3JiaXRzLnYxLlVzZXISEQoJZGV2aWNlX2lkGAMgASgDIrwBCgJNZRIdCgR1c2VyGAEgASgLMg8ub3JiaXRzLnYxLlVzZXISDQoFZW1haWwYAiABKAkSFgoOZW1haWxfdmVyaWZpZWQYAyABKAgSDgoGc2NvcGVzGAQgAygJEg4KBmxvY2FsZRgFIAEoCRIfChdvcGVuX3dvcmtzcGFjZV9jcmVhdGlvbhgGIAEoCBIVCg1wdWJsaWNfc2VydmVyGAcgASgIEhgKEGZlZWRiYWNrX2VuYWJsZWQYCCABKAgiWgoMU2VuZEZlZWRiYWNrEgwKBHRleHQYASABKAkSFAoMd29ya3NwYWNlX2lkGAIgASgDEg4KBmNsaWVudBgDIAEoCRIWCg5jbGllbnRfdmVyc2lvbhgEIAEoCSIuCgxCbG9ja2VkVXNlcnMSHgoFdXNlcnMYASADKAsyDy5vcmJpdHMudjEuVXNlciJzCgZEZXZpY2USCgoCaWQYASABKAMSDAoEbmFtZRgCIAEoCRISCgpjcmVhdGVkX2F0GAMgASgDEhQKDGxhc3RfdXNlZF9hdBgEIAEoAxIPCgdjdXJyZW50GAUgASgIEhQKDHB1c2hfY2hhbm5lbBgGIAEoCSItCgdEZXZpY2VzEiIKB2RldmljZXMYASADKAsyES5vcmJpdHMudjEuRGV2aWNlIh8KC1NldFBhc3N3b3JkEhAKCHBhc3N3b3JkGAEgASgJIhsKCVNldFNjb3BlcxIOCgZzY29wZXMYASADKAki3QEKCVdvcmtzcGFjZRIKCgJpZBgBIAEoAxIMCgRuYW1lGAIgASgJEhIKCmNyZWF0ZWRfYXQYAyABKAMSDgoGc2NvcGVzGAQgAygJEiIKGm1vZGVyYXRvcl9kZWxldGlvbl9lbmFibGVkGAUgASgIEiEKGW1vZGVyYXRvcl9kZWxldGlvbl9sb2NrZWQYBiABKAgSEwoLZGVzY3JpcHRpb24YByABKAkSDgoGbGlzdGVkGAggASgIEhEKCW9wZW5fam9pbhgJIAEoCBITCgthdmF0YXJfanBlZxgKIAEoDCI2CgpXb3Jrc3BhY2VzEigKCndvcmtzcGFjZXMYASADKAsyFC5vcmJpdHMudjEuV29ya3NwYWNlIoMBCg9DcmVhdGVXb3Jrc3BhY2USDAoEbmFtZRgBIAEoCRITCgtkZXNjcmlwdGlvbhgCIAEoCRIOCgZsaXN0ZWQYAyABKAgSEQoJb3Blbl9qb2luGAQgASgIEhMKC2F2YXRhcl9qcGVnGAUgASgMEhUKDWludml0ZV9lbWFpbHMYBiADKAkiYQoSV29ya3NwYWNlRGlyZWN0b3J5EjQKCndvcmtzcGFjZXMYASADKAsyIC5vcmJpdHMudjEuRGlzY292ZXJhYmxlV29ya3NwYWNlEhUKDW5leHRfYWZ0ZXJfaWQYAiABKAMibgoVRGlzY292ZXJhYmxlV29ya3NwYWNlEgoKAmlkGAEgASgDEgwKBG5hbWUYAiABKAkSEwoLZGVzY3JpcHRpb24YAyABKAkSEQoJb3Blbl9qb2luGAQgASgIEhMKC2F2YXRhcl9qcGVnGAUgASgMIkwKDENyZWF0ZUludml0ZRIQCghtYXhfdXNlcxgBIAEoDRIaChJleHBpcmVzX2luX3NlY29uZHMYAiABKA0SDgoGZW1haWxzGAMgAygJIlIKBkludml0ZRIMCgRjb2RlGAEgASgJEhQKDHdvcmtzcGFjZV9pZBgCIAEoAxIQCghtYXhfdXNlcxgDIAEoDRISCgpleHBpcmVzX2F0GAQgASgDIn4KBk1lbWJlchIdCgR1c2VyGAEgASgLMg8ub3JiaXRzLnYxLlVzZXISDQoFZW1haWwYAiABKAkSDgoGc2NvcGVzGAMgAygJEhEKCWpvaW5lZF9hdBgEIAEoAxIjCgdwcm9maWxlGAUgASgLMhIub3JiaXRzLnYxLlByb2ZpbGUiXAoHUHJvZmlsZRIUCgxkaXNwbGF5X25hbWUYASABKAkSDQoFdGl0bGUYAiABKAkSGAoQYXZhdGFyX3VwbG9hZF9pZBgDIAEoAxISCgp1cGRhdGVkX2F0GAQgASgDIo0BCg1VcGRhdGVQcm9maWxlEhkKDGRpc3BsYXlfbmFtZRgBIAEoCUgAiAEBEhIKBXRpdGxlGAIgASgJSAGIAQESHQoQYXZhdGFyX3VwbG9hZF9pZBgDIAEoA0gCiAEBQg8KDV9kaXNwbGF5X25hbWVCCAoGX3RpdGxlQhMKEV9hdmF0YXJfdXBsb2FkX2lkIlYKCFVwZGF0ZU1lEhkKDGRpc3BsYXlfbmFtZRgBIAEoCUgAiAEBEhMKBmxvY2FsZRgCIAEoCUgBiAEBQg8KDV9kaXNwbGF5X25hbWVCCQoHX2xvY2FsZSJACg5DaGFuZ2VQYXNzd29yZBIYChBjdXJyZW50X3Bhc3N3b3JkGAEgASgJEhQKDG5ld19wYXNzd29yZBgCIAEoCSItCgdNZW1iZXJzEiIKB21lbWJlcnMYASADKAsyES5vcmJpdHMudjEuTWVtYmVyIiUKFFBhc3N3b3JkUmVzZXRSZXF1ZXN0Eg0KBWVtYWlsGAEgASgJIjsKFFBhc3N3b3JkUmVzZXRDb25maXJtEg0KBXRva2VuGAEgASgJEhQKDG5ld19wYXNzd29yZBgCIAEoCSKPAgoPVXBkYXRlV29ya3NwYWNlEhEKBG5hbWUYASABKAlIAIgBARInChptb2RlcmF0b3JfZGVsZXRpb25fZW5hYmxlZBgCIAEoCEgBiAEBEhgKC2Rlc2NyaXB0aW9uGAMgASgJSAKIAQESEwoGbGlzdGVkGAQgASgISAOIAQESFgoJb3Blbl9qb2luGAUgASgISASIAQESGAoLYXZhdGFyX2pwZWcYBiABKAxIBYgBAUIHCgVfbmFtZUIdChtfbW9kZXJhdG9yX2RlbGV0aW9uX2VuYWJsZWRCDgoMX2Rlc2NyaXB0aW9uQgkKB19saXN0ZWRCDAoKX29wZW5fam9pbkIOCgxfYXZhdGFyX2pwZWciJwoPRGVsZXRlV29ya3NwYWNlEhQKDGNvbmZpcm1fbmFtZRgBIAEoCSJ0CgpJbnZpdGVJbmZvEgoKAmlkGAEgASgJEhIKCmNyZWF0ZWRfYnkYAiABKAMSEAoIbWF4X3VzZXMYAyABKA0SDAoEdXNlcxgEIAEoDRISCgpleHBpcmVzX2F0GAUgASgDEhIKCmNyZWF0ZWRfYXQYBiABKAMiMQoHSW52aXRlcxImCgdpbnZpdGVzGAEgAygLMhUub3JiaXRzLnYxLkludml0ZUluZm9CKwocbWUuc3RhcnR1cG1lLm9yYml0cy5wcm90by52MUIJQXV0aFByb3RvUAFiBnByb3RvMw", [file_orbits_v1_timeline]);
+  fileDesc("ChRvcmJpdHMvdjEvYXV0aC5wcm90bxIJb3JiaXRzLnYxIpABCg1TaWdudXBSZXF1ZXN0Eg4KBmhhbmRsZRgBIAEoCRIUCgxkaXNwbGF5X25hbWUYAiABKAkSEAoIcGFzc3dvcmQYAyABKAkSEwoLZGV2aWNlX25hbWUYBCABKAkSDQoFZW1haWwYBSABKAkSEwoLaW52aXRlX2NvZGUYBiABKAkSDgoGbG9jYWxlGAcgASgJIkUKDExvZ2luUmVxdWVzdBIOCgZoYW5kbGUYASABKAkSEAoIcGFzc3dvcmQYAiABKAkSEwoLZGV2aWNlX25hbWUYAyABKAkiTQoKQXV0aFJlc3VsdBINCgV0b2tlbhgBIAEoCRIdCgR1c2VyGAIgASgLMg8ub3JiaXRzLnYxLlVzZXISEQoJZGV2aWNlX2lkGAMgASgDIrwBCgJNZRIdCgR1c2VyGAEgASgLMg8ub3JiaXRzLnYxLlVzZXISDQoFZW1haWwYAiABKAkSFgoOZW1haWxfdmVyaWZpZWQYAyABKAgSDgoGc2NvcGVzGAQgAygJEg4KBmxvY2FsZRgFIAEoCRIfChdvcGVuX3dvcmtzcGFjZV9jcmVhdGlvbhgGIAEoCBIVCg1wdWJsaWNfc2VydmVyGAcgASgIEhgKEGZlZWRiYWNrX2VuYWJsZWQYCCABKAgiWgoMU2VuZEZlZWRiYWNrEgwKBHRleHQYASABKAkSFAoMd29ya3NwYWNlX2lkGAIgASgDEg4KBmNsaWVudBgDIAEoCRIWCg5jbGllbnRfdmVyc2lvbhgEIAEoCSIuCgxCbG9ja2VkVXNlcnMSHgoFdXNlcnMYASADKAsyDy5vcmJpdHMudjEuVXNlciJzCgZEZXZpY2USCgoCaWQYASABKAMSDAoEbmFtZRgCIAEoCRISCgpjcmVhdGVkX2F0GAMgASgDEhQKDGxhc3RfdXNlZF9hdBgEIAEoAxIPCgdjdXJyZW50GAUgASgIEhQKDHB1c2hfY2hhbm5lbBgGIAEoCSItCgdEZXZpY2VzEiIKB2RldmljZXMYASADKAsyES5vcmJpdHMudjEuRGV2aWNlIh8KC1NldFBhc3N3b3JkEhAKCHBhc3N3b3JkGAEgASgJIhsKCVNldFNjb3BlcxIOCgZzY29wZXMYASADKAki3QEKCVdvcmtzcGFjZRIKCgJpZBgBIAEoAxIMCgRuYW1lGAIgASgJEhIKCmNyZWF0ZWRfYXQYAyABKAMSDgoGc2NvcGVzGAQgAygJEiIKGm1vZGVyYXRvcl9kZWxldGlvbl9lbmFibGVkGAUgASgIEiEKGW1vZGVyYXRvcl9kZWxldGlvbl9sb2NrZWQYBiABKAgSEwoLZGVzY3JpcHRpb24YByABKAkSDgoGbGlzdGVkGAggASgIEhEKCW9wZW5fam9pbhgJIAEoCBITCgthdmF0YXJfanBlZxgKIAEoDCI2CgpXb3Jrc3BhY2VzEigKCndvcmtzcGFjZXMYASADKAsyFC5vcmJpdHMudjEuV29ya3NwYWNlIp0BCg9DcmVhdGVXb3Jrc3BhY2USDAoEbmFtZRgBIAEoCRITCgtkZXNjcmlwdGlvbhgCIAEoCRIOCgZsaXN0ZWQYAyABKAgSEQoJb3Blbl9qb2luGAQgASgIEhMKC2F2YXRhcl9qcGVnGAUgASgMEhUKDWludml0ZV9lbWFpbHMYBiADKAkSGAoQaW5pdGlhbF9jaGFubmVscxgHIAMoCSJhChJXb3Jrc3BhY2VEaXJlY3RvcnkSNAoKd29ya3NwYWNlcxgBIAMoCzIgLm9yYml0cy52MS5EaXNjb3ZlcmFibGVXb3Jrc3BhY2USFQoNbmV4dF9hZnRlcl9pZBgCIAEoAyJuChVEaXNjb3ZlcmFibGVXb3Jrc3BhY2USCgoCaWQYASABKAMSDAoEbmFtZRgCIAEoCRITCgtkZXNjcmlwdGlvbhgDIAEoCRIRCglvcGVuX2pvaW4YBCABKAgSEwoLYXZhdGFyX2pwZWcYBSABKAwiTAoMQ3JlYXRlSW52aXRlEhAKCG1heF91c2VzGAEgASgNEhoKEmV4cGlyZXNfaW5fc2Vjb25kcxgCIAEoDRIOCgZlbWFpbHMYAyADKAkiUgoGSW52aXRlEgwKBGNvZGUYASABKAkSFAoMd29ya3NwYWNlX2lkGAIgASgDEhAKCG1heF91c2VzGAMgASgNEhIKCmV4cGlyZXNfYXQYBCABKAMifgoGTWVtYmVyEh0KBHVzZXIYASABKAsyDy5vcmJpdHMudjEuVXNlchINCgVlbWFpbBgCIAEoCRIOCgZzY29wZXMYAyADKAkSEQoJam9pbmVkX2F0GAQgASgDEiMKB3Byb2ZpbGUYBSABKAsyEi5vcmJpdHMudjEuUHJvZmlsZSJcCgdQcm9maWxlEhQKDGRpc3BsYXlfbmFtZRgBIAEoCRINCgV0aXRsZRgCIAEoCRIYChBhdmF0YXJfdXBsb2FkX2lkGAMgASgDEhIKCnVwZGF0ZWRfYXQYBCABKAMijQEKDVVwZGF0ZVByb2ZpbGUSGQoMZGlzcGxheV9uYW1lGAEgASgJSACIAQESEgoFdGl0bGUYAiABKAlIAYgBARIdChBhdmF0YXJfdXBsb2FkX2lkGAMgASgDSAKIAQFCDwoNX2Rpc3BsYXlfbmFtZUIICgZfdGl0bGVCEwoRX2F2YXRhcl91cGxvYWRfaWQiVgoIVXBkYXRlTWUSGQoMZGlzcGxheV9uYW1lGAEgASgJSACIAQESEwoGbG9jYWxlGAIgASgJSAGIAQFCDwoNX2Rpc3BsYXlfbmFtZUIJCgdfbG9jYWxlIkAKDkNoYW5nZVBhc3N3b3JkEhgKEGN1cnJlbnRfcGFzc3dvcmQYASABKAkSFAoMbmV3X3Bhc3N3b3JkGAIgASgJIi0KB01lbWJlcnMSIgoHbWVtYmVycxgBIAMoCzIRLm9yYml0cy52MS5NZW1iZXIiJQoUUGFzc3dvcmRSZXNldFJlcXVlc3QSDQoFZW1haWwYASABKAkiOwoUUGFzc3dvcmRSZXNldENvbmZpcm0SDQoFdG9rZW4YASABKAkSFAoMbmV3X3Bhc3N3b3JkGAIgASgJIn8KD0RlZmF1bHRDaGFubmVscxI0CghjaGFubmVscxgBIAMoCzIiLm9yYml0cy52MS5EZWZhdWx0Q2hhbm5lbHMuQ2hhbm5lbBo2CgdDaGFubmVsEgoKAmlkGAEgASgDEgwKBG5hbWUYAiABKAkSEQoJYXV0b19qb2luGAMgASgIIikKElNldERlZmF1bHRDaGFubmVscxITCgtjaGFubmVsX2lkcxgBIAMoAyKPAgoPVXBkYXRlV29ya3NwYWNlEhEKBG5hbWUYASABKAlIAIgBARInChptb2RlcmF0b3JfZGVsZXRpb25fZW5hYmxlZBgCIAEoCEgBiAEBEhgKC2Rlc2NyaXB0aW9uGAMgASgJSAKIAQESEwoGbGlzdGVkGAQgASgISAOIAQESFgoJb3Blbl9qb2luGAUgASgISASIAQESGAoLYXZhdGFyX2pwZWcYBiABKAxIBYgBAUIHCgVfbmFtZUIdChtfbW9kZXJhdG9yX2RlbGV0aW9uX2VuYWJsZWRCDgoMX2Rlc2NyaXB0aW9uQgkKB19saXN0ZWRCDAoKX29wZW5fam9pbkIOCgxfYXZhdGFyX2pwZWciJwoPRGVsZXRlV29ya3NwYWNlEhQKDGNvbmZpcm1fbmFtZRgBIAEoCSJ0CgpJbnZpdGVJbmZvEgoKAmlkGAEgASgJEhIKCmNyZWF0ZWRfYnkYAiABKAMSEAoIbWF4X3VzZXMYAyABKA0SDAoEdXNlcxgEIAEoDRISCgpleHBpcmVzX2F0GAUgASgDEhIKCmNyZWF0ZWRfYXQYBiABKAMiMQoHSW52aXRlcxImCgdpbnZpdGVzGAEgAygLMhUub3JiaXRzLnYxLkludml0ZUluZm9CKwocbWUuc3RhcnR1cG1lLm9yYml0cy5wcm90by52MUIJQXV0aFByb3RvUAFiBnByb3RvMw", [file_orbits_v1_timeline]);
 
 /**
  * Allowed for the first account, with a valid invite, or when the server allows open signup.
@@ -200,8 +200,7 @@ export const MeSchema: GenMessage<Me> = /*@__PURE__*/
   messageDesc(file_orbits_v1_auth, 3);
 
 /**
- * Feedback about the app or the server. The server keeps it with the sender's account and relays it to the operator's
- * feedback service (ORBITS_FEEDBACK_URL); the sender is the signed-in account, never a field.
+ * Feedback requires authentication for rate limiting. The server does not attach the account or workspace to new submissions.
  *
  * @generated from message orbits.v1.SendFeedback
  */
@@ -214,7 +213,7 @@ export type SendFeedback = Message<"orbits.v1.SendFeedback"> & {
   text: string;
 
   /**
-   * where it was sent from, if the sender is a member; optional
+   * legacy clients only; ignored by the server
    *
    * @generated from field: int64 workspace_id = 2;
    */
@@ -484,6 +483,13 @@ export type CreateWorkspace = Message<"orbits.v1.CreateWorkspace"> & {
    * @generated from field: repeated string invite_emails = 6;
    */
   inviteEmails: string[];
+
+  /**
+   * up to 10 unique names; public plaintext channels with automatic join
+   *
+   * @generated from field: repeated string initial_channels = 7;
+   */
+  initialChannels: string[];
 };
 
 /**
@@ -842,6 +848,71 @@ export const PasswordResetConfirmSchema: GenMessage<PasswordResetConfirm> = /*@_
   messageDesc(file_orbits_v1_auth, 24);
 
 /**
+ * @generated from message orbits.v1.DefaultChannels
+ */
+export type DefaultChannels = Message<"orbits.v1.DefaultChannels"> & {
+  /**
+   * eligible public channels only
+   *
+   * @generated from field: repeated orbits.v1.DefaultChannels.Channel channels = 1;
+   */
+  channels: DefaultChannels_Channel[];
+};
+
+/**
+ * Describes the message orbits.v1.DefaultChannels.
+ * Use `create(DefaultChannelsSchema)` to create a new message.
+ */
+export const DefaultChannelsSchema: GenMessage<DefaultChannels> = /*@__PURE__*/
+  messageDesc(file_orbits_v1_auth, 25);
+
+/**
+ * @generated from message orbits.v1.DefaultChannels.Channel
+ */
+export type DefaultChannels_Channel = Message<"orbits.v1.DefaultChannels.Channel"> & {
+  /**
+   * @generated from field: int64 id = 1;
+   */
+  id: bigint;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * @generated from field: bool auto_join = 3;
+   */
+  autoJoin: boolean;
+};
+
+/**
+ * Describes the message orbits.v1.DefaultChannels.Channel.
+ * Use `create(DefaultChannels_ChannelSchema)` to create a new message.
+ */
+export const DefaultChannels_ChannelSchema: GenMessage<DefaultChannels_Channel> = /*@__PURE__*/
+  messageDesc(file_orbits_v1_auth, 25, 0);
+
+/**
+ * @generated from message orbits.v1.SetDefaultChannels
+ */
+export type SetDefaultChannels = Message<"orbits.v1.SetDefaultChannels"> & {
+  /**
+   * replace the selection; empty disables automatic joins
+   *
+   * @generated from field: repeated int64 channel_ids = 1;
+   */
+  channelIds: bigint[];
+};
+
+/**
+ * Describes the message orbits.v1.SetDefaultChannels.
+ * Use `create(SetDefaultChannelsSchema)` to create a new message.
+ */
+export const SetDefaultChannelsSchema: GenMessage<SetDefaultChannels> = /*@__PURE__*/
+  messageDesc(file_orbits_v1_auth, 26);
+
+/**
  * @generated from message orbits.v1.UpdateWorkspace
  */
 export type UpdateWorkspace = Message<"orbits.v1.UpdateWorkspace"> & {
@@ -885,7 +956,7 @@ export type UpdateWorkspace = Message<"orbits.v1.UpdateWorkspace"> & {
  * Use `create(UpdateWorkspaceSchema)` to create a new message.
  */
 export const UpdateWorkspaceSchema: GenMessage<UpdateWorkspace> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_auth, 25);
+  messageDesc(file_orbits_v1_auth, 27);
 
 /**
  * The workspace name, typed again, so a workspace is not deleted by accident.
@@ -904,7 +975,7 @@ export type DeleteWorkspace = Message<"orbits.v1.DeleteWorkspace"> & {
  * Use `create(DeleteWorkspaceSchema)` to create a new message.
  */
 export const DeleteWorkspaceSchema: GenMessage<DeleteWorkspace> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_auth, 26);
+  messageDesc(file_orbits_v1_auth, 28);
 
 /**
  * @generated from message orbits.v1.InviteInfo
@@ -950,7 +1021,7 @@ export type InviteInfo = Message<"orbits.v1.InviteInfo"> & {
  * Use `create(InviteInfoSchema)` to create a new message.
  */
 export const InviteInfoSchema: GenMessage<InviteInfo> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_auth, 27);
+  messageDesc(file_orbits_v1_auth, 29);
 
 /**
  * @generated from message orbits.v1.Invites
@@ -967,5 +1038,5 @@ export type Invites = Message<"orbits.v1.Invites"> & {
  * Use `create(InvitesSchema)` to create a new message.
  */
 export const InvitesSchema: GenMessage<Invites> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_auth, 28);
+  messageDesc(file_orbits_v1_auth, 30);
 
