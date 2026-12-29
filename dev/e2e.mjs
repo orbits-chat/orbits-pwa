@@ -145,7 +145,8 @@ await A.page.getByRole('button', { name: '워크스페이스 만들기', exact: 
 // The disposable stack has no SMTP. Finish workspace creation before enabling public-server blocks.
 await A.page.locator('.ws.on').and(A.page.getByRole('button', { name: 'Orbits Directory' })).waitFor()
 await json('PUT', '/v1/admin/server-policy', aliceToken, { publicServer: true })
-await A.page.reload()
+const directoryWorkspace = (await json('GET', '/v1/workspaces', aliceToken)).workspaces.find(w => w.name === 'Orbits Directory')
+await A.page.goto(`${APP}/?workspace=${directoryWorkspace.id}`)
 await B.page.reload()
 await A.page.locator('.ws.on').and(A.page.getByRole('button', { name: 'Orbits Directory' })).waitFor()
 await B.page.getByRole('button', { name: '워크스페이스 탐색' }).click()
