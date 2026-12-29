@@ -69,6 +69,8 @@ await A.page.setViewportSize({ width: 320, height: 680 })
 await A.page.getByLabel('워크스페이스 이름', { exact: true }).fill('Startup Meme Lab')
 assert.ok(await A.page.locator('body').evaluate(el => el.scrollWidth <= el.clientWidth), 'no horizontal scrolling in onboarding')
 await A.page.getByRole('button', { name: '다음', exact: true }).click()
+await A.page.locator('#channels').waitFor()
+await A.page.getByRole('button', { name: '다음', exact: true }).click()
 assert.ok(await A.page.getByRole('radio', { name: /^비공개/ }).isChecked())
 await A.page.getByRole('button', { name: '다음', exact: true }).click()
 await A.page.getByRole('button', { name: '워크스페이스 만들기', exact: true }).click()
@@ -121,6 +123,7 @@ const { id: bobId, handle: bobHandle } = (await json('GET', '/v1/me', await B.pa
 await A.page.goto(workspaceSignup) // already signed in: skip the signup form
 await A.page.getByLabel('워크스페이스 이름', { exact: true }).fill('Orbits Directory')
 await A.page.getByLabel(/워크스페이스 소개/).fill('Developer community')
+await A.page.getByRole('button', { name: '다음', exact: true }).click()
 const avatar = await A.page.evaluate(() => {
   const c = document.createElement('canvas'); c.width = c.height = 24
   const ctx = c.getContext('2d'); ctx.fillStyle = 'purple'; ctx.fillRect(0, 0, 24, 24)
