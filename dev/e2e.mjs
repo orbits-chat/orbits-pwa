@@ -82,12 +82,13 @@ assert.equal(await A.page.getByPlaceholder('새 채널 이름').inputValue(), 'g
 await A.page.getByRole('button', { name: '대화 시작하기' }).click()
 await A.page.getByText('# general').first().waitFor()
 await A.page.locator('.main .composer textarea').fill('안녕하세요 **굵게** `code` https://example.com')
-await A.page.keyboard.press('Enter')
+await A.page.locator('.main .composer textarea').press('Enter')
 await A.page.locator('.msg:not(.pending) .body strong', { hasText: '굵게' }).waitFor()
 console.log('✓ alice: signup, workspace, channel, send')
 
 // --- Alice makes an invite in the UI; Bob opens the link, signs up (code prefilled); Alice adds him to #general
 const aliceToken = await A.page.evaluate(() => localStorage.getItem('token'))
+await json('PUT', '/v1/admin/server-policy', aliceToken, { publicServer: true })
 await A.page.reload()
 const { workspaces } = await json('GET', '/v1/workspaces', aliceToken)
 const ws = workspaces[0]
@@ -118,7 +119,8 @@ const convs = await json('POST', '/v1/rpc', aliceToken, { reqId: '1', listConver
 const general = convs.conversations.conversations[0]
 const { id: bobId, handle: bobHandle } = (await json('GET', '/v1/me', await B.page.evaluate(() => localStorage.getItem('token')))).user
 
-// Alice opts a second workspace into the directory. Bob finds it by its description and joins without an invite.
+// Only workspace creation uses private policy: this disposable stack has no SMTP.
+await json('PUT', '/v1/admin/server-policy', aliceToken, { publicServer: false })
 await A.page.goto(workspaceSignup) // already signed in: skip the signup form
 await A.page.getByLabel('워크스페이스 이름', { exact: true }).fill('Orbits Directory')
 await A.page.getByLabel(/워크스페이스 소개/).fill('Developer community')
@@ -142,12 +144,10 @@ assert.equal(await openJoin.isChecked(), false, 'public listing does not enable 
 await openJoin.check()
 await A.page.getByRole('button', { name: '다음', exact: true }).click()
 await A.page.getByRole('button', { name: '워크스페이스 만들기', exact: true }).click()
-// The disposable stack has no SMTP. Finish workspace creation before enabling public-server blocks.
 await A.page.locator('.ws.on').and(A.page.getByRole('button', { name: 'Orbits Directory' })).waitFor()
 await json('PUT', '/v1/admin/server-policy', aliceToken, { publicServer: true })
 const directoryWorkspace = (await json('GET', '/v1/workspaces', aliceToken)).workspaces.find(w => w.name === 'Orbits Directory')
 await A.page.goto(`${APP}/?workspace=${directoryWorkspace.id}`)
-await B.page.reload()
 await A.page.locator('.ws.on').and(A.page.getByRole('button', { name: 'Orbits Directory' })).waitFor()
 await B.page.getByRole('button', { name: '워크스페이스 탐색' }).click()
 const directory = B.page.getByRole('dialog', { name: '워크스페이스 탐색' })
