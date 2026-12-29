@@ -72,6 +72,7 @@ export interface State {
   wsId?: string
   convId?: string
   convs: Map<string, Conversation>
+  drafts: Map<string, { text: string; picks: Pick[] }> // Session memory only, including encrypted conversations.
   timelines: Map<string, Timeline>
   members: Map<string, Map<string, Member>> // workspace id -> user id -> member
   presence: Map<string, PresenceStatus>
@@ -99,7 +100,7 @@ export interface State {
 
 const initial: State = {
   phase: 'boot', conn: 'offline', deviceId: 0n, serverScopes: [], workspaces: [],
-  convs: new Map(), timelines: new Map(), members: new Map(), blocked: new Map(), presence: new Map(), typing: new Map(), outbox: [],
+  convs: new Map(), drafts: new Map(), timelines: new Map(), members: new Map(), blocked: new Map(), presence: new Map(), typing: new Map(), outbox: [],
   threadEvents: new Map(), push: 'unsupported', pushRegistered: false, pushBusy: false, streams: new Map(), e2eeBlocked: false, membersOpen: false, e2eePending: [], e2eeWaiting: [],
 }
 
@@ -259,7 +260,7 @@ async function startSession(token: string, deviceId: bigint, preferredWorkspace?
   const outbox = (await db.loadOutbox()).map(o => (o.state === 'sending' ? { ...o, state: 'pending' as const } : o))
   const cachedBlocks = await db.loadBlocks()
   set({
-    phase: 'ready', me: me.user, account: me, deviceId, serverScopes: me.scopes, workspaces, convs, outbox, push: platform.push.permission(),
+    phase: 'ready', me: me.user, account: me, drafts: new Map(), deviceId, serverScopes: me.scopes, workspaces, convs, outbox, push: platform.push.permission(),
     desktopMuted: !!platform.notify && platform.getItem(`desktopMuted:${me.user?.id}`) === '1',
     blocked: new Map(cachedBlocks?.users.map(user => [user.id, user])),
     wsId: workspaces.find(w => key(w.id) === preferredWorkspace)?.id.toString() ?? workspaces[0]?.id.toString(),
@@ -378,6 +379,7 @@ async function refreshConversations() {
   const convs = new Map(all.map(c => [key(c.id), c]))
   // conversations we no longer have: drop them locally
   for (const id of state.convs.keys()) if (!convs.has(id)) void db?.deleteConv(id)
+  for (const k of state.drafts.keys()) if (!convs.has(k.split(':')[0])) state.drafts.delete(k)
   const timelines = new Map([...state.timelines].filter(([id]) => convs.has(id)))
   set({ convs, timelines, convId: state.convId && convs.has(state.convId) ? state.convId : undefined })
   openPending()
@@ -1211,6 +1213,7 @@ function applyMessageStyle(convId: string, style: MessageStyle) {
 }
 
 function dropConversation(id: string) {
+  for (const k of state.drafts.keys()) if (k.startsWith(`${id}:`)) state.drafts.delete(k)
   e2ee?.forgetMembers(id)
   void db?.deleteConv(id)
   set({

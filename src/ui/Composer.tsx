@@ -6,7 +6,7 @@ import { sealFile } from '../e2ee/files'
 import { msg, t } from '../i18n'
 import { formatSize, prepareImage, sha256 } from '../lib/media'
 import { applyInlineFormat, findPicks, mentionQuery, type InlineFormat, type Pick } from '../lib/text'
-import { getState, nameOf, searchMembers, stopTyping, typing, useStore } from '../store/client'
+import { getState, nameOf, searchMembers, stopTyping, threadKey, typing, useStore } from '../store/client'
 import type { OutboxAttachment } from '../store/db'
 import { Avatar } from './common'
 import { Icon } from './Icon'
@@ -82,6 +82,7 @@ export function Composer(props: {
   wsId: string
   placeholder: string
   disabled?: boolean
+  threadRoot?: bigint
   initial?: { text: string; picks: Pick[] }
   submitLabel?: string
   allowFiles?: boolean // default true
@@ -90,8 +91,18 @@ export function Composer(props: {
   onCancel?(): void
 }) {
   const { convId, wsId, onSubmit, onCancel } = props
-  const [text, setText] = useState(props.initial?.text ?? '')
-  const picks = useRef<Pick[]>(props.initial?.picks ?? [])
+  const drafts = useStore(s => s.drafts)
+  const draftKey = threadKey(convId, props.threadRoot ?? 0n)
+  const initial = props.initial ?? drafts.get(draftKey)
+  const [text, setValue] = useState(initial?.text ?? '')
+  const picks = useRef<Pick[]>(initial?.picks ?? [])
+  function setText(next: string) {
+    setValue(next)
+    if (props.initial) return
+    if (!next) picks.current = []
+    if (next && getState().convs.has(convId)) drafts.set(draftKey, { text: next, picks: picks.current })
+    else drafts.delete(draftKey)
+  }
   const area = useRef<HTMLTextAreaElement>(null)
   const mirror = useRef<HTMLDivElement>(null)
   const highlights = draftHighlights(text, picks.current)
@@ -219,7 +230,6 @@ export function Composer(props: {
     if (!editing) {
       setText('')
       setSel([0, 0])
-      picks.current = []
       uploads.forEach(u => u.preview && URL.revokeObjectURL(u.preview))
       setUploads([])
     }
