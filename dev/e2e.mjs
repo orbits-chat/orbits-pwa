@@ -1310,9 +1310,9 @@ console.log('✓ production build opens offline from the service worker cache')
 
 // a phone: one pane at a time, back to the list, thread and members as overlays, tap for message actions
 const M = await browser.newContext({ ...deviceProfiles['iPhone 13'], colorScheme: 'dark', locale: 'ko-KR' })
-// The inline signup card and the following desktop fixture both use private-server signup.
-await json('PUT', '/v1/admin/server-policy', aliceToken, { publicServer: false })
 const mp = await M.newPage()
+// Exercise the inline fallback on servers without hosted signup.
+await mp.route('**/v1/auth/web-signup', route => route.fulfill({ status: 404 }))
 await mp.goto(APP)
 const assertViewportLocked = async (page, name) => {
   const info = await page.evaluate(() => {
@@ -1447,6 +1447,8 @@ await B.page.getByRole('button', { name: '로그아웃' }).click()
 await B.page.getByRole('button', { name: '로그인' }).waitFor()
 assert.equal(await B.page.evaluate(() => localStorage.getItem('token')), null)
 console.log('✓ logout')
+// Restore private policy before the desktop suite creates its workspace without SMTP.
+await json('PUT', '/v1/admin/server-policy', aliceToken, { publicServer: false })
 
 console.log(errors.length ? `console errors:\n${errors.join('\n')}` : 'no console errors')
 await browser.close()
