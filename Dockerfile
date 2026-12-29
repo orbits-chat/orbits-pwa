@@ -1,6 +1,7 @@
 # The orbits PWA: static files behind nginx, which also proxies the orbits server on the same origin (GUIDE 2).
 #   docker run -p 8080:8080 -e ORBITS_UPSTREAM=http://orbits:8080 -e ORBITS_S3_ORIGIN=https://s3.example.com ghcr.io/.../orbits-pwa
-FROM node:22-alpine AS build
+# Static assets are shared by both nginx architectures; build them once without QEMU.
+FROM --platform=$BUILDPLATFORM node:22-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
