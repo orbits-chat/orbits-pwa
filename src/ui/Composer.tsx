@@ -5,7 +5,7 @@ import { Conversation_Kind } from '../gen/orbits/v1/timeline_pb'
 import { sealFile } from '../e2ee/files'
 import { msg, t } from '../i18n'
 import { formatSize, prepareImage, sha256 } from '../lib/media'
-import { applyInlineFormat, mentionQuery, type InlineFormat, type Pick } from '../lib/text'
+import { applyInlineFormat, findPicks, mentionQuery, type InlineFormat, type Pick } from '../lib/text'
 import { getState, nameOf, searchMembers, stopTyping, typing, useStore } from '../store/client'
 import type { OutboxAttachment } from '../store/db'
 import { Avatar } from './common'
@@ -66,6 +66,17 @@ async function runUpload(u: Upload, update: (patch: Partial<Upload>) => void, en
 
 interface Suggestion { label: string; hint: string; target: Pick['target']; id: bigint }
 
+function draftHighlights(text: string, picks: Pick[]) {
+  const parts = []
+  let pos = 0
+  for (const { at, p } of findPicks(text, picks)) {
+    if (at < pos) continue
+    parts.push(text.slice(pos, at), <mark key={at}>{p.label}</mark>)
+    pos = at + p.label.length
+  }
+  return pos ? [...parts, text.slice(pos), '\u200b'] : null
+}
+
 export function Composer(props: {
   convId: string
   wsId: string
@@ -82,6 +93,21 @@ export function Composer(props: {
   const [text, setText] = useState(props.initial?.text ?? '')
   const picks = useRef<Pick[]>(props.initial?.picks ?? [])
   const area = useRef<HTMLTextAreaElement>(null)
+  const mirror = useRef<HTMLDivElement>(null)
+  const highlights = draftHighlights(text, picks.current)
+  function syncHighlights() {
+    if (!mirror.current || !area.current) return
+    mirror.current.style.width = `${area.current.clientWidth}px`
+    mirror.current.scrollTop = area.current.scrollTop
+  }
+  useLayoutEffect(() => {
+    if (!mirror.current || !area.current) return
+    syncHighlights()
+    const observer = new ResizeObserver(syncHighlights)
+    observer.observe(area.current)
+    return () => observer.disconnect()
+  }, [!!highlights])
+  useLayoutEffect(syncHighlights, [text])
   const [mq, setMq] = useState<ReturnType<typeof mentionQuery>>(null)
   const conversations = useStore(s => s.convs)
   const [members, setMembers] = useState<Member[]>([])
@@ -238,8 +264,11 @@ export function Composer(props: {
           ))}
         </div>
       )}
+      <div className="draft-field">
+      {highlights && <div className="draft-highlights" aria-hidden="true" ref={mirror}>{highlights}</div>}
       <textarea
         ref={area}
+        onScroll={syncHighlights}
         value={text}
         rows={Math.min(8, text.split('\n').length)}
         placeholder={props.disabled ? t('This conversation is archived') : props.placeholder}
@@ -260,6 +289,7 @@ export function Composer(props: {
         onBlur={() => setTimeout(() => setMq(null), 100)}
         onPaste={onPaste}
       />
+      </div>
       {sel[0] !== sel[1] && !props.disabled && (
         <div className="format-bar" role="toolbar" aria-label={t('Formatting')}>
           {FORMATS.map(({ f, label, mark }) => (

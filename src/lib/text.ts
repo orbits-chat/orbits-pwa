@@ -5,6 +5,14 @@ export function randomU64(): bigint {
   return crypto.getRandomValues(new BigUint64Array(1))[0]
 }
 
+const graphemes = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null
+
+export function isSingleEmoji(text: string): boolean {
+  const s = text.trim()
+  if (!/^\p{Emoji}/u.test(s) || s.includes('\uFE0E') || (/^[#*0-9]/.test(s) && !s.endsWith('\u20E3'))) return false
+  return graphemes ? graphemes.segment(s).containing(0)?.segment === s : Array.from(s).length === 1
+}
+
 export type Segment = { text: string } | { text: string; mention: Mention }
 
 const enc = new TextEncoder()
@@ -50,7 +58,7 @@ export function buildMentions(text: string, picks: Pick[]): { target: Pick['targ
 }
 
 /** Where each pick lands in the text (UTF-16 index), in text order. */
-function findPicks(text: string, picks: Pick[]): { at: number; p: Pick }[] {
+export function findPicks(text: string, picks: Pick[]): { at: number; p: Pick }[] {
   const found: { at: number; p: Pick }[] = []
   const used = new Set<number>()
   for (const p of picks) {

@@ -2,7 +2,7 @@ import { create } from '@bufbuild/protobuf'
 import { describe, expect, it } from 'vitest'
 import { EventSchema, MentionSchema, type Event } from '../gen/orbits/v1/timeline_pb'
 import { fold, foldAll, visiblePosts } from './fold'
-import { applyInlineFormat, buildMentions, firstPreviewUrl, mentionQuery, messageLinkPath, parseBlocks, parseInline, parseMessageLink, safeHref, splitMentions, type Pick } from './text'
+import { applyInlineFormat, buildMentions, isSingleEmoji, firstPreviewUrl, mentionQuery, messageLinkPath, parseBlocks, parseInline, parseMessageLink, safeHref, splitMentions, type Pick } from './text'
 
 const ev = (seq: number, sender: number, kind: Record<string, unknown>): Event =>
   create(EventSchema, { conversationId: 1n, seq: BigInt(seq), senderId: BigInt(sender), body: { case: 'plain', value: { kind } } } as never)
@@ -89,6 +89,10 @@ describe('moderation', () => {
 })
 
 describe('text', () => {
+  it('enlarges only a single emoji grapheme', () => {
+    for (const s of ['🔥', ' 👩🏽‍💻 ', '🇰🇷', '1️⃣', '❤️']) expect(isSingleEmoji(s)).toBe(true)
+    for (const s of ['', '#', '1', 'a', '🔥🔥', '반가워 👋', '♥︎']) expect(isSingleEmoji(s)).toBe(false)
+  })
   it('splits mentions at UTF-8 byte offsets', () => {
     const text = '안녕 @민지 hi'
     const offset = new TextEncoder().encode('안녕 ').length

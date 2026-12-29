@@ -149,7 +149,12 @@ ipcMain.handle('server:set', async (_e, input) => {
 })
 ipcMain.handle('server:get', () => serverOrigin())
 ipcMain.on('server:change', changeServer)
-ipcMain.on('badge', (_e, n) => { test.badge = Math.max(0, Number(n) || 0); app.setBadgeCount(test.badge) })
+ipcMain.on('badge', (_e, n) => {
+  const count = Number.isSafeInteger(n) && n > 0 ? n : 0
+  test.badge = count
+  if (MAC) app.dock.setBadge(count ? String(count) : '')
+  else app.setBadgeCount(count)
+})
 ipcMain.on('focus', showWindow)
 ipcMain.on('open-external', (_e, url) => openExternal(String(url)))
 

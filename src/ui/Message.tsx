@@ -1,6 +1,6 @@
 import { memo, type ReactNode } from 'react'
 import type { Content } from '../gen/orbits/v1/timeline_pb'
-import { parseBlocks, parseInline, splitMentions, type Inline } from '../lib/text'
+import { isSingleEmoji, parseBlocks, parseInline, splitMentions, type Inline } from '../lib/text'
 import { Conversation_Kind } from '../gen/orbits/v1/timeline_pb'
 import { openMessageLink, selectConversation, useStore } from '../store/client'
 import { ProfileTrigger } from './MemberProfile'
@@ -28,6 +28,9 @@ function renderInline(nodes: Inline[]): ReactNode[] {
 /** Message text as React nodes: lightweight markdown and mentions, never HTML (CG 7). */
 export const MessageText = memo(function MessageText({ content, nameOf, wsId, encrypted }: { content: Content; nameOf: (id: bigint) => string; wsId?: string; encrypted?: boolean }) {
   if (content.mentions.length === 0) {
+    if (!content.attachments.length && !content.blocks.length && isSingleEmoji(content.text)) {
+      return <span className="single-emoji">{content.text.trim()}</span>
+    }
     return <>{parseBlocks(content.text).map((b, i) => (b.t === 'pre' ? <pre key={i}>{b.v}</pre> : <span key={i}>{renderInline(b.v)}</span>))}</>
   }
   // with mentions, markdown applies inside each text segment; mentions show the user's current name

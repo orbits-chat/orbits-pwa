@@ -69,8 +69,9 @@ await win.getByLabel('비밀번호').fill('password123')
 await win.getByRole('button', { name: '로그인' }).click()
 await win.getByText('참여한 채널이 없습니다').waitFor()
 const me = await json('GET', '/v1/devices', (await win.evaluate(() => localStorage.getItem('token'))))
-assert.ok(me.devices.find(d => d.current).name.startsWith('orbits Desktop on Linux'), 'device named by the shell')
-console.log('✓ sign-in inside the shell; the device is named "orbits Desktop on Linux"')
+const deviceName = `orbits Desktop on ${process.platform === 'darwin' ? 'macOS' : 'Linux'}`
+assert.ok(me.devices.find(d => d.current).name.startsWith(deviceName), 'device named by the shell')
+console.log('✓ sign-in inside the shell; the device is named', deviceName)
 
 // no push service in Electron: the app notifies from its WebSocket while the window is in the background
 await win.getByRole('button', { name: '설정', exact: true }).click()
@@ -85,6 +86,7 @@ while (badge !== 1 && Date.now() < badgeDeadline) {
   badge = await app.evaluate(() => global.spaceDesktopTest.badge)
 }
 assert.equal(badge, 1)
+if (process.platform === 'darwin') assert.equal(await app.evaluate(({ app }) => app.dock.getBadge()), '1')
 console.log('✓ a DM in the background: desktop notification and launcher badge')
 
 assert.deepEqual(await app.evaluate(() => {
@@ -94,7 +96,11 @@ assert.deepEqual(await app.evaluate(() => {
 }), ['밥', '데스크톱 알림 테스트 https://example.com/link', `c:${dm.id}`])
 await win.locator('.top b', { hasText: '밥' }).waitFor()
 assert.ok(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isVisible()))
-console.log('✓ native notification click restores the running window and opens the DM over settings')
+const readDeadline = Date.now() + 10_000
+while (await app.evaluate(() => global.spaceDesktopTest.badge) && Date.now() < readDeadline) await delay(100)
+assert.equal(await app.evaluate(() => global.spaceDesktopTest.badge), 0)
+if (process.platform === 'darwin') assert.equal(await app.evaluate(({ app }) => app.dock.getBadge()), '')
+console.log('✓ native notification click restores the running window, opens the DM and clears the badge')
 await win.locator('.body a', { hasText: 'https://example.com/link' }).click()
 await win.evaluate(() => { location.href = 'https://evil.example/phish' })
 await new Promise(r => setTimeout(r, 500))

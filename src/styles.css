@@ -107,6 +107,7 @@ input, textarea { font: inherit; color: var(--tx); }
 .body .del, .sys { color: var(--tx3); font-style: italic; }
 .sys { padding: 4px 18px 4px 68px; font-size: 13px; }
 .edited { color: var(--tx3); font-size: 11px; margin-left: 4px; }
+.single-emoji { font-size: 2.5rem; line-height: 1.25; }
 .mention { background: var(--sel); color: var(--brand2); border-radius: 4px; padding: 0 3px; }
 .mention-link { font: inherit; }
 .mention-link:hover { text-decoration: underline; }
@@ -122,7 +123,11 @@ input, textarea { font: inherit; color: var(--tx); }
 
 .composer { margin: 0 18px 6px; background: var(--bg2); border: 1px solid var(--line); border-radius: 12px; }
 .composer:focus-within { border-color: var(--brand); }
-.composer textarea { width: 100%; background: none; border: 0; outline: 0; resize: none; padding: 10px 12px; min-height: 42px; max-height: min(200px, calc(var(--app-height) * .28)); display: block; }
+.draft-field { position: relative; }
+.composer textarea, .draft-highlights { padding: 10px 12px; white-space: pre-wrap; overflow-wrap: break-word; }
+.draft-highlights { position: absolute; inset: 0; overflow: hidden; pointer-events: none; color: transparent; user-select: none; }
+.draft-highlights mark { background: var(--sel); color: transparent; border-radius: 4px; }
+.composer textarea { position: relative; width: 100%; background: none; border: 0; outline: 0; resize: none; min-height: 42px; max-height: min(200px, calc(var(--app-height) * .28)); display: block; }
 .composer .row { display: flex; align-items: center; padding: 4px 8px 8px; gap: 6px; color: var(--tx3); font-size: 12px; }
 .format-bar { display: flex; gap: 6px; padding: 0 8px 2px; }
 .format-bar button { min-width: 32px; font-weight: 700; }
