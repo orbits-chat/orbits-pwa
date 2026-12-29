@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { locale, msg, t } from '../i18n'
 import { BadgeMode, NotificationLevel } from '../gen/orbits/v1/notify_pb'
 import { AccountSection, DevicesSection, ProfileSection } from './Account'
-import { disablePush, enablePush, hasScope, notice, setUserBlock, updateNotificationSettings, useStore } from '../store/client'
+import { platform } from '../platform'
+import { disablePush, enablePush, hasScope, notice, setDesktopMuted, setUserBlock, updateNotificationSettings, useStore } from '../store/client'
 import { BackButton, ThemeButton } from './common'
 import { WorkspaceEditor } from './Workspaces'
 import { ReportHistory } from './Reports'
@@ -14,6 +15,17 @@ const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 function save(v: Parameters<typeof updateNotificationSettings>[0]) {
   updateNotificationSettings(v).catch(e => notice(errMsg(e)))
+}
+
+function DesktopNotifications() {
+  const muted = useStore(s => s.desktopMuted)
+  return <>
+    <label className="check">
+      <input type="checkbox" checked={!muted} onChange={e => setDesktopMuted(!e.target.checked)} />
+      {t('Show desktop notifications on this device')}
+    </label>
+    <p className="muted">{t('Keep the app running to receive notifications. If none appear, allow Orbits notifications in your system settings.')}</p>
+  </>
 }
 
 export function PushStatus() {
@@ -102,7 +114,7 @@ function NotificationsSection() {
     <>
         <section>
           <h3>{t('This device')}</h3>
-          <PushStatus />
+          {platform.notify ? <DesktopNotifications /> : <PushStatus />}
         </section>
         {!n ? <p className="muted">{t('Loading settings…')}</p> : (
           <>

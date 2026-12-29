@@ -17,6 +17,7 @@ import { Error_Code, PresenceStatus, SendSchema, Typing_Kind, type ServerFrame }
 import { Conversation_Kind, ConversationSchema, MessageStyle, PlainSchema, type Conversation, type Event, type Plain, type User } from '../gen/orbits/v1/timeline_pb'
 import { buildMentions, messageLinkPath, parseMessageLink, randomU64, type Pick } from '../lib/text'
 import { platform, type OpenTarget } from '../platform'
+import { inQuietHours } from '../lib/notifications'
 import { LOCALES, locale, pickLocale, setLocale, t, type Locale } from '../i18n'
 import {
   BadgeCountSchema, NotificationLevel, NotificationSettingsSchema, PushRegistration_Channel, PushRegistrationSchema, UpdateNotificationSettingsSchema, VapidKeySchema,
@@ -87,6 +88,7 @@ export interface State {
   e2eeWaiting: string[] // E2EE conversations this device asked to join and is not in yet
   safetyConv?: string // the conversation whose members the safety panel shows
   push: ReturnType<typeof platform.push.permission>
+  desktopMuted?: boolean
   pushRegistered: boolean
   pushBusy: boolean
   notif?: NotificationSettings
@@ -258,6 +260,7 @@ async function startSession(token: string, deviceId: bigint, preferredWorkspace?
   const cachedBlocks = await db.loadBlocks()
   set({
     phase: 'ready', me: me.user, account: me, deviceId, serverScopes: me.scopes, workspaces, convs, outbox, push: platform.push.permission(),
+    desktopMuted: !!platform.notify && platform.getItem(`desktopMuted:${me.user?.id}`) === '1',
     blocked: new Map(cachedBlocks?.users.map(user => [user.id, user])),
     wsId: workspaces.find(w => key(w.id) === preferredWorkspace)?.id.toString() ?? workspaces[0]?.id.toString(),
   })
@@ -1322,20 +1325,27 @@ export async function searchMembers(wsId: string, query: string): Promise<Member
 
 // ================= push and notification settings (CG 12)
 
+export function setDesktopMuted(muted: boolean) {
+  if (!platform.notify || !state.me) return
+  const key = `desktopMuted:${state.me.id}`
+  if (muted) platform.setItem(key, '1')
+  else platform.removeItem(key)
+  set({ desktopMuted: muted })
+}
+
 /**
  * Where there is no push service (the desktop shell, platform.notify), new messages notify from the WebSocket while
  * the window is not in use, following the notification settings: pause, per-conversation and workspace levels
  * (default: everything in DMs and groups, mentions in channels), hidden previews.
- * shortcut: do-not-disturb hours are not applied here; the server applies them to pushes.
  */
 function maybeNotify(convId: string, e: Event) {
-  if (!platform.notify || e.senderId === state.me?.id || state.blocked.has(e.senderId)) return
+  if (!platform.notify || state.desktopMuted || e.senderId === state.me?.id || state.blocked.has(e.senderId)) return
   if (e.body.case !== 'plain' || e.body.value.kind.case !== 'message') return
   if (Date.now() - Number(e.createdAt) > 120_000) return // caught up by a Sync: not news
   if (platform.isActive() && state.convId === convId) return
   const conv = state.convs.get(convId)
   const n = state.notif
-  if (!conv || (n && Number(n.pausedUntil) > Date.now())) return
+  if (!conv || (n && Number(n.pausedUntil) > Date.now()) || inQuietHours(n?.dnd)) return
   const m = e.body.value.kind.value
   const me = state.me?.id
   const mentioned = !!m.content?.mentions.some(x => (x.target.case === 'userId' && x.target.value === me) || x.target.case === 'channel' || x.target.case === 'here')

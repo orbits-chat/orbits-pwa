@@ -261,6 +261,8 @@
  "This browser does not support push notifications. On iOS they work only in the app added to the Home Screen.": "Dieser Browser unterstützt keine Push-Benachrichtigungen. Unter iOS funktionieren sie nur in der zum Home-Bildschirm hinzugefügten App.",
  "This conversation is archived": "Diese Unterhaltung ist archiviert",
  "This device": "Dieses Gerät",
+ "Show desktop notifications on this device": "Desktop-Benachrichtigungen auf diesem Gerät anzeigen",
+ "Keep the app running to receive notifications. If none appear, allow Orbits notifications in your system settings.": "Lass die App laufen, um Benachrichtigungen zu erhalten. Falls keine erscheinen, erlaube Orbits in den Systemeinstellungen, Benachrichtigungen zu senden.",
  "This device is not in this encrypted conversation yet": "Dieses Gerät ist noch nicht in dieser verschlüsselten Unterhaltung",
  "This is the start of the conversation": "Hier beginnt die Unterhaltung",
  "This message was deleted": "Diese Nachricht wurde gelöscht",
