@@ -1254,11 +1254,11 @@ export async function joinChannel(id: bigint) {
 /** Opens the DM with this user, creating it only if none exists (the server does not deduplicate DMs, CG 8). */
 // ================= feedback (the server keeps it and relays it to its operator: ORBITS_FEEDBACK_URL)
 
-/** Sends feedback; the server records who sent it. Shown only when Me.feedbackEnabled. */
-export async function sendFeedback(text: string, wsId?: string) {
+/** Shown only when Me.feedbackEnabled. Do not attach the active workspace. */
+export async function sendFeedback(text: string) {
   try {
     await rest('POST', '/v1/feedback', null, { schema: SendFeedbackSchema, value: {
-      text, workspaceId: wsId ? BigInt(wsId) : 0n, client: platform.apiBase ? 'desktop' : 'web', clientVersion: APP_VERSION,
+      text, client: platform.apiBase ? 'desktop' : 'web', clientVersion: APP_VERSION,
     } })
   } catch (e) {
     throw e instanceof ApiError && e.code === Error_Code.RATE_LIMITED ? new Error(t('Too many messages, try again in a minute')) : e

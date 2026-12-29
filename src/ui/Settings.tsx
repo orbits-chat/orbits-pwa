@@ -55,7 +55,7 @@ export function SettingsPanel({ wsId }: { wsId?: string }) {
           {feedbackOn && <button className="ghost" onClick={() => setFeedback(true)}>💬 {t('Send feedback')}</button>}
           <ThemeButton />
         </div>
-        {feedback && <FeedbackDialog wsId={wsId} onClose={() => setFeedback(false)} />}
+        {feedback && <FeedbackDialog onClose={() => setFeedback(false)} />}
       </div>
       <div className="settings">
         {tab === 'profile' && (wsId ? <>
