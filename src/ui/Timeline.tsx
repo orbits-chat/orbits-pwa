@@ -498,7 +498,7 @@ export function ThreadPanel({ conv, rootSeq }: { conv: Conversation; rootSeq: bi
         <div ref={end} />
       </div>
       <QuoteDraft convId={convId} wsId={wsId} thread={rootSeq} />
-      <Composer key={`t${convId}:${rootSeq}`} convId={convId} wsId={wsId} placeholder={t('Reply in the thread')} disabled={conv.archived || dmBlocked(conv, blocked) || (root?.deleted === true && !conv.e2ee)} encrypted={conv.e2ee}
+      <Composer key={`t${convId}:${rootSeq}`} threadRoot={rootSeq} convId={convId} wsId={wsId} placeholder={t('Reply in the thread')} disabled={conv.archived || dmBlocked(conv, blocked) || (root?.deleted === true && !conv.e2ee)} encrypted={conv.e2ee}
         onSubmit={(text, picks, atts) => void sendMessage(convId, text, picks, rootSeq, atts)} />
       <div style={{ height: 10 }} />
     </aside>
