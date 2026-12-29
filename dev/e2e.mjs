@@ -88,7 +88,6 @@ console.log('✓ alice: signup, workspace, channel, send')
 
 // --- Alice makes an invite in the UI; Bob opens the link, signs up (code prefilled); Alice adds him to #general
 const aliceToken = await A.page.evaluate(() => localStorage.getItem('token'))
-await json('PUT', '/v1/admin/server-policy', aliceToken, { publicServer: true })
 await A.page.reload()
 const { workspaces } = await json('GET', '/v1/workspaces', aliceToken)
 const ws = workspaces[0]
@@ -143,6 +142,11 @@ assert.equal(await openJoin.isChecked(), false, 'public listing does not enable 
 await openJoin.check()
 await A.page.getByRole('button', { name: '다음', exact: true }).click()
 await A.page.getByRole('button', { name: '워크스페이스 만들기', exact: true }).click()
+// The disposable stack has no SMTP. Finish workspace creation before enabling public-server blocks.
+await A.page.locator('.ws.on').and(A.page.getByRole('button', { name: 'Orbits Directory' })).waitFor()
+await json('PUT', '/v1/admin/server-policy', aliceToken, { publicServer: true })
+await A.page.reload()
+await B.page.reload()
 await A.page.locator('.ws.on').and(A.page.getByRole('button', { name: 'Orbits Directory' })).waitFor()
 await B.page.getByRole('button', { name: '워크스페이스 탐색' }).click()
 const directory = B.page.getByRole('dialog', { name: '워크스페이스 탐색' })
