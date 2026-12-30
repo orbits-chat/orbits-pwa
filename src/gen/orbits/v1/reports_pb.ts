@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file orbits/v1/reports.proto.
  */
 export const file_orbits_v1_reports: GenFile = /*@__PURE__*/
-  fileDesc("ChdvcmJpdHMvdjEvcmVwb3J0cy5wcm90bxIJb3JiaXRzLnYxIosBCgxTdWJtaXRSZXBvcnQSDwoHdXNlcl9pZBgBIAEoAxIXCg9jb252ZXJzYXRpb25faWQYAiABKAMSCwoDc2VxGAMgASgDEg4KBnJlYXNvbhgEIAEoCRIPCgdkZXRhaWxzGAUgASgJEhQKDGluY2x1ZGVfdGV4dBgGIAEoCBINCgVibG9jaxgHIAEoCCI/Cg1SZXBvcnRSZWNlaXB0EgoKAmlkGAEgASgDEhIKCmNyZWF0ZWRfYXQYAiABKAMSDgoGc3RhdHVzGAMgASgJIjoKDVJlcG9ydEhpc3RvcnkSKQoHcmVwb3J0cxgBIAMoCzIYLm9yYml0cy52MS5SZXBvcnRSZWNlaXB0IsEBCgtBYnVzZVJlcG9ydBIpCgdyZWNlaXB0GAEgASgLMhgub3JiaXRzLnYxLlJlcG9ydFJlY2VpcHQSEwoLcmVwb3J0ZXJfaWQYAiABKAMSKwoKc3VibWlzc2lvbhgDIAEoCzIXLm9yYml0cy52MS5TdWJtaXRSZXBvcnQSEAoIZXZpZGVuY2UYBCABKAkSEAoIZGVjaXNpb24YBSABKAkSDAoEbm90ZRgGIAEoCRITCgtyZXZpZXdlcl9pZBgHIAEoAyJOCgxBYnVzZVJlcG9ydHMSJwoHcmVwb3J0cxgBIAMoCzIWLm9yYml0cy52MS5BYnVzZVJlcG9ydBIVCg1uZXh0X2FmdGVyX2lkGAIgASgDIi4KDFJldmlld1JlcG9ydBIQCghkZWNpc2lvbhgBIAEoCRIMCgRub3RlGAIgASgJQiAKHG1lLnN0YXJ0dXBtZS5vcmJpdHMucHJvdG8udjFQAWIGcHJvdG8z");
+  fileDesc("ChdvcmJpdHMvdjEvcmVwb3J0cy5wcm90bxIJb3JiaXRzLnYxIosBCgxTdWJtaXRSZXBvcnQSDwoHdXNlcl9pZBgBIAEoAxIXCg9jb252ZXJzYXRpb25faWQYAiABKAMSCwoDc2VxGAMgASgDEg4KBnJlYXNvbhgEIAEoCRIPCgdkZXRhaWxzGAUgASgJEhQKDGluY2x1ZGVfdGV4dBgGIAEoCBINCgVibG9jaxgHIAEoCCI/Cg1SZXBvcnRSZWNlaXB0EgoKAmlkGAEgASgDEhIKCmNyZWF0ZWRfYXQYAiABKAMSDgoGc3RhdHVzGAMgASgJIjoKDVJlcG9ydEhpc3RvcnkSKQoHcmVwb3J0cxgBIAMoCzIYLm9yYml0cy52MS5SZXBvcnRSZWNlaXB0ItcBCgtBYnVzZVJlcG9ydBIpCgdyZWNlaXB0GAEgASgLMhgub3JiaXRzLnYxLlJlcG9ydFJlY2VpcHQSEwoLcmVwb3J0ZXJfaWQYAiABKAMSKwoKc3VibWlzc2lvbhgDIAEoCzIXLm9yYml0cy52MS5TdWJtaXRSZXBvcnQSEAoIZXZpZGVuY2UYBCABKAkSEAoIZGVjaXNpb24YBSABKAkSDAoEbm90ZRgGIAEoCRITCgtyZXZpZXdlcl9pZBgHIAEoAxIUCgx3b3Jrc3BhY2VfaWQYCCABKAMiTgoMQWJ1c2VSZXBvcnRzEicKB3JlcG9ydHMYASADKAsyFi5vcmJpdHMudjEuQWJ1c2VSZXBvcnQSFQoNbmV4dF9hZnRlcl9pZBgCIAEoAyLdAQoTUmVwb3J0Tm90aWZpY2F0aW9ucxISCgpjaGFubmVsX2lkGAEgASgDEhEKCWJvdF90b2tlbhgCIAEoCRI4CghjaGFubmVscxgDIAMoCzImLm9yYml0cy52MS5SZXBvcnROb3RpZmljYXRpb25zLkNoYW5uZWwSKgoIcmVjZWlwdHMYBCADKAsyGC5vcmJpdHMudjEuUmVwb3J0UmVjZWlwdBo5CgdDaGFubmVsEgoKAmlkGAEgASgDEgwKBG5hbWUYAiABKAkSFAoMd29ya3NwYWNlX2lkGAMgASgDIi4KDFJldmlld1JlcG9ydBIQCghkZWNpc2lvbhgBIAEoCRIMCgRub3RlGAIgASgJQiAKHG1lLnN0YXJ0dXBtZS5vcmJpdHMucHJvdG8udjFQAWIGcHJvdG8z");
 
 /**
  * POST /v1/me/reports. Omit both message coordinates for a user report.
@@ -156,6 +156,11 @@ export type AbuseReport = Message<"orbits.v1.AbuseReport"> & {
    * @generated from field: int64 reviewer_id = 7;
    */
   reviewerId: bigint;
+
+  /**
+   * @generated from field: int64 workspace_id = 8;
+   */
+  workspaceId: bigint;
 };
 
 /**
@@ -188,6 +193,69 @@ export const AbuseReportsSchema: GenMessage<AbuseReports> = /*@__PURE__*/
   messageDesc(file_orbits_v1_reports, 4);
 
 /**
+ * @generated from message orbits.v1.ReportNotifications
+ */
+export type ReportNotifications = Message<"orbits.v1.ReportNotifications"> & {
+  /**
+   * @generated from field: int64 channel_id = 1;
+   */
+  channelId: bigint;
+
+  /**
+   * write only; omit both fields to disable
+   *
+   * @generated from field: string bot_token = 2;
+   */
+  botToken: string;
+
+  /**
+   * @generated from field: repeated orbits.v1.ReportNotifications.Channel channels = 3;
+   */
+  channels: ReportNotifications_Channel[];
+
+  /**
+   * workspace admins see status only
+   *
+   * @generated from field: repeated orbits.v1.ReportReceipt receipts = 4;
+   */
+  receipts: ReportReceipt[];
+};
+
+/**
+ * Describes the message orbits.v1.ReportNotifications.
+ * Use `create(ReportNotificationsSchema)` to create a new message.
+ */
+export const ReportNotificationsSchema: GenMessage<ReportNotifications> = /*@__PURE__*/
+  messageDesc(file_orbits_v1_reports, 5);
+
+/**
+ * @generated from message orbits.v1.ReportNotifications.Channel
+ */
+export type ReportNotifications_Channel = Message<"orbits.v1.ReportNotifications.Channel"> & {
+  /**
+   * @generated from field: int64 id = 1;
+   */
+  id: bigint;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * @generated from field: int64 workspace_id = 3;
+   */
+  workspaceId: bigint;
+};
+
+/**
+ * Describes the message orbits.v1.ReportNotifications.Channel.
+ * Use `create(ReportNotifications_ChannelSchema)` to create a new message.
+ */
+export const ReportNotifications_ChannelSchema: GenMessage<ReportNotifications_Channel> = /*@__PURE__*/
+  messageDesc(file_orbits_v1_reports, 5, 0);
+
+/**
  * @generated from message orbits.v1.ReviewReport
  */
 export type ReviewReport = Message<"orbits.v1.ReviewReport"> & {
@@ -211,5 +279,5 @@ export type ReviewReport = Message<"orbits.v1.ReviewReport"> & {
  * Use `create(ReviewReportSchema)` to create a new message.
  */
 export const ReviewReportSchema: GenMessage<ReviewReport> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_reports, 5);
+  messageDesc(file_orbits_v1_reports, 6);
 

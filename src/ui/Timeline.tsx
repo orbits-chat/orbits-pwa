@@ -161,7 +161,10 @@ export function Timeline({ conv }: { conv: Conversation }) {
   )
 }
 
-const isBot = (s: State, wsId: string, uid: bigint) => !!s.members.get(wsId)?.get(String(uid))?.user?.isBot
+function botTag(s: State, wsId: string, uid: bigint) {
+  const user = s.members.get(wsId)?.get(String(uid))?.user
+  return user?.isBot && <span className="tag">{user.isAgent ? 'AGENT' : 'APP'}</span>
+}
 
 /** A live agent reply (CG 14): deltas appended as they come, with a Stop button. */
 function StreamRow({ st, wsId }: { st: Stream; wsId: string }) {
@@ -172,7 +175,7 @@ function StreamRow({ st, wsId }: { st: Stream; wsId: string }) {
       <ProfileAvatar id={st.senderId} ws={wsId} name={name} />
       <div className="msg-main">
         <div className="who">
-          <ProfileTrigger wsId={wsId} id={st.senderId} name={name} /><span className="tag">APP</span>
+          <ProfileTrigger wsId={wsId} id={st.senderId} name={name} />{botTag(getState(), wsId, st.senderId)}
           {!st.ended && <button className="ghost stop" onClick={() => void stopStream(st)}>{t('■ Stop')}</button>}
         </div>
         <div className="body">
@@ -270,7 +273,7 @@ const MessageRow = memo(function MessageRow({ m, cont, ctx, readers }: { m: Msg;
       <div className="msg-main">
         {!cont && (
           <div className="who">
-            <ProfileTrigger wsId={ctx.wsId} id={m.senderId} name={name(m.senderId)} encrypted={ctx.encrypted} />{isBot(getState(), ctx.wsId, m.senderId) && <span className="tag">APP</span>}<time>{formatTime(m.createdAt)}</time>
+            <ProfileTrigger wsId={ctx.wsId} id={m.senderId} name={name(m.senderId)} encrypted={ctx.encrypted} />{botTag(getState(), ctx.wsId, m.senderId)}<time>{formatTime(m.createdAt)}</time>
           </div>
         )}
         {m.replyToSeq && !editing && <QuotedMessage convId={ctx.convId} wsId={ctx.wsId} seq={m.replyToSeq} />}

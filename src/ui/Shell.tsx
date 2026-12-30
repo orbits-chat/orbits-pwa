@@ -383,7 +383,7 @@ function MembersPanel({ conv }: { conv: Conversation }) {
               return (
                 <div key={String(id)} className={`mem${st === PresenceStatus.OFFLINE ? ' off' : ''}`}>
                   <ProfileAvatar id={id} ws={wsId} name={name} presence={st} encrypted={conv.e2ee} />
-                  <div><ProfileTrigger wsId={wsId} id={id} name={name} encrypted={conv.e2ee} />{m?.user?.isBot ? <small>APP</small> : m?.profile?.title ? <small>{m.profile.title}</small> : null}</div>
+                  <div><ProfileTrigger wsId={wsId} id={id} name={name} encrypted={conv.e2ee} />{m?.user?.isBot ? <small>{m.user.isAgent ? 'AGENT' : 'APP'}</small> : m?.profile?.title ? <small>{m.profile.title}</small> : null}</div>
                   {canRemove && id !== s.me?.id && (
                     <button className="mem-x" title={t('Remove from the conversation')} aria-label={t('Remove {name}', { name })}
                       onClick={async () => { if (await confirmDialog({ title: t('Remove member'), body: t('Remove {name} from this conversation?', { name }), confirm: t('Remove'), danger: true })) removeMember(convId, id).catch(e => notice(errMsg(e))) }}>✕</button>
