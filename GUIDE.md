@@ -169,8 +169,8 @@ Tauri or Electron only if you need things a PWA cannot do (global shortcuts, tra
 Welcome, encrypt and decrypt). Store MLS state and keys in IndexedDB, wrapped with a non-extractable `CryptoKey` so
 a copied database alone is useless. Follow CG 13 for the rules every client shares.
 
-The server allows up to 1,000 conversation members. The 50-member cutoff is for inline IDs and read receipts,
-not encryption. For larger encrypted groups, page `ListConversationMembers`, use only a complete roster, and
+The server allows up to 1,000 conversation members. Inline IDs are included through 50 members and peer read receipts through 49.
+Neither cutoff limits encryption. For larger encrypted groups, page `ListConversationMembers`, use only a complete roster, and
 refresh it after membership changes and reconnects. Both `ListUserDevices` and `ClaimKeyPackages` accept at most
 100 users per request. Member count is not a guarantee of simultaneous device capacity: the server also limits
 frame size and the number of devices in a Welcome. Test capacity separately before promising a device count.

@@ -7,7 +7,7 @@ import { formatSize } from '../lib/media'
 import { splitMentions, type Pick } from '../lib/text'
 import { platform } from '../platform'
 import {
-  clearQuote, closeThread, deleteMessage, discardSend, dmBlocked, editMessage, getState, hasScope, invokeAction, leaveJump, loadOlder,
+  BATCH_READ_MEMBERS, flushBatchedRead, clearQuote, closeThread, deleteMessage, discardSend, dmBlocked, editMessage, getState, hasScope, invokeAction, leaveJump, loadOlder,
   loadOlderInJump, markRead, markThreadRead, messageLink, moderateMessage, nameOf, notice, openMessage, openThread, quoteMessage, react, retrySend,
   sendMessage, stopStream, threadKey, useStore, type State, type Stream,
 } from '../store/client'
@@ -94,7 +94,10 @@ export function Timeline({ conv }: { conv: Conversation }) {
   }, [jump?.flash, jump?.loading, msgs.length]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { atBottom.current = true; prevOldest.current = 0n }, [id])
-  useEffect(() => { tryRead() }, [tryRead, conv.lastSeq])
+  const online = useStore(s => s.conn === 'online')
+  const waiting = useStore(s => s.e2eeWaiting.includes(id))
+  useEffect(() => () => flushBatchedRead(id), [id])
+  useEffect(() => { tryRead() }, [tryRead, conv.lastSeq, conv.memberCount, tl?.cursor, online, waiting])
   useEffect(() => platform.onActiveChange(a => { if (a) tryRead() }), [tryRead])
 
   function onScroll() {
@@ -109,7 +112,7 @@ export function Timeline({ conv }: { conv: Conversation }) {
   // Each member's receipt belongs to the newest visible message they've read (CG 10).
   const readAt = useMemo(() => {
     const out = new Map<bigint, string>() // message seq -> comma-joined user ids
-    if (past) return out
+    if (past || conv.memberCount >= BATCH_READ_MEMBERS) return out
     const seqs = msgs.filter(m => !m.system).map(m => m.seq)
     for (const [uid, last] of Object.entries(conv.memberLastReadSeq)) {
       if (BigInt(uid) === me?.id || blocked.has(BigInt(uid))) continue
@@ -118,7 +121,7 @@ export function Timeline({ conv }: { conv: Conversation }) {
       if (at !== undefined) out.set(at, out.has(at) ? `${out.get(at)},${uid}` : uid)
     }
     return out
-  }, [conv.memberLastReadSeq, msgs, me?.id, past, blocked])
+  }, [conv.memberLastReadSeq, conv.memberCount, msgs, me?.id, past, blocked])
 
   const rows: React.ReactNode[] = []
   let prev: Msg | undefined

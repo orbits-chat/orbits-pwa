@@ -227,6 +227,9 @@ async function endSession(message?: string) {
   cleanups.splice(0).forEach(f => f())
   timers.forEach(clearTimeout)
   timers.clear()
+  for (const { timer } of readTimers.values()) clearTimeout(timer)
+  readTimers.clear()
+  threadReads.clear()
   platform.removeItem('token')
   platform.removeItem('deviceId')
   platform.removeItem('userId')
@@ -306,6 +309,7 @@ async function startSession(token: string, deviceId: bigint, preferredWorkspace?
     platform.onOnline(() => socket?.wake()),
     platform.onActiveChange(active => {
       if (active) { socket?.wake(); if (state.conn === 'online') void refreshBlocks().catch(() => {}) }
+      else for (const id of readTimers.keys()) flushBatchedRead(id)
       presenceActivity(active)
     }),
     platform.onDecryptRequest((convId, seq) => textForPush(convId, seq)),
@@ -951,24 +955,42 @@ export function discardSend(id: string) {
 
 // ================= read state (CG 10)
 
-const readTimers = new Map<string, number>()
+export const BATCH_READ_MEMBERS = 50
+const readTimers = new Map<string, { timer: number; seq: bigint; batch: boolean }>()
 
 /** Called by the UI when the newest message of an open conversation is visible and the app is active. */
 export function markRead(convId: string) {
   const conv = state.convs.get(convId)
-  if (!conv || conv.lastSeq <= conv.lastReadSeq) return
-  if (readTimers.has(convId)) return
-  readTimers.set(convId, window.setTimeout(() => {
-    readTimers.delete(convId)
-    const c = state.convs.get(convId)
-    if (!c || c.lastSeq <= c.lastReadSeq || !platform.isActive()) return
-    socket?.fire({ case: 'markRead', value: { conversationId: c.id, seq: c.lastSeq } })
-    platform.clearNotifications(`c:${convId}`)
-    const next = create(ConversationSchema, { ...c, lastReadSeq: c.lastSeq, unreadCount: 0, mentionCount: 0 })
-    set({ convs: withEntry(state.convs, convId, next) })
-    void db?.saveConvs([next])
-    updateBadge()
-  }, 1000))
+  if (!conv || conv.lastSeq <= conv.lastReadSeq || state.conn !== 'online' || !platform.isActive()) return
+  const batch = conv.memberCount >= BATCH_READ_MEMBERS
+  if (batch && ((state.timelines.get(convId)?.cursor ?? 0n) < conv.lastSeq || state.e2eeWaiting.includes(convId))) return
+  const pending = readTimers.get(convId)
+  if (pending?.batch === batch) { pending.seq = conv.lastSeq; return }
+  if (pending) clearTimeout(pending.timer)
+  const timer = window.setTimeout(() => sendRead(convId), batch ? 10_000 : 1000)
+  readTimers.set(convId, { timer, seq: conv.lastSeq, batch })
+}
+
+export function flushBatchedRead(id: string) {
+  if (readTimers.get(id)?.batch) sendRead(id)
+}
+
+function sendRead(id: string) {
+  const pending = readTimers.get(id)
+  if (!pending) return
+  clearTimeout(pending.timer)
+  readTimers.delete(id)
+  const c = state.convs.get(id)
+  if (!c || !socket || state.conn !== 'online' || (!pending.batch && !platform.isActive())) return
+  const seq = pending.seq
+  if (seq <= c.lastReadSeq || state.e2eeWaiting.includes(id)) return
+  socket.fire({ case: 'markRead', value: { conversationId: c.id, seq } })
+  if (seq < c.lastSeq) return // Wait for the server's remaining unread count.
+  platform.clearNotifications(`c:${id}`)
+  const next = create(ConversationSchema, { ...c, lastReadSeq: seq, unreadCount: 0, mentionCount: 0 })
+  set({ convs: withEntry(state.convs, id, next) })
+  void db?.saveConvs([next])
+  updateBadge()
 }
 
 /** ORB-44: reading a thread's newest reply drops its mentions from the badge; the conversation's read mark stays. */
@@ -1126,7 +1148,9 @@ function onPush(f: ServerFrame) {
       const r = b.value
       const c = state.convs.get(key(r.conversationId))
       if (!c) return
-      if (r.userId === state.me?.id) platform.clearNotifications(`c:${key(c.id)}`)
+      if (r.userId !== state.me?.id && c.memberCount >= BATCH_READ_MEMBERS) return
+      if (r.userId === state.me?.id && r.lastReadSeq < c.lastReadSeq) return
+      if (r.userId === state.me?.id && !r.unreadCount) platform.clearNotifications(`c:${key(c.id)}`)
       const next = r.userId === state.me?.id
         ? create(ConversationSchema, { ...c, lastReadSeq: r.lastReadSeq, unreadCount: r.unreadCount, mentionCount: r.unreadCount ? c.mentionCount : 0 })
         : create(ConversationSchema, { ...c, memberLastReadSeq: { ...c.memberLastReadSeq, [key(r.userId)]: r.lastReadSeq } })
@@ -1213,6 +1237,8 @@ function applyMessageStyle(convId: string, style: MessageStyle) {
 }
 
 function dropConversation(id: string) {
+  clearTimeout(readTimers.get(id)?.timer)
+  readTimers.delete(id)
   for (const k of state.drafts.keys()) if (k.startsWith(`${id}:`)) state.drafts.delete(k)
   e2ee?.forgetMembers(id)
   void db?.deleteConv(id)
