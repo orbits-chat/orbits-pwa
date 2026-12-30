@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { execSync, spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { checkPwaUpdate } from './pwa-update-e2e.mjs'
+import pkg from '../package.json' with { type: 'json' }
 const compose = cmd => execSync(`docker compose --env-file .env.orbits -f compose.yaml ${cmd}`, { cwd: fileURLToPath(new URL('.', import.meta.url)), stdio: 'ignore' })
 
 const APP = process.env.APP ?? 'http://localhost:5173' // or the image: APP=http://localhost:28090
@@ -1456,6 +1457,13 @@ await A.page.getByRole('tab', { name: 'Konto' }).click()
 await A.page.getByLabel('Sprache').selectOption('ko')
 await A.page.getByRole('tab', { name: '알림' }).waitFor()
 console.log('✓ languages: switching follows the account language, survives a reload, back to Korean')
+
+await A.page.route('**/v1/pwa/version', route => route.fulfill({ contentType: 'text/plain', body: pkg.version }))
+await A.page.getByRole('tab', { name: '버전', exact: true }).click()
+await A.page.locator('.versions dd').last().getByText(pkg.version).waitFor()
+assert.deepEqual(await A.page.locator('.versions dd').allTextContents(), [pkg.version, pkg.version])
+assert.equal(await A.page.locator('.version-panel .send').count(), 0)
+console.log('✓ web version tab: current and announced version match, no desktop row or reload prompt')
 
 // logout wipes the session
 await B.page.getByRole('button', { name: '로그아웃' }).click()

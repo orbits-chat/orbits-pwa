@@ -1,4 +1,4 @@
-const stableVersion = /^(0|[1-9][0-9]{0,8})(\.(0|[1-9][0-9]{0,8})){2}$/
+export const stableVersion = /^(0|[1-9][0-9]{0,8})(\.(0|[1-9][0-9]{0,8})){2}$/
 
 export function isNewerVersion(latest: string, current: string): boolean {
   if (!stableVersion.test(latest) || !stableVersion.test(current)) return false

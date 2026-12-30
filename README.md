@@ -47,6 +47,9 @@ The browser, installed PWA and Electron desktop app check `GET /v1/pwa/version` 
 When the server announces a newer stable version than the loaded web bundle, the app offers a reload; it never
 reloads automatically. This updates the web UI, not the native desktop executable. Announce the version
 only after the matching web image is live. Servers without the endpoint or without an announcement show no notice.
+Settings → Version shows the loaded bundle and the latest announcement, even after dismissing the banner.
+Opening the tab or checking again in a production desktop build also checks GitHub's `desktop-latest` version
+for this OS, separately from the web bundle. It does not download or install an update.
 
 ## Deployment behind your own proxy
 

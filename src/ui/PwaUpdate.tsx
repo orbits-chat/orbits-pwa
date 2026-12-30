@@ -1,8 +1,19 @@
 import { useEffect, useState } from 'react'
 import { version } from '../../package.json'
 import { t } from '../i18n'
-import { isNewerVersion } from '../lib/version'
+import { isNewerVersion, stableVersion } from '../lib/version'
 import { platform } from '../platform'
+
+async function webRelease(signal: AbortSignal) {
+  const response = await fetch('/v1/pwa/version', { headers: { accept: 'application/json' }, cache: 'no-store', signal })
+  if (response.status === 204) return null
+  if (!response.ok) throw new Error(`Version check: ${response.status}`)
+  const announcement = response.headers.get('content-type')?.startsWith('application/json')
+    ? await response.json()
+    : { version: (await response.text()).trim() }
+  if (typeof announcement?.version !== 'string' || !stableVersion.test(announcement.version)) return null
+  return { version: announcement.version as string, notes: typeof announcement.notes === 'string' ? announcement.notes.slice(0, 500) : '' }
+}
 
 export function PwaUpdate() {
   const [latest, setLatest] = useState<{ version: string; notes: string } | null>(null)
@@ -15,14 +26,8 @@ export function PwaUpdate() {
       const request = pending = new AbortController()
       const timeout = window.setTimeout(() => request.abort(), 10_000)
       try {
-        const response = await fetch('/v1/pwa/version', { headers: { accept: 'application/json' }, cache: 'no-store', signal: request.signal })
-        if (!response.ok) return // older servers have no version endpoint
-        const announcement = response.headers.get('content-type')?.startsWith('application/json')
-          ? await response.json()
-          : { version: (await response.text()).trim() } // version-only servers
-        if (!request.signal.aborted) setLatest(typeof announcement?.version === 'string' && isNewerVersion(announcement.version, version)
-          ? { version: announcement.version, notes: typeof announcement.notes === 'string' ? announcement.notes.slice(0, 500) : '' }
-          : null)
+        const release = await webRelease(request.signal)
+        if (!request.signal.aborted) setLatest(release && isNewerVersion(release.version, version) ? release : null)
       } catch { /* skip this check when offline */ }
       finally {
         window.clearTimeout(timeout)
@@ -43,5 +48,46 @@ export function PwaUpdate() {
     </div>
     <button type="button" onClick={() => location.reload()}>{t('Reload to update')}</button>
     <button type="button" onClick={() => dismiss(latest.version)}>{t('Later')}</button>
+  </div>
+}
+
+function VersionInfo({ name, current, latest, web }: {
+  name: string; current?: string; latest?: string | null; web?: boolean
+}) {
+  const available = latest && stableVersion.test(latest) ? latest : null
+  const newer = available && current && isNewerVersion(available, current)
+  return <section>
+    <h3>{name}</h3>
+    <dl className="versions">
+      <dt>{t('Current version')}</dt><dd>{current ?? t('Loading…')}</dd>
+      <dt>{t('Latest version')}</dt><dd>{latest === undefined ? t('Loading…') : available ?? t('Unavailable')}</dd>
+    </dl>
+    {newer && (web ? <button className="send" onClick={() => location.reload()}>{t('Reload to update')}</button> : <p>{t('Update available')}</p>)}
+  </section>
+}
+
+export function VersionSection() {
+  const [attempt, setAttempt] = useState(0)
+  const [latest, setLatest] = useState<string | null>()
+  const [desktop, setDesktop] = useState<{ current: string; latest: string | null }>()
+  useEffect(() => {
+    let active = true
+    setLatest(undefined)
+    setDesktop(undefined)
+    webRelease(AbortSignal.timeout(10_000)).then(release => {
+      if (active) setLatest(release?.version ?? null)
+    }, () => { if (active) setLatest(null) })
+    platform.getDesktopVersion?.().then(result => {
+      if (active) setDesktop(result)
+    }, () => { if (active) setDesktop({ current: t('Unavailable'), latest: null }) })
+    return () => { active = false }
+  }, [attempt])
+  const busy = latest === undefined || (!!platform.getDesktopVersion && !desktop)
+  return <div className="version-panel">
+    <div aria-live="polite">
+      <VersionInfo name={t('Web app')} current={version} latest={latest} web />
+      {platform.getDesktopVersion && <VersionInfo name={t('Desktop app')} current={desktop?.current} latest={desktop?.latest} />}
+    </div>
+    <button className="ghost" disabled={busy} onClick={() => setAttempt(n => n + 1)}>{t('Check again')}</button>
   </div>
 }

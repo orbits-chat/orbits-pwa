@@ -8,6 +8,7 @@ import { BackButton, ThemeButton } from './common'
 import { WorkspaceEditor } from './Workspaces'
 import { ReportHistory } from './Reports'
 import { FeedbackDialog } from './Feedback'
+import { VersionSection } from './PwaUpdate'
 
 const toTime = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
 const fromTime = (t: string) => { const [h, m] = t.split(':').map(Number); return (h || 0) * 60 + (m || 0) }
@@ -43,7 +44,7 @@ export function PushStatus() {
   )
 }
 
-const TABS = [['profile', msg('Profile')], ['account', msg('Account')], ['devices', msg('Devices')], ['notifications', msg('Notifications')]] as const
+const TABS = [['profile', msg('Profile')], ['account', msg('Account')], ['devices', msg('Devices')], ['notifications', msg('Notifications')], ['version', msg('Version')]] as const
 type Tab = (typeof TABS)[number][0]
 
 let lastTab: Tab = 'profile' // a language switch remounts the UI: come back to the same tab
@@ -82,6 +83,7 @@ export function SettingsPanel({ wsId }: { wsId?: string }) {
         {tab === 'account' && <><AccountSection /><ReportHistory /><BlockedUsersSection /></>}
         {tab === 'devices' && <DevicesSection />}
         {tab === 'notifications' && <NotificationsSection />}
+        {tab === 'version' && <VersionSection />}
       </div>
     </>
   )

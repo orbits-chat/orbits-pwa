@@ -293,6 +293,11 @@ button.file:hover { border-color: var(--brand); }
 .settings { flex: 1; overflow: auto; padding: 8px 24px 24px; max-width: 720px; }
 .settings h3 { font-size: 13px; color: var(--tx2); margin: 22px 0 10px; text-transform: uppercase; letter-spacing: .05em; }
 .settings .send { margin-left: 0; }
+.version-panel { max-width: 420px; }
+.versions { display: grid; grid-template-columns: 1fr auto; gap: 12px; margin: 12px 0; padding-block: 14px; border-block: 1px solid var(--line); }
+.versions dt { color: var(--tx2); }
+.versions dd { margin: 0; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.version-panel > button { margin-top: 12px; }
 .settings label.check { display: flex; align-items: center; gap: 8px; margin: 8px 0; flex-wrap: wrap; }
 .settings input[type=time], .settings select, select.level { background: var(--bg2); color: var(--tx); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; font: inherit; }
 select.level { font-size: 12px; padding: 3px 4px; }
@@ -415,6 +420,7 @@ button.link { display: inline; padding: 0; }
   .top .topic, .top .topic-form { order: 1; flex: 1 0 calc(100% - 26px); min-width: 0; margin: -6px 0 8px 26px; }
   .top button.topic { text-align: left; }
   .tabs { margin-left: 0; }
+  .top > .tabs { order: 1; flex-basis: 100%; flex-wrap: wrap; padding-bottom: 6px; }
   .top .tools { gap: 6px; }
   .composer { margin: 0 8px calc(6px + env(safe-area-inset-bottom)); }
   .msg { padding: 6px 10px; gap: 10px; }

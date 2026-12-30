@@ -6,6 +6,7 @@ import { webPlatform } from './web'
 
 export interface DesktopBridge {
   os: string
+  getVersion?: Platform['getDesktopVersion']
   setBadge(n: number): void
   focus(): void
   notify?(title: string, body: string, tag: string): Promise<boolean>
@@ -19,6 +20,7 @@ const OS: Record<string, string> = { linux: 'Linux', darwin: 'macOS', win32: 'Wi
 export function desktopPlatform(bridge: DesktopBridge): Platform {
   return {
     ...webPlatform,
+    getDesktopVersion: bridge.getVersion,
     deviceName: () => `orbits Desktop on ${OS[bridge.os] ?? bridge.os}`,
     openUrl: url => bridge.openExternal(url),
     setBadge: n => bridge.setBadge(n),

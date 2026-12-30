@@ -166,6 +166,21 @@ function appOrigin(event) {
   return origin
 }
 
+ipcMain.handle('version:get', async event => {
+  appOrigin(event)
+  const current = app.getVersion()
+  const os = MAC ? 'macos' : process.platform === 'win32' ? 'windows' : 'linux'
+  if (FLAVOR === 'prod' && META.edition !== 'custom') {
+    try {
+      const res = await net.fetch(`https://github.com/orbits-chat/orbits-pwa/releases/download/desktop-latest/VERSION-${os}`, {
+        credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(8000),
+      })
+      if (res.ok) return { current, latest: (await res.text()).trim() }
+    } catch { /* The installed version is still useful offline. */ }
+  }
+  return { current, latest: null }
+})
+
 // The main process can bring a hidden window forward before dispatching its click.
 const notifications = new Map()
 ipcMain.handle('notification:show', (event, title, body, tag) => {

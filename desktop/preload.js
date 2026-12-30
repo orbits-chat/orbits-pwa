@@ -5,6 +5,7 @@ const { contextBridge, ipcRenderer } = require('electron')
 
 contextBridge.exposeInMainWorld('spaceDesktop', {
   os: process.platform,
+  getVersion: () => ipcRenderer.invoke('version:get'),
   setBadge: n => ipcRenderer.send('badge', n),
   focus: () => ipcRenderer.send('focus'),
   notify: (title, body, tag) => ipcRenderer.invoke('notification:show', title, body, tag),
