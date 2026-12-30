@@ -3,13 +3,12 @@ import { version } from '../../package.json'
 import { t } from '../i18n'
 import { isNewerVersion } from '../lib/version'
 import { platform } from '../platform'
-import { webPlatform } from '../platform/web'
 
 export function PwaUpdate() {
   const [latest, setLatest] = useState<{ version: string; notes: string } | null>(null)
   const [dismissed, dismiss] = useState('')
   useEffect(() => {
-    if (platform !== webPlatform) return
+    if (window.spacePlatform) return // Only the browser and Electron load this server's web bundle.
     let pending: AbortController | undefined
     async function check() {
       if (pending || document.hidden) return

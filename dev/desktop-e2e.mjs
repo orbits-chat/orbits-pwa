@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
+import pkg from '../package.json' with { type: 'json' }
 
 const APP = process.env.APP ?? 'http://localhost:5173'
 const API = process.env.API ?? 'http://localhost:28080'
@@ -108,6 +109,18 @@ while (await app.evaluate(() => global.spaceDesktopTest.badge) && Date.now() < r
 assert.equal(await app.evaluate(() => global.spaceDesktopTest.badge), 0)
 if (process.platform === 'darwin') assert.equal(await app.evaluate(({ app }) => app.dock.getBadge()), '')
 console.log('✓ native notification click restores the running window, opens the DM and clears the badge')
+
+const [major, minor, patch] = pkg.version.split('.').map(Number)
+const next = `${major}.${minor}.${patch + 1}`
+await win.route('**/v1/pwa/version', route => route.fulfill({ json: { version: next, notes: 'Web release' } }))
+await win.evaluate(() => window.dispatchEvent(new Event('online')))
+const banner = win.locator('.pwa-update')
+await banner.getByText(`새 버전 ${next}을 사용할 수 있어요.`).waitFor({ timeout: 10000 })
+await banner.getByText('Web release').waitFor()
+await banner.getByRole('button', { name: '나중에' }).click()
+await banner.waitFor({ state: 'hidden' })
+await win.unroute('**/v1/pwa/version')
+console.log('✓ desktop offers a web update without leaving the open DM')
 await win.locator('.body a', { hasText: 'https://example.com/link' }).click()
 await win.evaluate(() => { location.href = 'https://evil.example/phish' })
 await new Promise(r => setTimeout(r, 500))
