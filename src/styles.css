@@ -111,8 +111,9 @@ input, textarea { font: inherit; color: var(--tx); }
 .mention { background: var(--sel); color: var(--brand2); border-radius: 4px; padding: 0 3px; }
 .mention-link { font: inherit; }
 .mention-link:hover { text-decoration: underline; }
-.link-thumbnail > a { display: flex; width: min(360px, 100%); align-items: center; gap: 10px; padding: 8px; margin-top: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg2); overflow-wrap: anywhere; }
-.link-thumbnail img { width: 80px; height: 56px; border-radius: 4px; object-fit: cover; }
+.link-thumbnail { width: min(360px, 100%); }
+.link-thumbnail > a { display: flex; align-items: center; gap: 10px; padding: 8px; margin-top: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg2); overflow-wrap: anywhere; }
+.link-thumbnail img { order: 1; margin-left: auto; flex: none; width: 80px; height: 56px; border-radius: 4px; object-fit: cover; }
 .link-thumbnail small { display: block; color: var(--tx2); }
 .reacts { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
 .re { font-size: 12px; padding: 2px 8px; border-radius: 10px; background: var(--bg2); border: 1px solid var(--line); }
