@@ -75,6 +75,7 @@ export interface State {
   drafts: Map<string, { text: string; picks: Pick[] }> // Session memory only, including encrypted conversations.
   timelines: Map<string, Timeline>
   members: Map<string, Map<string, Member>> // workspace id -> user id -> member
+  agentChats?: { wsId: string; ids: bigint[] }
   presence: Map<string, PresenceStatus>
   typing: Map<string, Map<string, { exp: number; kind: Typing_Kind; thread: bigint }>> // conversation id -> user id
   streams: Map<string, Stream> // `${conv}:${stream}`: live agent replies (CG 14)
@@ -1190,10 +1191,12 @@ function onPush(f: ServerFrame) {
       const ws = key(b.value.workspaceId)
       if (m?.user?.id === state.me?.id) return void refreshWorkspaces()
       if (m?.user && state.members.has(ws)) set({ members: withEntry(state.members, ws, withEntry(state.members.get(ws)!, key(m.user.id), m)) })
+      if (m?.user?.isAgent) void loadAgentChats(ws)
       return
     }
     case 'workspaceMemberLeft':
       if (b.value.userId === state.me?.id) return void refreshWorkspaces()
+      if (state.members.get(key(b.value.workspaceId))?.get(key(b.value.userId))?.user?.isAgent) void loadAgentChats(key(b.value.workspaceId))
       return
     case 'workspaceUpdated':
       void refreshWorkspaces().catch(e => notice(e instanceof Error ? e.message : String(e)))
@@ -1319,6 +1322,7 @@ export async function openDm(wsId: string, userId: bigint, encrypted = false) {
     c.kind === Conversation_Kind.DM && c.e2ee === encrypted && key(c.workspaceId) === wsId && c.memberIds.includes(userId) &&
     (userId === state.me?.id ? c.memberIds.every(i => i === userId) : true))
   if (existing) return selectConversation(key(existing.id))
+  const session = db, workspace = state.wsId
   let created: Conversation | undefined
   if (encrypted) {
     if (!e2ee) throw new Error(t('This tab cannot create encrypted conversations'))
@@ -1327,9 +1331,9 @@ export async function openDm(wsId: string, userId: bigint, encrypted = false) {
     const b = await request({ case: 'createConversation', value: { kind: Conversation_Kind.DM, memberIds: [userId], workspaceId: BigInt(wsId) } })
     created = b.case === 'conversations' ? b.value.conversations[0] : undefined
   }
-  if (!created) return
+  if (!created || db !== session) return
   const c = upsertConversation(created, true)
-  await selectConversation(key(c.id))
+  if (state.wsId === workspace) await selectConversation(key(c.id))
   if (c.e2ee) await reconcileE2ee(key(c.id), true)
 }
 
@@ -1646,6 +1650,7 @@ export async function setUserBlock(id: bigint, block: boolean) {
   if (!session || db !== session) return
   set({ blocked: new Map(blocks.users.map(user => [user.id, user])) })
   void session.saveBlocks(blocks).catch(() => {})
+  if (state.wsId) void loadAgentChats(state.wsId)
 }
 
 export function dmBlocked(conv: Conversation, blocked: ReadonlyMap<bigint, User>) {
@@ -1680,16 +1685,36 @@ export function selectWorkspace(id: string) {
   restoreView(id)
 }
 
+let agentRequest = 0
+async function loadAgentChats(wsId: string) {
+  if (state.wsId !== wsId) return
+  const request = ++agentRequest, session = db
+  // Older servers have no directory. Existing agent DMs still work there and offline.
+  const response = await rest('GET', `/v1/workspaces/${wsId}/agent-chats`, MembersSchema).catch(() => undefined)
+  if (request !== agentRequest || session !== db || state.wsId !== wsId) return
+  const known = new Map(state.members.get(wsId)), ids = new Set<bigint>()
+  for (const m of response?.members ?? []) {
+    if (!m.user?.isAgent || m.user.id <= 0n || m.user.id === state.me?.id) continue
+    known.set(key(m.user.id), m)
+    ids.add(m.user.id)
+  }
+  set({ members: withEntry(state.members, wsId, known), agentChats: { wsId, ids: [...ids] } })
+}
+
 async function loadMembers(wsId: string) {
+  const session = db
   const show = (members: Member[]) =>
     set({ members: withEntry(state.members, wsId, new Map(members.filter(m => m.user).map(m => [key(m.user!.id), m]))) })
   try {
     // shortcut: one page of 500 members; page with after_id once workspaces grow beyond that
     const res = await rest('GET', `/v1/workspaces/${wsId}/members?limit=500`, MembersSchema)
+    if (session !== db) return
     show(res.members)
+    if (res.members.length >= 500 || res.members.some(m => m.user?.isAgent) || state.agentChats?.wsId === wsId) void loadAgentChats(wsId)
     void db?.saveMembers(wsId, res) // names and avatars when starting offline
   } catch (e) {
-    const cached = await db?.loadMembers(wsId)
+    const cached = await session?.loadMembers(wsId)
+    if (session !== db) return
     if (cached && !state.members.has(wsId)) show(cached.members)
     if (!unreachable(e)) notice(errText(e))
   }

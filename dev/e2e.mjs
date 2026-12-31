@@ -2,6 +2,7 @@
 import { chromium, devices as deviceProfiles } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { execSync, spawn } from 'node:child_process'
+import { generateKeyPairSync } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { checkPwaUpdate } from './pwa-update-e2e.mjs'
 import pkg from '../package.json' with { type: 'json' }
@@ -610,6 +611,33 @@ assert.equal(await bubble.count(), 0)
 agent.kill()
 await B.page.locator('.side .ch', { hasText: 'general' }).click()
 console.log('✓ agent: Stop cancels the stream; the partial answer is stored')
+
+// A member can discover a native agent live and reopen a single plaintext DM without a mention.
+{
+  const base = `/v1/workspaces/${ws.id}`
+  const invite = await json('POST', `${base}/agent-runners`, aliceToken, { name: 'DM fixture' })
+  const { publicKey } = generateKeyPairSync('rsa', { modulusLength: 3072 })
+  await json('POST', '/v1/agent-runners/pair', null, { code: invite.code, publicKey: publicKey.export({ type: 'spki', format: 'der' }).toString('base64') })
+  const spec = { handle: `atlas${run}`, displayName: 'Atlas', model: 'fixture', runnerId: invite.runner.id }
+  const atlas = await json('POST', `${base}/agents`, aliceToken, { ...spec, allowDms: true })
+  const chat = B.page.locator('section[aria-label="에이전트 채팅"] .ch', { hasText: 'Atlas' })
+  await chat.click()
+  await B.page.locator('.top b', { hasText: 'Atlas' }).waitFor()
+  await B.page.locator('.main .composer textarea').fill('첫 질문')
+  await B.page.keyboard.press('Enter')
+  await B.page.locator('.msg[data-seq] .body', { hasText: '첫 질문' }).waitFor()
+  await B.page.locator('.side .ch', { hasText: 'general' }).click()
+  await chat.click()
+  await B.page.locator('.msg[data-seq] .body', { hasText: '첫 질문' }).waitFor()
+  assert.equal(await B.page.locator('.side .ch', { hasText: 'Atlas' }).count(), 1)
+  const token = await B.page.evaluate(() => localStorage.getItem('token'))
+  const list = await json('POST', '/v1/rpc', token, { listConversations: {} })
+  const matches = list.conversations.conversations.filter(c => c.kind === 'DM' && c.memberIds.includes(atlas.user.id))
+  assert.equal(matches.length, 1)
+  assert.ok(!matches[0].e2ee)
+  await B.page.locator('.side .ch', { hasText: 'general' }).click()
+  console.log('✓ Agent chats: member discovery, first message, plaintext DM reuse without duplicate rows')
+}
 
 // E2EE (CG 13): an encrypted DM, real MLS in both browsers, the server only ever holds ciphertext
 await A.page.getByRole('button', { name: '새 메시지' }).click()

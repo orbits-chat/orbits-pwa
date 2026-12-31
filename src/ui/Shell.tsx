@@ -11,6 +11,7 @@ import {
 import { Avatar, BackButton, ThemeButton } from './common'
 import { Icon } from './Icon'
 import { platform } from '../platform'
+import { splitAgentChats } from '../lib/agentChats'
 import { choiceDialog, confirmDialog } from './dialog'
 import { msg, t } from '../i18n'
 import { Composer } from './Composer'
@@ -124,6 +125,9 @@ function Sidebar({ wsId, convId, browsing }: { wsId?: string; convId?: string; b
   const [dmPicking, setDmPicking] = useState(false)
   const [inviting, setInviting] = useState(false)
   const [apps, setApps] = useState<User[]>([])
+  const [starting, setStarting] = useState(false)
+  const directory = useStore(s => s.agentChats)
+  const blocked = useStore(s => s.blocked)
   useEffect(() => {
     let live = true
     setApps([])
@@ -141,6 +145,8 @@ function Sidebar({ wsId, convId, browsing }: { wsId?: string; convId?: string; b
     }
   }, [s.convs, wsId, convId])
 
+  const { direct, agents, start } = splitAgentChats(dms, wsId ? s.members.get(wsId) : undefined,
+    directory && directory.wsId === wsId && s.conn === 'online' ? directory.ids.filter(id => !blocked.has(id)) : [])
   const me = s.me!
   return (
     <aside className="side">
@@ -190,9 +196,23 @@ function Sidebar({ wsId, convId, browsing }: { wsId?: string; convId?: string; b
               <span className="nm">{t('My chat')}</span>
             </button>
           )}
-          {dms.length === 0 && !dmPicking && <div className="empty-hint">{t('No conversations')}</div>}
-          {dms.map(c => <ConvItem key={String(c.id)} c={c} on={String(c.id) === convId} />)}
+          {dms.length === 0 && !start.length && !dmPicking && <div className="empty-hint">{t('No conversations')}</div>}
+          {direct.map(c => <ConvItem key={String(c.id)} c={c} on={String(c.id) === convId} />)}
         </section>
+        {wsId && (agents.length > 0 || start.length > 0) && <section aria-label={t('Agent chats')}>
+          <div className="sec"><span>{t('Agent chats')}</span></div>
+          {agents.map(c => <ConvItem key={String(c.id)} c={c} on={String(c.id) === convId} agent />)}
+          {start.map(id => {
+            const name = nameOf(s, wsId, id)
+            return <button key={String(id)} className="ch" disabled={starting} onClick={() => {
+              setStarting(true)
+              void openDm(wsId, id, false).catch(e => notice(errMsg(e))).finally(() => setStarting(false))
+            }}>
+              <Avatar id={id} ws={wsId} name={name} />
+              <span className="nm">{name}</span><span className="tag">AGENT</span>
+            </button>
+          })}
+        </section>}
         {apps.length > 0 && wsId && <section>
           <div className="sec"><span>{t('Apps')}</span></div>
           {apps.map(u => (
@@ -246,7 +266,7 @@ function JoinPreset() {
   return null
 }
 
-const ConvItem = memo(function ConvItem({ c, on }: { c: Conversation; on: boolean }) {
+const ConvItem = memo(function ConvItem({ c, on, agent }: { c: Conversation; on: boolean; agent?: boolean }) {
   const s = useView()
   const unread = c.unreadCount > 0 && !on
   const other = c.kind === Conversation_Kind.DM ? c.memberIds.find(id => id !== s.me?.id) : undefined
@@ -260,6 +280,7 @@ const ConvItem = memo(function ConvItem({ c, on }: { c: Conversation; on: boolea
           : <span className="h">{c.e2ee ? '🔒' : '#'}</span>)
         : <Avatar id={other ?? -c.id} ws={other ? String(c.workspaceId) : undefined} name={name} presence={other ? presence ?? PresenceStatus.OFFLINE : undefined} />}
       <span className="nm">{c.e2ee && !isChannelLike(c) ? '🔒 ' : ''}{name}</span>
+      {agent && <span className="tag">AGENT</span>}
       {c.mentionCount > 0 && !on ? <span className="n">{c.mentionCount}</span>
         : unread ? <span className="n">{c.unreadCount > 99 ? '99+' : c.unreadCount}</span>
         : c.e2ee ? <span className="lock">E2EE</span> : null}

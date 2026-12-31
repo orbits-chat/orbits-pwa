@@ -2,6 +2,8 @@
 
 Web and desktop client for orbits. Read [GUIDE.md](GUIDE.md) and the backend's `docs/client-guide.md` first.
 
+**Agent chats** next to Direct messages lists native agents that accept DMs and keeps existing chats with their unread counts. Pick an agent to start or resume a plaintext conversation. You don't need an @mention. Installed apps and legacy bots stay under **Apps**.
+
 For custom app names, logos, icons and app IDs, follow the detailed
 [custom build guide](docs/custom-build.md) (PWA and desktop, including profile compatibility and release checks).
 
@@ -16,7 +18,7 @@ npm run e2e         # browser smoke test against the dev stack; RESETS its datab
 npm run gen         # regenerate src/gen from ../orbits/proto
 ```
 
-Keep the backend checkout in `../orbits` at `v0.1.2`, the server version CI verifies. `dev/.env.orbits` holds the
+Keep the backend checkout in `../orbits` at `be46801aa6c7a403e5ddeb2f923bd97e92ef1fa4`, the server version CI verifies. `dev/.env.orbits` holds the
 new dev stack's secrets (not committed). Create it like the backend's `scripts/setup.sh` does,
 with `ORBITS_PUBLIC_URL=http://localhost:5173` and `ORBITS_S3_PUBLIC_ENDPOINT=http://localhost:28333`.
 The first account to sign up becomes server admin and can create a workspace.
