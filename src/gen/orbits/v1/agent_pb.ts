@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file orbits/v1/agent.proto.
  */
 export const file_orbits_v1_agent: GenFile = /*@__PURE__*/
-  fileDesc("ChVvcmJpdHMvdjEvYWdlbnQucHJvdG8SCW9yYml0cy52MSIZCglOZXdSdW5uZXISDAoEbmFtZRgBIAEoCSJiCgtBZ2VudFJ1bm5lchIKCgJpZBgBIAEoAxIMCgRuYW1lGAIgASgJEhIKCmV4cGlyZXNfYXQYAyABKAMSEQoJbGFzdF9zZWVuGAQgASgDEhIKCnB1YmxpY19rZXkYBSABKAwiRAoMUnVubmVySW52aXRlEiYKBnJ1bm5lchgBIAEoCzIWLm9yYml0cy52MS5BZ2VudFJ1bm5lchIMCgRjb2RlGAIgASgJIi4KClBhaXJSdW5uZXISDAoEY29kZRgBIAEoCRISCgpwdWJsaWNfa2V5GAIgASgMIiEKEFJ1bm5lckNyZWRlbnRpYWwSDQoFdG9rZW4YASABKAkiIwoPU3luY0FnZW50UnVubmVyEhAKCHJldmlzaW9uGAEgASgDIpgBCgtBZ2VudFJvc3RlchInCgdydW5uZXJzGAEgAygLMhYub3JiaXRzLnYxLkFnZW50UnVubmVyEikKBmFnZW50cxgCIAMoCzIZLm9yYml0cy52MS5Xb3Jrc3BhY2VBZ2VudBIQCghkaXNhYmxlZBgDIAEoCBIQCghyZXZpc2lvbhgEIAEoAxIRCgl1bmNoYW5nZWQYBSABKAgiZQoOV29ya3NwYWNlQWdlbnQSHQoEdXNlchgBIAEoCzIPLm9yYml0cy52MS5Vc2VyEiIKBHNwZWMYAiABKAsyFC5vcmJpdHMudjEuQWdlbnRTcGVjEhAKCHJldmlzaW9uGAMgASgDItcECglBZ2VudFNwZWMSDgoGaGFuZGxlGAEgASgJEhQKDGRpc3BsYXlfbmFtZRgCIAEoCRIRCglydW5uZXJfaWQYAyABKAMSDQoFbW9kZWwYBCABKAkSFQoNc3lzdGVtX3Byb21wdBgFIAEoCRIUCgxhbGxfY2hhbm5lbHMYBiABKAgSEwoLY2hhbm5lbF9pZHMYByADKAMSEQoJYWxsb3dfZG1zGAggASgIEg0KBXBlZXJzGAkgAygJEjAKBnNraWxscxgKIAMoCzIgLm9yYml0cy52MS5BZ2VudFNwZWMuU2tpbGxzRW50cnkSEQoJbW9kZWxfdXJsGAsgASgJEhEKCW1vZGVsX2tleRgMIAEoDBIPCgdtY3BfdXJsGA0gASgJEg8KB21jcF9rZXkYDiABKAwSDQoFdG9vbHMYDyADKAkSDgoGcGF1c2VkGBAgASgIEhgKEHJlcGx5X2luX2NoYW5uZWwYESABKAgSHQoVcHJvYWN0aXZlX2NoYW5uZWxfaWRzGBIgAygDEiIKGnByb2FjdGl2ZV9pbnRlcnZhbF9taW51dGVzGBMgASgFEisKCXNjaGVkdWxlcxgUIAMoCzIYLm9yYml0cy52MS5BZ2VudFNjaGVkdWxlEh4KFnJlcGx5X2ludGVydmFsX3NlY29uZHMYFSABKAUSLAoKcmVzdF90b29scxgWIAMoCzIYLm9yYml0cy52MS5BZ2VudFJlc3RUb29sGi0KC1NraWxsc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEicwoNQWdlbnRSZXN0VG9vbBIMCgRuYW1lGAEgASgJEhMKC2Rlc2NyaXB0aW9uGAIgASgJEgsKA3VybBgDIAEoCRINCgVxdWVyeRgEIAMoCRILCgNrZXkYBSABKAwSFgoOYXBpX2tleV9oZWFkZXIYBiABKAgiswEKDUFnZW50U2NoZWR1bGUSEgoKY2hhbm5lbF9pZBgBIAEoAxIRCglkbV9oYW5kbGUYAiABKAkSEgoKZG1fdXNlcl9pZBgDIAEoAxIQCghzdGFydF9hdBgEIAEoAxIWCg5yZXBlYXRfbWludXRlcxgFIAEoBRIOCgZwcm9tcHQYBiABKAkSDgoGcGF1c2VkGAcgASgIEh0KFWFmdGVyX3NpbGVuY2VfbWludXRlcxgIIAEoBUIgChxtZS5zdGFydHVwbWUub3JiaXRzLnByb3RvLnYxUAFiBnByb3RvMw", [file_orbits_v1_timeline]);
+  fileDesc("ChVvcmJpdHMvdjEvYWdlbnQucHJvdG8SCW9yYml0cy52MSIZCglOZXdSdW5uZXISDAoEbmFtZRgBIAEoCSJiCgtBZ2VudFJ1bm5lchIKCgJpZBgBIAEoAxIMCgRuYW1lGAIgASgJEhIKCmV4cGlyZXNfYXQYAyABKAMSEQoJbGFzdF9zZWVuGAQgASgDEhIKCnB1YmxpY19rZXkYBSABKAwiRAoMUnVubmVySW52aXRlEiYKBnJ1bm5lchgBIAEoCzIWLm9yYml0cy52MS5BZ2VudFJ1bm5lchIMCgRjb2RlGAIgASgJIi4KClBhaXJSdW5uZXISDAoEY29kZRgBIAEoCRISCgpwdWJsaWNfa2V5GAIgASgMIiEKEFJ1bm5lckNyZWRlbnRpYWwSDQoFdG9rZW4YASABKAkiIwoPU3luY0FnZW50UnVubmVyEhAKCHJldmlzaW9uGAEgASgDIpgBCgtBZ2VudFJvc3RlchInCgdydW5uZXJzGAEgAygLMhYub3JiaXRzLnYxLkFnZW50UnVubmVyEikKBmFnZW50cxgCIAMoCzIZLm9yYml0cy52MS5Xb3Jrc3BhY2VBZ2VudBIQCghkaXNhYmxlZBgDIAEoCBIQCghyZXZpc2lvbhgEIAEoAxIRCgl1bmNoYW5nZWQYBSABKAgiZQoOV29ya3NwYWNlQWdlbnQSHQoEdXNlchgBIAEoCzIPLm9yYml0cy52MS5Vc2VyEiIKBHNwZWMYAiABKAsyFC5vcmJpdHMudjEuQWdlbnRTcGVjEhAKCHJldmlzaW9uGAMgASgDIoMFCglBZ2VudFNwZWMSDgoGaGFuZGxlGAEgASgJEhQKDGRpc3BsYXlfbmFtZRgCIAEoCRIRCglydW5uZXJfaWQYAyABKAMSDQoFbW9kZWwYBCABKAkSFQoNc3lzdGVtX3Byb21wdBgFIAEoCRIUCgxhbGxfY2hhbm5lbHMYBiABKAgSEwoLY2hhbm5lbF9pZHMYByADKAMSEQoJYWxsb3dfZG1zGAggASgIEg0KBXBlZXJzGAkgAygJEjAKBnNraWxscxgKIAMoCzIgLm9yYml0cy52MS5BZ2VudFNwZWMuU2tpbGxzRW50cnkSEQoJbW9kZWxfdXJsGAsgASgJEhEKCW1vZGVsX2tleRgMIAEoDBIPCgdtY3BfdXJsGA0gASgJEg8KB21jcF9rZXkYDiABKAwSDQoFdG9vbHMYDyADKAkSDgoGcGF1c2VkGBAgASgIEhgKEHJlcGx5X2luX2NoYW5uZWwYESABKAgSHQoVcHJvYWN0aXZlX2NoYW5uZWxfaWRzGBIgAygDEiIKGnByb2FjdGl2ZV9pbnRlcnZhbF9taW51dGVzGBMgASgFEisKCXNjaGVkdWxlcxgUIAMoCzIYLm9yYml0cy52MS5BZ2VudFNjaGVkdWxlEh4KFnJlcGx5X2ludGVydmFsX3NlY29uZHMYFSABKAUSLAoKcmVzdF90b29scxgWIAMoCzIYLm9yYml0cy52MS5BZ2VudFJlc3RUb29sEioKCGJ1aWx0aW5zGBcgASgLMhgub3JiaXRzLnYxLkFnZW50QnVpbHRpbnMaLQoLU2tpbGxzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASIgCg1BZ2VudEJ1aWx0aW5zEg8KB2VuYWJsZWQYASADKAkicwoNQWdlbnRSZXN0VG9vbBIMCgRuYW1lGAEgASgJEhMKC2Rlc2NyaXB0aW9uGAIgASgJEgsKA3VybBgDIAEoCRINCgVxdWVyeRgEIAMoCRILCgNrZXkYBSABKAwSFgoOYXBpX2tleV9oZWFkZXIYBiABKAgiswEKDUFnZW50U2NoZWR1bGUSEgoKY2hhbm5lbF9pZBgBIAEoAxIRCglkbV9oYW5kbGUYAiABKAkSEgoKZG1fdXNlcl9pZBgDIAEoAxIQCghzdGFydF9hdBgEIAEoAxIWCg5yZXBlYXRfbWludXRlcxgFIAEoBRIOCgZwcm9tcHQYBiABKAkSDgoGcGF1c2VkGAcgASgIEh0KFWFmdGVyX3NpbGVuY2VfbWludXRlcxgIIAEoBUIgChxtZS5zdGFydHVwbWUub3JiaXRzLnByb3RvLnYxUAFiBnByb3RvMw", [file_orbits_v1_timeline]);
 
 /**
  * Workspace admin only, under /v1/workspaces/{id}:
@@ -359,6 +359,13 @@ export type AgentSpec = Message<"orbits.v1.AgentSpec"> & {
    * @generated from field: repeated orbits.v1.AgentRestTool rest_tools = 22;
    */
   restTools: AgentRestTool[];
+
+  /**
+   * absent: inherit local grants for this agent; present and empty: deny all
+   *
+   * @generated from field: orbits.v1.AgentBuiltins builtins = 23;
+   */
+  builtins?: AgentBuiltins | undefined;
 };
 
 /**
@@ -367,6 +374,25 @@ export type AgentSpec = Message<"orbits.v1.AgentSpec"> & {
  */
 export const AgentSpecSchema: GenMessage<AgentSpec> = /*@__PURE__*/
   messageDesc(file_orbits_v1_agent, 8);
+
+/**
+ * @generated from message orbits.v1.AgentBuiltins
+ */
+export type AgentBuiltins = Message<"orbits.v1.AgentBuiltins"> & {
+  /**
+   * can only narrow the runner's per-agent allowlist
+   *
+   * @generated from field: repeated string enabled = 1;
+   */
+  enabled: string[];
+};
+
+/**
+ * Describes the message orbits.v1.AgentBuiltins.
+ * Use `create(AgentBuiltinsSchema)` to create a new message.
+ */
+export const AgentBuiltinsSchema: GenMessage<AgentBuiltins> = /*@__PURE__*/
+  messageDesc(file_orbits_v1_agent, 9);
 
 /**
  * Read-only JSON GET. The runner must independently approve the endpoint and query names.
@@ -418,7 +444,7 @@ export type AgentRestTool = Message<"orbits.v1.AgentRestTool"> & {
  * Use `create(AgentRestToolSchema)` to create a new message.
  */
 export const AgentRestToolSchema: GenMessage<AgentRestTool> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_agent, 9);
+  messageDesc(file_orbits_v1_agent, 10);
 
 /**
  * Pick a channel or a workspace member. The server pins the handle to a user ID on save.
@@ -478,5 +504,5 @@ export type AgentSchedule = Message<"orbits.v1.AgentSchedule"> & {
  * Use `create(AgentScheduleSchema)` to create a new message.
  */
 export const AgentScheduleSchema: GenMessage<AgentSchedule> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_agent, 10);
+  messageDesc(file_orbits_v1_agent, 11);
 
