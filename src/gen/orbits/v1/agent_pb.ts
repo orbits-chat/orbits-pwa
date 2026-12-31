@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file orbits/v1/agent.proto.
  */
 export const file_orbits_v1_agent: GenFile = /*@__PURE__*/
-  fileDesc("ChVvcmJpdHMvdjEvYWdlbnQucHJvdG8SCW9yYml0cy52MSIZCglOZXdSdW5uZXISDAoEbmFtZRgBIAEoCSJiCgtBZ2VudFJ1bm5lchIKCgJpZBgBIAEoAxIMCgRuYW1lGAIgASgJEhIKCmV4cGlyZXNfYXQYAyABKAMSEQoJbGFzdF9zZWVuGAQgASgDEhIKCnB1YmxpY19rZXkYBSABKAwiRAoMUnVubmVySW52aXRlEiYKBnJ1bm5lchgBIAEoCzIWLm9yYml0cy52MS5BZ2VudFJ1bm5lchIMCgRjb2RlGAIgASgJIi4KClBhaXJSdW5uZXISDAoEY29kZRgBIAEoCRISCgpwdWJsaWNfa2V5GAIgASgMIiEKEFJ1bm5lckNyZWRlbnRpYWwSDQoFdG9rZW4YASABKAkiIwoPU3luY0FnZW50UnVubmVyEhAKCHJldmlzaW9uGAEgASgDIpgBCgtBZ2VudFJvc3RlchInCgdydW5uZXJzGAEgAygLMhYub3JiaXRzLnYxLkFnZW50UnVubmVyEikKBmFnZW50cxgCIAMoCzIZLm9yYml0cy52MS5Xb3Jrc3BhY2VBZ2VudBIQCghkaXNhYmxlZBgDIAEoCBIQCghyZXZpc2lvbhgEIAEoAxIRCgl1bmNoYW5nZWQYBSABKAgiZQoOV29ya3NwYWNlQWdlbnQSHQoEdXNlchgBIAEoCzIPLm9yYml0cy52MS5Vc2VyEiIKBHNwZWMYAiABKAsyFC5vcmJpdHMudjEuQWdlbnRTcGVjEhAKCHJldmlzaW9uGAMgASgDIv8CCglBZ2VudFNwZWMSDgoGaGFuZGxlGAEgASgJEhQKDGRpc3BsYXlfbmFtZRgCIAEoCRIRCglydW5uZXJfaWQYAyABKAMSDQoFbW9kZWwYBCABKAkSFQoNc3lzdGVtX3Byb21wdBgFIAEoCRIUCgxhbGxfY2hhbm5lbHMYBiABKAgSEwoLY2hhbm5lbF9pZHMYByADKAMSEQoJYWxsb3dfZG1zGAggASgIEg0KBXBlZXJzGAkgAygJEjAKBnNraWxscxgKIAMoCzIgLm9yYml0cy52MS5BZ2VudFNwZWMuU2tpbGxzRW50cnkSEQoJbW9kZWxfdXJsGAsgASgJEhEKCW1vZGVsX2tleRgMIAEoDBIPCgdtY3BfdXJsGA0gASgJEg8KB21jcF9rZXkYDiABKAwSDQoFdG9vbHMYDyADKAkSDgoGcGF1c2VkGBAgASgIGi0KC1NraWxsc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAFCIAocbWUuc3RhcnR1cG1lLm9yYml0cy5wcm90by52MVABYgZwcm90bzM", [file_orbits_v1_timeline]);
+  fileDesc("ChVvcmJpdHMvdjEvYWdlbnQucHJvdG8SCW9yYml0cy52MSIZCglOZXdSdW5uZXISDAoEbmFtZRgBIAEoCSJiCgtBZ2VudFJ1bm5lchIKCgJpZBgBIAEoAxIMCgRuYW1lGAIgASgJEhIKCmV4cGlyZXNfYXQYAyABKAMSEQoJbGFzdF9zZWVuGAQgASgDEhIKCnB1YmxpY19rZXkYBSABKAwiRAoMUnVubmVySW52aXRlEiYKBnJ1bm5lchgBIAEoCzIWLm9yYml0cy52MS5BZ2VudFJ1bm5lchIMCgRjb2RlGAIgASgJIi4KClBhaXJSdW5uZXISDAoEY29kZRgBIAEoCRISCgpwdWJsaWNfa2V5GAIgASgMIiEKEFJ1bm5lckNyZWRlbnRpYWwSDQoFdG9rZW4YASABKAkiIwoPU3luY0FnZW50UnVubmVyEhAKCHJldmlzaW9uGAEgASgDIpgBCgtBZ2VudFJvc3RlchInCgdydW5uZXJzGAEgAygLMhYub3JiaXRzLnYxLkFnZW50UnVubmVyEikKBmFnZW50cxgCIAMoCzIZLm9yYml0cy52MS5Xb3Jrc3BhY2VBZ2VudBIQCghkaXNhYmxlZBgDIAEoCBIQCghyZXZpc2lvbhgEIAEoAxIRCgl1bmNoYW5nZWQYBSABKAgiZQoOV29ya3NwYWNlQWdlbnQSHQoEdXNlchgBIAEoCzIPLm9yYml0cy52MS5Vc2VyEiIKBHNwZWMYAiABKAsyFC5vcmJpdHMudjEuQWdlbnRTcGVjEhAKCHJldmlzaW9uGAMgASgDIqkECglBZ2VudFNwZWMSDgoGaGFuZGxlGAEgASgJEhQKDGRpc3BsYXlfbmFtZRgCIAEoCRIRCglydW5uZXJfaWQYAyABKAMSDQoFbW9kZWwYBCABKAkSFQoNc3lzdGVtX3Byb21wdBgFIAEoCRIUCgxhbGxfY2hhbm5lbHMYBiABKAgSEwoLY2hhbm5lbF9pZHMYByADKAMSEQoJYWxsb3dfZG1zGAggASgIEg0KBXBlZXJzGAkgAygJEjAKBnNraWxscxgKIAMoCzIgLm9yYml0cy52MS5BZ2VudFNwZWMuU2tpbGxzRW50cnkSEQoJbW9kZWxfdXJsGAsgASgJEhEKCW1vZGVsX2tleRgMIAEoDBIPCgdtY3BfdXJsGA0gASgJEg8KB21jcF9rZXkYDiABKAwSDQoFdG9vbHMYDyADKAkSDgoGcGF1c2VkGBAgASgIEhgKEHJlcGx5X2luX2NoYW5uZWwYESABKAgSHQoVcHJvYWN0aXZlX2NoYW5uZWxfaWRzGBIgAygDEiIKGnByb2FjdGl2ZV9pbnRlcnZhbF9taW51dGVzGBMgASgFEisKCXNjaGVkdWxlcxgUIAMoCzIYLm9yYml0cy52MS5BZ2VudFNjaGVkdWxlEh4KFnJlcGx5X2ludGVydmFsX3NlY29uZHMYFSABKAUaLQoLU2tpbGxzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASKzAQoNQWdlbnRTY2hlZHVsZRISCgpjaGFubmVsX2lkGAEgASgDEhEKCWRtX2hhbmRsZRgCIAEoCRISCgpkbV91c2VyX2lkGAMgASgDEhAKCHN0YXJ0X2F0GAQgASgDEhYKDnJlcGVhdF9taW51dGVzGAUgASgFEg4KBnByb21wdBgGIAEoCRIOCgZwYXVzZWQYByABKAgSHQoVYWZ0ZXJfc2lsZW5jZV9taW51dGVzGAggASgFQiAKHG1lLnN0YXJ0dXBtZS5vcmJpdHMucHJvdG8udjFQAWIGcHJvdG8z", [file_orbits_v1_timeline]);
 
 /**
  * Workspace admin only, under /v1/workspaces/{id}:
@@ -321,6 +321,39 @@ export type AgentSpec = Message<"orbits.v1.AgentSpec"> & {
    * @generated from field: bool paused = 16;
    */
   paused: boolean;
+
+  /**
+   * top-level channel/group messages only; existing threads stay in their thread
+   *
+   * @generated from field: bool reply_in_channel = 17;
+   */
+  replyInChannel: boolean;
+
+  /**
+   * explicit public plaintext channels only
+   *
+   * @generated from field: repeated int64 proactive_channel_ids = 18;
+   */
+  proactiveChannelIds: bigint[];
+
+  /**
+   * 0 disables unmentioned turns, otherwise 1–1440 per channel
+   *
+   * @generated from field: int32 proactive_interval_minutes = 19;
+   */
+  proactiveIntervalMinutes: number;
+
+  /**
+   * @generated from field: repeated orbits.v1.AgentSchedule schedules = 20;
+   */
+  schedules: AgentSchedule[];
+
+  /**
+   * minimum gap between main-timeline mention replies per conversation; 0 = every mention
+   *
+   * @generated from field: int32 reply_interval_seconds = 21;
+   */
+  replyIntervalSeconds: number;
 };
 
 /**
@@ -329,4 +362,64 @@ export type AgentSpec = Message<"orbits.v1.AgentSpec"> & {
  */
 export const AgentSpecSchema: GenMessage<AgentSpec> = /*@__PURE__*/
   messageDesc(file_orbits_v1_agent, 8);
+
+/**
+ * Pick a channel or a workspace member. The server pins the handle to a user ID on save.
+ *
+ * @generated from message orbits.v1.AgentSchedule
+ */
+export type AgentSchedule = Message<"orbits.v1.AgentSchedule"> & {
+  /**
+   * @generated from field: int64 channel_id = 1;
+   */
+  channelId: bigint;
+
+  /**
+   * @generated from field: string dm_handle = 2;
+   */
+  dmHandle: string;
+
+  /**
+   * @generated from field: int64 dm_user_id = 3;
+   */
+  dmUserId: bigint;
+
+  /**
+   * Unix milliseconds
+   *
+   * @generated from field: int64 start_at = 4;
+   */
+  startAt: bigint;
+
+  /**
+   * 0 once, otherwise 15–10080, elapsed time
+   *
+   * @generated from field: int32 repeat_minutes = 5;
+   */
+  repeatMinutes: number;
+
+  /**
+   * @generated from field: string prompt = 6;
+   */
+  prompt: string;
+
+  /**
+   * @generated from field: bool paused = 7;
+   */
+  paused: boolean;
+
+  /**
+   * instead of start_at and repeat_minutes: follow up once after an unanswered reply
+   *
+   * @generated from field: int32 after_silence_minutes = 8;
+   */
+  afterSilenceMinutes: number;
+};
+
+/**
+ * Describes the message orbits.v1.AgentSchedule.
+ * Use `create(AgentScheduleSchema)` to create a new message.
+ */
+export const AgentScheduleSchema: GenMessage<AgentSchedule> = /*@__PURE__*/
+  messageDesc(file_orbits_v1_agent, 9);
 
