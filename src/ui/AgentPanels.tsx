@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { rest } from '../api/rest'
 import { PersonalAgentSchema, WorkspaceBriefSchema, type PersonalAgent, type WorkspaceBrief } from '../gen/orbits/v1/agent_pb'
@@ -74,7 +74,7 @@ function Personal({ wsId, onClose }: Panel) {
   const [agent, setAgent] = useState<PersonalAgent>()
   const [scheduled, setScheduled] = useState(false)
   const [paused, setPaused] = useState(false)
-  const [removing, setRemoving] = useState(false)
+  const confirmation = useRef<HTMLDialogElement>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   useEffect(() => {
@@ -84,20 +84,20 @@ function Personal({ wsId, onClose }: Panel) {
     }).catch(e => { if (live) setError(errorText(e)) })
     return () => { live = false }
   }, [path])
-  async function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault()
+  async function submit(form: FormData | 'delete') {
     if (!agent || busy) return
     const owner = getState().me?.id
     const current = () => getState().wsId === wsId && getState().me?.id === owner
-    const form = new FormData(e.currentTarget)
-    const read = (key: string) => String(form.get(key) ?? '').trim()
-    const previous = agent.schedule?.startAt
-    const repeat = Number(read('repeat'))
-    if (!removing && scheduled && repeat > 0 && repeat < 15) return setError(t('Repeat every 15 to 10080 minutes, or enter 0 to run once.'))
     setBusy(true); setError('')
     try {
-      if (removing) await rest('DELETE', path, null)
-      else {
+      if (form === 'delete') {
+        confirmation.current?.close()
+        await rest('DELETE', path, null)
+      } else {
+        const read = (key: string) => String(form.get(key) ?? '').trim()
+        const previous = agent.schedule?.startAt
+        const repeat = Number(read('repeat'))
+        if (scheduled && repeat > 0 && repeat < 15) return setError(t('Repeat every 15 to 10080 minutes, or enter 0 to run once.'))
         const saved = await rest('PUT', path, PersonalAgentSchema, { schema: PersonalAgentSchema, value: {
           revision: agent.revision, user: agent.user, displayName: read('name'), systemPrompt: read('prompt'), paused,
           backgroundTask: read('task'), schedule: scheduled ? { prompt: read('scheduled'), repeatMinutes: repeat,
@@ -107,11 +107,11 @@ function Personal({ wsId, onClose }: Panel) {
         if (!saved.paused && saved.user && (!agent.user || read('task'))) void openDm(wsId, saved.user.id).catch(e => notice(errorText(e)))
       }
       if (current()) { void loadAgentChats(wsId); onClose() }
-    } catch (err) { setError(errorText(err)); setBusy(false) }
+    } catch (err) { setError(errorText(err)) } finally { setBusy(false) }
   }
   return <WorkspaceDialog title={t('My agent')} onClose={() => { if (!busy) onClose() }}>
     {!agent && !error && <p>{t('Loading…')}</p>}
-    {agent && <form className="workspace-form channel-form" onSubmit={submit}>
+    {agent && <form className="workspace-form channel-form" onSubmit={e => { e.preventDefault(); void submit(new FormData(e.currentTarget)) }}>
       <p className="small">{t('Only you can chat with this agent. Your messages and tasks go to {model} through the workspace runner. No end-to-end encryption, channels or tools.', { model: agent.model })}</p>
       <label>{t('Display name')}<input name="name" required maxLength={80} defaultValue={agent.displayName || t('My agent')} /></label>
       <label>{t('Instructions')}<textarea name="prompt" rows={3} maxLength={16384} defaultValue={agent.systemPrompt} /></label>
@@ -124,10 +124,19 @@ function Personal({ wsId, onClose }: Panel) {
       <label>{t('Run in the background on save (optional)')}<textarea name="task" disabled={paused} rows={2} maxLength={2048} /></label>
       <p className="small">{t('Results arrive by DM. Tasks need a free runner slot within two minutes. Saving changes stops work in progress.')}</p>
       <label className="check"><input type="checkbox" checked={paused} onChange={e => setPaused(e.target.checked)} />{t('Pause')}</label>
-      {agent.user && <label className="check"><input type="checkbox" checked={removing} onChange={e => setRemoving(e.target.checked)} />{t('Delete this agent and its tasks. Keep past messages.')}</label>}
-      <div className="dialog-actions"><button type="button" className="ghost" disabled={busy} onClick={onClose}>{t('Cancel')}</button>
-        <button className={removing ? 'send danger-fill' : 'send'} formNoValidate={removing} disabled={busy}>{removing ? t('Delete') : t('Save')}</button></div>
+      <div className="dialog-actions row-inline">
+        {agent.user && <button type="button" className="blk danger-btn" aria-haspopup="dialog" disabled={busy} onClick={() => confirmation.current?.showModal()}>{t('Delete')}</button>}
+        <button type="button" className="ghost" disabled={busy} onClick={onClose}>{t('Cancel')}</button>
+        <button className="send" disabled={busy}>{t('Save')}</button>
+      </div>
     </form>}
+    {agent?.user && <dialog ref={confirmation} className="dialog workspace-dialog" aria-labelledby="delete-agent-confirmation" onCancel={e => e.stopPropagation()}>
+      <p id="delete-agent-confirmation">{t('Delete this agent and its tasks. Keep past messages.')}</p>
+      <div className="dialog-actions">
+        <button type="button" className="ghost" onClick={() => confirmation.current?.close()}>{t('Cancel')}</button>
+        <button type="button" className="send danger-fill" disabled={busy} onClick={() => void submit('delete')}>{t('Delete')}</button>
+      </div>
+    </dialog>}
     {error && <div className="err" role="alert">{error}</div>}
   </WorkspaceDialog>
 }

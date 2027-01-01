@@ -477,6 +477,7 @@ dialog.dialog { bottom: max(0px, calc(100% - var(--app-height))); }
 .dialog input:focus { border-color: var(--brand); }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
 .dialog-actions .send { margin-left: 0; }
+.dialog-actions .danger-btn { margin-inline-end: auto; }
 .dialog.wide { width: min(520px, 100%); }
 .dialog-head { display: flex; align-items: center; justify-content: space-between; }
 .dialog .tabs { margin-left: 0; }
