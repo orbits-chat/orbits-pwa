@@ -14,13 +14,14 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file orbits/v1/agent.proto.
  */
 export const file_orbits_v1_agent: GenFile = /*@__PURE__*/
-  fileDesc("ChVvcmJpdHMvdjEvYWdlbnQucHJvdG8SCW9yYml0cy52MSIZCglOZXdSdW5uZXISDAoEbmFtZRgBIAEoCSJiCgtBZ2VudFJ1bm5lchIKCgJpZBgBIAEoAxIMCgRuYW1lGAIgASgJEhIKCmV4cGlyZXNfYXQYAyABKAMSEQoJbGFzdF9zZWVuGAQgASgDEhIKCnB1YmxpY19rZXkYBSABKAwiRAoMUnVubmVySW52aXRlEiYKBnJ1bm5lchgBIAEoCzIWLm9yYml0cy52MS5BZ2VudFJ1bm5lchIMCgRjb2RlGAIgASgJIi4KClBhaXJSdW5uZXISDAoEY29kZRgBIAEoCRISCgpwdWJsaWNfa2V5GAIgASgMIiEKEFJ1bm5lckNyZWRlbnRpYWwSDQoFdG9rZW4YASABKAkiIwoPU3luY0FnZW50UnVubmVyEhAKCHJldmlzaW9uGAEgASgDIpgBCgtBZ2VudFJvc3RlchInCgdydW5uZXJzGAEgAygLMhYub3JiaXRzLnYxLkFnZW50UnVubmVyEikKBmFnZW50cxgCIAMoCzIZLm9yYml0cy52MS5Xb3Jrc3BhY2VBZ2VudBIQCghkaXNhYmxlZBgDIAEoCBIQCghyZXZpc2lvbhgEIAEoAxIRCgl1bmNoYW5nZWQYBSABKAgiZQoOV29ya3NwYWNlQWdlbnQSHQoEdXNlchgBIAEoCzIPLm9yYml0cy52MS5Vc2VyEiIKBHNwZWMYAiABKAsyFC5vcmJpdHMudjEuQWdlbnRTcGVjEhAKCHJldmlzaW9uGAMgASgDIoMFCglBZ2VudFNwZWMSDgoGaGFuZGxlGAEgASgJEhQKDGRpc3BsYXlfbmFtZRgCIAEoCRIRCglydW5uZXJfaWQYAyABKAMSDQoFbW9kZWwYBCABKAkSFQoNc3lzdGVtX3Byb21wdBgFIAEoCRIUCgxhbGxfY2hhbm5lbHMYBiABKAgSEwoLY2hhbm5lbF9pZHMYByADKAMSEQoJYWxsb3dfZG1zGAggASgIEg0KBXBlZXJzGAkgAygJEjAKBnNraWxscxgKIAMoCzIgLm9yYml0cy52MS5BZ2VudFNwZWMuU2tpbGxzRW50cnkSEQoJbW9kZWxfdXJsGAsgASgJEhEKCW1vZGVsX2tleRgMIAEoDBIPCgdtY3BfdXJsGA0gASgJEg8KB21jcF9rZXkYDiABKAwSDQoFdG9vbHMYDyADKAkSDgoGcGF1c2VkGBAgASgIEhgKEHJlcGx5X2luX2NoYW5uZWwYESABKAgSHQoVcHJvYWN0aXZlX2NoYW5uZWxfaWRzGBIgAygDEiIKGnByb2FjdGl2ZV9pbnRlcnZhbF9taW51dGVzGBMgASgFEisKCXNjaGVkdWxlcxgUIAMoCzIYLm9yYml0cy52MS5BZ2VudFNjaGVkdWxlEh4KFnJlcGx5X2ludGVydmFsX3NlY29uZHMYFSABKAUSLAoKcmVzdF90b29scxgWIAMoCzIYLm9yYml0cy52MS5BZ2VudFJlc3RUb29sEioKCGJ1aWx0aW5zGBcgASgLMhgub3JiaXRzLnYxLkFnZW50QnVpbHRpbnMaLQoLU2tpbGxzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASIgCg1BZ2VudEJ1aWx0aW5zEg8KB2VuYWJsZWQYASADKAkicwoNQWdlbnRSZXN0VG9vbBIMCgRuYW1lGAEgASgJEhMKC2Rlc2NyaXB0aW9uGAIgASgJEgsKA3VybBgDIAEoCRINCgVxdWVyeRgEIAMoCRILCgNrZXkYBSABKAwSFgoOYXBpX2tleV9oZWFkZXIYBiABKAgiswEKDUFnZW50U2NoZWR1bGUSEgoKY2hhbm5lbF9pZBgBIAEoAxIRCglkbV9oYW5kbGUYAiABKAkSEgoKZG1fdXNlcl9pZBgDIAEoAxIQCghzdGFydF9hdBgEIAEoAxIWCg5yZXBlYXRfbWludXRlcxgFIAEoBRIOCgZwcm9tcHQYBiABKAkSDgoGcGF1c2VkGAcgASgIEh0KFWFmdGVyX3NpbGVuY2VfbWludXRlcxgIIAEoBUIgChxtZS5zdGFydHVwbWUub3JiaXRzLnByb3RvLnYxUAFiBnByb3RvMw", [file_orbits_v1_timeline]);
+  fileDesc("ChVvcmJpdHMvdjEvYWdlbnQucHJvdG8SCW9yYml0cy52MSIZCglOZXdSdW5uZXISDAoEbmFtZRgBIAEoCSKLAQoLQWdlbnRSdW5uZXISCgoCaWQYASABKAMSDAoEbmFtZRgCIAEoCRISCgpleHBpcmVzX2F0GAMgASgDEhEKCWxhc3Rfc2VlbhgEIAEoAxISCgpwdWJsaWNfa2V5GAUgASgMEicKB2NhdGFsb2cYBiABKAsyFi5vcmJpdHMudjEuUnVubmVyVG9vbHMikQIKC1J1bm5lclRvb2xzEhEKCWluc3RhbGxlZBgBIAMoCRINCgVyZWFkeRgCIAMoCRIPCgdtYW5hZ2VkGAMgAygJEjIKBmdyYW50cxgEIAMoCzIiLm9yYml0cy52MS5SdW5uZXJUb29scy5HcmFudHNFbnRyeRILCgNtY3AYBSADKAkSFgoOcmVzdF9lbmRwb2ludHMYBiABKAUSFgoOaG9zdGVkX2RlZmF1bHQYByABKAgSFQoNaG9zdGVkX29wZW5haRgIIAEoCBpHCgtHcmFudHNFbnRyeRILCgNrZXkYASABKAMSJwoFdmFsdWUYAiABKAsyGC5vcmJpdHMudjEuQWdlbnRCdWlsdGluczoCOAEiZwoPQWdlbnRUb29sQWNjZXNzEhAKCHJldmlzaW9uGAEgASgDEioKCGJ1aWx0aW5zGAIgASgLMhgub3JiaXRzLnYxLkFnZW50QnVpbHRpbnMSFgoOZGlzYWJsZWRfdG9vbHMYAyADKAkiRAoMUnVubmVySW52aXRlEiYKBnJ1bm5lchgBIAEoCzIWLm9yYml0cy52MS5BZ2VudFJ1bm5lchIMCgRjb2RlGAIgASgJIi4KClBhaXJSdW5uZXISDAoEY29kZRgBIAEoCRISCgpwdWJsaWNfa2V5GAIgASgMIiEKEFJ1bm5lckNyZWRlbnRpYWwSDQoFdG9rZW4YASABKAkiTAoPU3luY0FnZW50UnVubmVyEhAKCHJldmlzaW9uGAEgASgDEicKB2NhdGFsb2cYAiABKAsyFi5vcmJpdHMudjEuUnVubmVyVG9vbHMimAEKC0FnZW50Um9zdGVyEicKB3J1bm5lcnMYASADKAsyFi5vcmJpdHMudjEuQWdlbnRSdW5uZXISKQoGYWdlbnRzGAIgAygLMhkub3JiaXRzLnYxLldvcmtzcGFjZUFnZW50EhAKCGRpc2FibGVkGAMgASgIEhAKCHJldmlzaW9uGAQgASgDEhEKCXVuY2hhbmdlZBgFIAEoCCJlCg5Xb3Jrc3BhY2VBZ2VudBIdCgR1c2VyGAEgASgLMg8ub3JiaXRzLnYxLlVzZXISIgoEc3BlYxgCIAEoCzIULm9yYml0cy52MS5BZ2VudFNwZWMSEAoIcmV2aXNpb24YAyABKAMimwUKCUFnZW50U3BlYxIOCgZoYW5kbGUYASABKAkSFAoMZGlzcGxheV9uYW1lGAIgASgJEhEKCXJ1bm5lcl9pZBgDIAEoAxINCgVtb2RlbBgEIAEoCRIVCg1zeXN0ZW1fcHJvbXB0GAUgASgJEhQKDGFsbF9jaGFubmVscxgGIAEoCBITCgtjaGFubmVsX2lkcxgHIAMoAxIRCglhbGxvd19kbXMYCCABKAgSDQoFcGVlcnMYCSADKAkSMAoGc2tpbGxzGAogAygLMiAub3JiaXRzLnYxLkFnZW50U3BlYy5Ta2lsbHNFbnRyeRIRCgltb2RlbF91cmwYCyABKAkSEQoJbW9kZWxfa2V5GAwgASgMEg8KB21jcF91cmwYDSABKAkSDwoHbWNwX2tleRgOIAEoDBINCgV0b29scxgPIAMoCRIOCgZwYXVzZWQYECABKAgSGAoQcmVwbHlfaW5fY2hhbm5lbBgRIAEoCBIdChVwcm9hY3RpdmVfY2hhbm5lbF9pZHMYEiADKAMSIgoacHJvYWN0aXZlX2ludGVydmFsX21pbnV0ZXMYEyABKAUSKwoJc2NoZWR1bGVzGBQgAygLMhgub3JiaXRzLnYxLkFnZW50U2NoZWR1bGUSHgoWcmVwbHlfaW50ZXJ2YWxfc2Vjb25kcxgVIAEoBRIsCgpyZXN0X3Rvb2xzGBYgAygLMhgub3JiaXRzLnYxLkFnZW50UmVzdFRvb2wSKgoIYnVpbHRpbnMYFyABKAsyGC5vcmJpdHMudjEuQWdlbnRCdWlsdGlucxIWCg5kaXNhYmxlZF90b29scxgYIAMoCRotCgtTa2lsbHNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIiAKDUFnZW50QnVpbHRpbnMSDwoHZW5hYmxlZBgBIAMoCSJzCg1BZ2VudFJlc3RUb29sEgwKBG5hbWUYASABKAkSEwoLZGVzY3JpcHRpb24YAiABKAkSCwoDdXJsGAMgASgJEg0KBXF1ZXJ5GAQgAygJEgsKA2tleRgFIAEoDBIWCg5hcGlfa2V5X2hlYWRlchgGIAEoCCKzAQoNQWdlbnRTY2hlZHVsZRISCgpjaGFubmVsX2lkGAEgASgDEhEKCWRtX2hhbmRsZRgCIAEoCRISCgpkbV91c2VyX2lkGAMgASgDEhAKCHN0YXJ0X2F0GAQgASgDEhYKDnJlcGVhdF9taW51dGVzGAUgASgFEg4KBnByb21wdBgGIAEoCRIOCgZwYXVzZWQYByABKAgSHQoVYWZ0ZXJfc2lsZW5jZV9taW51dGVzGAggASgFQiAKHG1lLnN0YXJ0dXBtZS5vcmJpdHMucHJvdG8udjFQAWIGcHJvdG8z", [file_orbits_v1_timeline]);
 
 /**
  * Workspace admin only, under /v1/workspaces/{id}:
  *   GET    /agents                       -> AgentRoster
  *   POST   /agents            AgentSpec  -> WorkspaceAgent
  *   PUT    /agents/{uid}      AgentSpec  -> WorkspaceAgent (full replacement, same handle)
+ *   PUT    /agents/{uid}/tools AgentToolAccess -> WorkspaceAgent (revision checked, permissions only)
  *   DELETE /agents/{uid}                 -> Ok
  *   POST   /agent-runners     NewRunner  -> RunnerInvite (single-use code, ten minutes)
  *   DELETE /agent-runners/{runner}       -> Ok (also pauses and unassigns its agents)
@@ -75,6 +76,13 @@ export type AgentRunner = Message<"orbits.v1.AgentRunner"> & {
    * @generated from field: bytes public_key = 5;
    */
   publicKey: Uint8Array;
+
+  /**
+   * last report, workspace admins only; absent for legacy runners
+   *
+   * @generated from field: orbits.v1.RunnerTools catalog = 6;
+   */
+  catalog?: RunnerTools | undefined;
 };
 
 /**
@@ -83,6 +91,103 @@ export type AgentRunner = Message<"orbits.v1.AgentRunner"> & {
  */
 export const AgentRunnerSchema: GenMessage<AgentRunner> = /*@__PURE__*/
   messageDesc(file_orbits_v1_agent, 1);
+
+/**
+ * Local policy, not a grant from the server. Never send paths, endpoints, credentials or code.
+ *
+ * @generated from message orbits.v1.RunnerTools
+ */
+export type RunnerTools = Message<"orbits.v1.RunnerTools"> & {
+  /**
+   * built-in and operator-defined names
+   *
+   * @generated from field: repeated string installed = 1;
+   */
+  installed: string[];
+
+  /**
+   * prerequisites present, not an upstream health check
+   *
+   * @generated from field: repeated string ready = 2;
+   */
+  ready: string[];
+
+  /**
+   * available for explicit assignment, not inherited
+   *
+   * @generated from field: repeated string managed = 3;
+   */
+  managed: string[];
+
+  /**
+   * local defaults by agent ID
+   *
+   * @generated from field: map<int64, orbits.v1.AgentBuiltins> grants = 4;
+   */
+  grants: { [key: string]: AgentBuiltins };
+
+  /**
+   * allowed names, still subject to live readOnlyHint
+   *
+   * @generated from field: repeated string mcp = 5;
+   */
+  mcp: string[];
+
+  /**
+   * unnamed destinations; actual tools are named in AgentSpec
+   *
+   * @generated from field: int32 rest_endpoints = 6;
+   */
+  restEndpoints: number;
+
+  /**
+   * hosted search on the default model base
+   *
+   * @generated from field: bool hosted_default = 7;
+   */
+  hostedDefault: boolean;
+
+  /**
+   * hosted search when explicitly selecting OpenAI
+   *
+   * @generated from field: bool hosted_openai = 8;
+   */
+  hostedOpenai: boolean;
+};
+
+/**
+ * Describes the message orbits.v1.RunnerTools.
+ * Use `create(RunnerToolsSchema)` to create a new message.
+ */
+export const RunnerToolsSchema: GenMessage<RunnerTools> = /*@__PURE__*/
+  messageDesc(file_orbits_v1_agent, 2);
+
+/**
+ * @generated from message orbits.v1.AgentToolAccess
+ */
+export type AgentToolAccess = Message<"orbits.v1.AgentToolAccess"> & {
+  /**
+   * @generated from field: int64 revision = 1;
+   */
+  revision: bigint;
+
+  /**
+   * @generated from field: orbits.v1.AgentBuiltins builtins = 2;
+   */
+  builtins?: AgentBuiltins | undefined;
+
+  /**
+   * @generated from field: repeated string disabled_tools = 3;
+   */
+  disabledTools: string[];
+};
+
+/**
+ * Describes the message orbits.v1.AgentToolAccess.
+ * Use `create(AgentToolAccessSchema)` to create a new message.
+ */
+export const AgentToolAccessSchema: GenMessage<AgentToolAccess> = /*@__PURE__*/
+  messageDesc(file_orbits_v1_agent, 3);
 
 /**
  * @generated from message orbits.v1.RunnerInvite
@@ -104,7 +209,7 @@ export type RunnerInvite = Message<"orbits.v1.RunnerInvite"> & {
  * Use `create(RunnerInviteSchema)` to create a new message.
  */
 export const RunnerInviteSchema: GenMessage<RunnerInvite> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_agent, 2);
+  messageDesc(file_orbits_v1_agent, 4);
 
 /**
  * @generated from message orbits.v1.PairRunner
@@ -126,7 +231,7 @@ export type PairRunner = Message<"orbits.v1.PairRunner"> & {
  * Use `create(PairRunnerSchema)` to create a new message.
  */
 export const PairRunnerSchema: GenMessage<PairRunner> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_agent, 3);
+  messageDesc(file_orbits_v1_agent, 5);
 
 /**
  * @generated from message orbits.v1.RunnerCredential
@@ -143,7 +248,7 @@ export type RunnerCredential = Message<"orbits.v1.RunnerCredential"> & {
  * Use `create(RunnerCredentialSchema)` to create a new message.
  */
 export const RunnerCredentialSchema: GenMessage<RunnerCredential> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_agent, 4);
+  messageDesc(file_orbits_v1_agent, 6);
 
 /**
  * @generated from message orbits.v1.SyncAgentRunner
@@ -153,6 +258,11 @@ export type SyncAgentRunner = Message<"orbits.v1.SyncAgentRunner"> & {
    * @generated from field: int64 revision = 1;
    */
   revision: bigint;
+
+  /**
+   * @generated from field: orbits.v1.RunnerTools catalog = 2;
+   */
+  catalog?: RunnerTools | undefined;
 };
 
 /**
@@ -160,7 +270,7 @@ export type SyncAgentRunner = Message<"orbits.v1.SyncAgentRunner"> & {
  * Use `create(SyncAgentRunnerSchema)` to create a new message.
  */
 export const SyncAgentRunnerSchema: GenMessage<SyncAgentRunner> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_agent, 5);
+  messageDesc(file_orbits_v1_agent, 7);
 
 /**
  * @generated from message orbits.v1.AgentRoster
@@ -197,7 +307,7 @@ export type AgentRoster = Message<"orbits.v1.AgentRoster"> & {
  * Use `create(AgentRosterSchema)` to create a new message.
  */
 export const AgentRosterSchema: GenMessage<AgentRoster> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_agent, 6);
+  messageDesc(file_orbits_v1_agent, 8);
 
 /**
  * @generated from message orbits.v1.WorkspaceAgent
@@ -224,7 +334,7 @@ export type WorkspaceAgent = Message<"orbits.v1.WorkspaceAgent"> & {
  * Use `create(WorkspaceAgentSchema)` to create a new message.
  */
 export const WorkspaceAgentSchema: GenMessage<WorkspaceAgent> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_agent, 7);
+  messageDesc(file_orbits_v1_agent, 9);
 
 /**
  * @generated from message orbits.v1.AgentSpec
@@ -366,6 +476,13 @@ export type AgentSpec = Message<"orbits.v1.AgentSpec"> & {
    * @generated from field: orbits.v1.AgentBuiltins builtins = 23;
    */
   builtins?: AgentBuiltins | undefined;
+
+  /**
+   * suspend named MCP/REST tools, load_skill or hosted web_search without deleting settings
+   *
+   * @generated from field: repeated string disabled_tools = 24;
+   */
+  disabledTools: string[];
 };
 
 /**
@@ -373,7 +490,7 @@ export type AgentSpec = Message<"orbits.v1.AgentSpec"> & {
  * Use `create(AgentSpecSchema)` to create a new message.
  */
 export const AgentSpecSchema: GenMessage<AgentSpec> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_agent, 8);
+  messageDesc(file_orbits_v1_agent, 10);
 
 /**
  * @generated from message orbits.v1.AgentBuiltins
@@ -392,7 +509,7 @@ export type AgentBuiltins = Message<"orbits.v1.AgentBuiltins"> & {
  * Use `create(AgentBuiltinsSchema)` to create a new message.
  */
 export const AgentBuiltinsSchema: GenMessage<AgentBuiltins> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_agent, 9);
+  messageDesc(file_orbits_v1_agent, 11);
 
 /**
  * Read-only JSON GET. The runner must independently approve the endpoint and query names.
@@ -444,7 +561,7 @@ export type AgentRestTool = Message<"orbits.v1.AgentRestTool"> & {
  * Use `create(AgentRestToolSchema)` to create a new message.
  */
 export const AgentRestToolSchema: GenMessage<AgentRestTool> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_agent, 10);
+  messageDesc(file_orbits_v1_agent, 12);
 
 /**
  * Pick a channel or a workspace member. The server pins the handle to a user ID on save.
@@ -504,5 +621,5 @@ export type AgentSchedule = Message<"orbits.v1.AgentSchedule"> & {
  * Use `create(AgentScheduleSchema)` to create a new message.
  */
 export const AgentScheduleSchema: GenMessage<AgentSchedule> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_agent, 11);
+  messageDesc(file_orbits_v1_agent, 13);
 

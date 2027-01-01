@@ -937,7 +937,7 @@ export const MarkReadSchema: GenMessage<MarkRead> = /*@__PURE__*/
   messageDesc(file_orbits_v1_frame, 14);
 
 /**
- * Pushed to the reader's own devices, and to other members only in conversations of up to 50 members.
+ * Pushed to the reader's own devices, and to other members only in conversations with fewer than 50 members.
  *
  * @generated from message orbits.v1.ReadState
  */

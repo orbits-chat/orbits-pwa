@@ -902,7 +902,7 @@ export type Conversation = Message<"orbits.v1.Conversation"> & {
   workspaceId: bigint;
 
   /**
-   * user id -> last read seq; only in conversations of up to 50 members
+   * user id -> last read seq; only in conversations with fewer than 50 members
    *
    * @generated from field: map<int64, int64> member_last_read_seq = 11;
    */
