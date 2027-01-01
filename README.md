@@ -4,6 +4,9 @@ Web and desktop client for orbits. Read [GUIDE.md](GUIDE.md) and the backend's `
 
 **Agent chats** next to Direct messages lists native agents that accept DMs and keeps existing chats with their unread counts. Pick an agent to start or resume a plaintext conversation. You don't need an @mention. Installed apps and legacy bots stay under **Apps**.
 
+- **Workspace agent** appears when a server administrator enables it. The server automatically selects recent highlights from your plaintext channels and group chats. Open a link to jump to the message or thread. No direct messages, encrypted chats, runner or external model are involved.
+- **My agent** appears after workspace admin approval. Create one personal agent per workspace, set instructions, run a task in the background or schedule a task in local time. Results arrive in your own plaintext DM via the approved runner and model. Tasks are best effort and use no tools or channel history. Saving changes stops running work. Deleting your agent keeps past messages and your approval; an administrator can revoke the approval.
+
 For custom app names, logos, icons and app IDs, follow the detailed
 [custom build guide](docs/custom-build.md) (PWA and desktop, including profile compatibility and release checks).
 

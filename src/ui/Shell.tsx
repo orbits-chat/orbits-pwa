@@ -5,7 +5,7 @@ import { Conversation_Kind, type Conversation, type User } from '../gen/orbits/v
 import {
   acceptInvite, createGroup, finishJoin, getState, hasScope, joinChannel, listChannels, logout,
   openSafety, openSelfChat, openSearch, openWorkspaceOnboarding, removeMember, toggleMembers,
-  dmBlocked, enablePush, listApps, nameOf, notice, openBrowser, openDm, openSettings, selectConversation, selectWorkspace, sendMessage, setTopic, useStore,
+  dmBlocked, enablePush, listApps, loadAgentChats, nameOf, notice, openBrowser, openDm, openSettings, selectConversation, selectWorkspace, sendMessage, setTopic, useStore,
   type State, useView,
 } from '../store/client'
 import { Avatar, BackButton, ThemeButton } from './common'
@@ -24,6 +24,7 @@ import { ServerNotice } from './OfficialLegal'
 import { ConversationLevel, SettingsPanel } from './Settings'
 import { QuoteDraft, ThreadPanel, Timeline } from './Timeline'
 import { WorkspaceAvatar, WorkspaceDirectoryDialog } from './Workspaces'
+import { AgentPanels } from './AgentPanels'
 import { clearDownloads, Downloads } from './Downloads'
 
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e))
@@ -132,7 +133,9 @@ function Sidebar({ wsId, convId, browsing }: { wsId?: string; convId?: string; b
     let live = true
     setApps([])
     if (wsId) listApps(wsId).then(a => { if (live) setApps(a) }).catch(() => {})
-    return () => { live = false }
+    const refresh = () => { if (wsId && getState().conn === 'online') void loadAgentChats(wsId) }
+    window.addEventListener('focus', refresh)
+    return () => { live = false; window.removeEventListener('focus', refresh) }
   }, [wsId])
   const { channels, dms, selfChat } = useMemo(() => {
     const mine = [...s.convs.values()].filter(c => String(c.workspaceId) === wsId && !c.archived)
@@ -145,8 +148,9 @@ function Sidebar({ wsId, convId, browsing }: { wsId?: string; convId?: string; b
     }
   }, [s.convs, wsId, convId])
 
+  const available = directory && directory.wsId === wsId && s.conn === 'online' ? directory : undefined
   const { direct, agents, start } = splitAgentChats(dms, wsId ? s.members.get(wsId) : undefined,
-    directory && directory.wsId === wsId && s.conn === 'online' ? directory.ids.filter(id => !blocked.has(id)) : [])
+    available?.ids.filter(id => !blocked.has(id)) ?? [])
   const me = s.me!
   return (
     <aside className="side">
@@ -199,8 +203,9 @@ function Sidebar({ wsId, convId, browsing }: { wsId?: string; convId?: string; b
           {dms.length === 0 && !start.length && !dmPicking && <div className="empty-hint">{t('No conversations')}</div>}
           {direct.map(c => <ConvItem key={String(c.id)} c={c} on={String(c.id) === convId} />)}
         </section>
-        {wsId && (agents.length > 0 || start.length > 0) && <section aria-label={t('Agent chats')}>
+        {wsId && (agents.length > 0 || start.length > 0 || available?.personal || available?.brief) && <section aria-label={t('Agent chats')}>
           <div className="sec"><span>{t('Agent chats')}</span></div>
+          {available && <AgentPanels key={wsId} {...available} />}
           {agents.map(c => <ConvItem key={String(c.id)} c={c} on={String(c.id) === convId} agent />)}
           {start.map(id => {
             const name = nameOf(s, wsId, id)

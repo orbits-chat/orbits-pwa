@@ -75,7 +75,7 @@ export interface State {
   drafts: Map<string, { text: string; picks: Pick[] }> // Session memory only, including encrypted conversations.
   timelines: Map<string, Timeline>
   members: Map<string, Map<string, Member>> // workspace id -> user id -> member
-  agentChats?: { wsId: string; ids: bigint[] }
+  agentChats?: { wsId: string; ids: bigint[]; personal: boolean; brief: boolean }
   presence: Map<string, PresenceStatus>
   typing: Map<string, Map<string, { exp: number; kind: Typing_Kind; thread: bigint }>> // conversation id -> user id
   streams: Map<string, Stream> // `${conv}:${stream}`: live agent replies (CG 14)
@@ -1686,7 +1686,7 @@ export function selectWorkspace(id: string) {
 }
 
 let agentRequest = 0
-async function loadAgentChats(wsId: string) {
+export async function loadAgentChats(wsId: string) {
   if (state.wsId !== wsId) return
   const request = ++agentRequest, session = db
   // Older servers have no directory. Existing agent DMs still work there and offline.
@@ -1698,7 +1698,8 @@ async function loadAgentChats(wsId: string) {
     known.set(key(m.user.id), m)
     ids.add(m.user.id)
   }
-  set({ members: withEntry(state.members, wsId, known), agentChats: { wsId, ids: [...ids] } })
+  set({ members: withEntry(state.members, wsId, known), agentChats: { wsId, ids: [...ids],
+    personal: !!response?.personalAgentAllowed, brief: !!response?.workspaceAgentEnabled } })
 }
 
 async function loadMembers(wsId: string) {
@@ -1710,7 +1711,8 @@ async function loadMembers(wsId: string) {
     const res = await rest('GET', `/v1/workspaces/${wsId}/members?limit=500`, MembersSchema)
     if (session !== db) return
     show(res.members)
-    if (res.members.length >= 500 || res.members.some(m => m.user?.isAgent) || state.agentChats?.wsId === wsId) void loadAgentChats(wsId)
+    // The server brief and an unused personal grant exist even without a single agent member.
+    void loadAgentChats(wsId)
     void db?.saveMembers(wsId, res) // names and avatars when starting offline
   } catch (e) {
     const cached = await session?.loadMembers(wsId)

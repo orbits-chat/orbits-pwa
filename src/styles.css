@@ -490,6 +490,10 @@ dialog.dialog { bottom: max(0px, calc(100% - var(--app-height))); }
 .workspace-form input[type=file] { max-width: min(54vw, 240px); }
 .workspace-form select { min-width: 0; padding: 8px; background: var(--bg2); color: inherit; border: 1px solid var(--line); border-radius: 8px; }
 .workspace-form p { overflow-wrap: anywhere; }
+.agent-recap { display: grid; gap: 4px; padding-top: 12px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.agent-recap a { display: flex; gap: 8px; align-items: baseline; padding: 6px 0; color: var(--tx); text-decoration: none; line-height: 1.45; }
+.agent-recap a .icon { flex: none; color: var(--brand2); align-self: flex-start; margin-top: 2px; }
+.agent-recap a:is(:hover, :focus-visible) { color: var(--brand2); text-decoration: underline; }
 .channel-form { gap: 14px; }
 .channel-form .choices { min-width: 0; }
 .channel-form legend { padding: 0 0 8px; color: var(--tx2); font-size: 12px; }

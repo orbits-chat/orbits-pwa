@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file orbits/v1/agent.proto.
  */
 export const file_orbits_v1_agent: GenFile = /*@__PURE__*/
-  fileDesc("ChVvcmJpdHMvdjEvYWdlbnQucHJvdG8SCW9yYml0cy52MSIZCglOZXdSdW5uZXISDAoEbmFtZRgBIAEoCSKLAQoLQWdlbnRSdW5uZXISCgoCaWQYASABKAMSDAoEbmFtZRgCIAEoCRISCgpleHBpcmVzX2F0GAMgASgDEhEKCWxhc3Rfc2VlbhgEIAEoAxISCgpwdWJsaWNfa2V5GAUgASgMEicKB2NhdGFsb2cYBiABKAsyFi5vcmJpdHMudjEuUnVubmVyVG9vbHMikQIKC1J1bm5lclRvb2xzEhEKCWluc3RhbGxlZBgBIAMoCRINCgVyZWFkeRgCIAMoCRIPCgdtYW5hZ2VkGAMgAygJEjIKBmdyYW50cxgEIAMoCzIiLm9yYml0cy52MS5SdW5uZXJUb29scy5HcmFudHNFbnRyeRILCgNtY3AYBSADKAkSFgoOcmVzdF9lbmRwb2ludHMYBiABKAUSFgoOaG9zdGVkX2RlZmF1bHQYByABKAgSFQoNaG9zdGVkX29wZW5haRgIIAEoCBpHCgtHcmFudHNFbnRyeRILCgNrZXkYASABKAMSJwoFdmFsdWUYAiABKAsyGC5vcmJpdHMudjEuQWdlbnRCdWlsdGluczoCOAEiZwoPQWdlbnRUb29sQWNjZXNzEhAKCHJldmlzaW9uGAEgASgDEioKCGJ1aWx0aW5zGAIgASgLMhgub3JiaXRzLnYxLkFnZW50QnVpbHRpbnMSFgoOZGlzYWJsZWRfdG9vbHMYAyADKAkiRAoMUnVubmVySW52aXRlEiYKBnJ1bm5lchgBIAEoCzIWLm9yYml0cy52MS5BZ2VudFJ1bm5lchIMCgRjb2RlGAIgASgJIi4KClBhaXJSdW5uZXISDAoEY29kZRgBIAEoCRISCgpwdWJsaWNfa2V5GAIgASgMIiEKEFJ1bm5lckNyZWRlbnRpYWwSDQoFdG9rZW4YASABKAkiTAoPU3luY0FnZW50UnVubmVyEhAKCHJldmlzaW9uGAEgASgDEicKB2NhdGFsb2cYAiABKAsyFi5vcmJpdHMudjEuUnVubmVyVG9vbHMimAEKC0FnZW50Um9zdGVyEicKB3J1bm5lcnMYASADKAsyFi5vcmJpdHMudjEuQWdlbnRSdW5uZXISKQoGYWdlbnRzGAIgAygLMhkub3JiaXRzLnYxLldvcmtzcGFjZUFnZW50EhAKCGRpc2FibGVkGAMgASgIEhAKCHJldmlzaW9uGAQgASgDEhEKCXVuY2hhbmdlZBgFIAEoCCJlCg5Xb3Jrc3BhY2VBZ2VudBIdCgR1c2VyGAEgASgLMg8ub3JiaXRzLnYxLlVzZXISIgoEc3BlYxgCIAEoCzIULm9yYml0cy52MS5BZ2VudFNwZWMSEAoIcmV2aXNpb24YAyABKAMimwUKCUFnZW50U3BlYxIOCgZoYW5kbGUYASABKAkSFAoMZGlzcGxheV9uYW1lGAIgASgJEhEKCXJ1bm5lcl9pZBgDIAEoAxINCgVtb2RlbBgEIAEoCRIVCg1zeXN0ZW1fcHJvbXB0GAUgASgJEhQKDGFsbF9jaGFubmVscxgGIAEoCBITCgtjaGFubmVsX2lkcxgHIAMoAxIRCglhbGxvd19kbXMYCCABKAgSDQoFcGVlcnMYCSADKAkSMAoGc2tpbGxzGAogAygLMiAub3JiaXRzLnYxLkFnZW50U3BlYy5Ta2lsbHNFbnRyeRIRCgltb2RlbF91cmwYCyABKAkSEQoJbW9kZWxfa2V5GAwgASgMEg8KB21jcF91cmwYDSABKAkSDwoHbWNwX2tleRgOIAEoDBINCgV0b29scxgPIAMoCRIOCgZwYXVzZWQYECABKAgSGAoQcmVwbHlfaW5fY2hhbm5lbBgRIAEoCBIdChVwcm9hY3RpdmVfY2hhbm5lbF9pZHMYEiADKAMSIgoacHJvYWN0aXZlX2ludGVydmFsX21pbnV0ZXMYEyABKAUSKwoJc2NoZWR1bGVzGBQgAygLMhgub3JiaXRzLnYxLkFnZW50U2NoZWR1bGUSHgoWcmVwbHlfaW50ZXJ2YWxfc2Vjb25kcxgVIAEoBRIsCgpyZXN0X3Rvb2xzGBYgAygLMhgub3JiaXRzLnYxLkFnZW50UmVzdFRvb2wSKgoIYnVpbHRpbnMYFyABKAsyGC5vcmJpdHMudjEuQWdlbnRCdWlsdGlucxIWCg5kaXNhYmxlZF90b29scxgYIAMoCRotCgtTa2lsbHNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIiAKDUFnZW50QnVpbHRpbnMSDwoHZW5hYmxlZBgBIAMoCSJzCg1BZ2VudFJlc3RUb29sEgwKBG5hbWUYASABKAkSEwoLZGVzY3JpcHRpb24YAiABKAkSCwoDdXJsGAMgASgJEg0KBXF1ZXJ5GAQgAygJEgsKA2tleRgFIAEoDBIWCg5hcGlfa2V5X2hlYWRlchgGIAEoCCKzAQoNQWdlbnRTY2hlZHVsZRISCgpjaGFubmVsX2lkGAEgASgDEhEKCWRtX2hhbmRsZRgCIAEoCRISCgpkbV91c2VyX2lkGAMgASgDEhAKCHN0YXJ0X2F0GAQgASgDEhYKDnJlcGVhdF9taW51dGVzGAUgASgFEg4KBnByb21wdBgGIAEoCRIOCgZwYXVzZWQYByABKAgSHQoVYWZ0ZXJfc2lsZW5jZV9taW51dGVzGAggASgFQiAKHG1lLnN0YXJ0dXBtZS5vcmJpdHMucHJvdG8udjFQAWIGcHJvdG8z", [file_orbits_v1_timeline]);
+  fileDesc("ChVvcmJpdHMvdjEvYWdlbnQucHJvdG8SCW9yYml0cy52MSIZCglOZXdSdW5uZXISDAoEbmFtZRgBIAEoCSKLAQoLQWdlbnRSdW5uZXISCgoCaWQYASABKAMSDAoEbmFtZRgCIAEoCRISCgpleHBpcmVzX2F0GAMgASgDEhEKCWxhc3Rfc2VlbhgEIAEoAxISCgpwdWJsaWNfa2V5GAUgASgMEicKB2NhdGFsb2cYBiABKAsyFi5vcmJpdHMudjEuUnVubmVyVG9vbHMiqgIKC1J1bm5lclRvb2xzEhEKCWluc3RhbGxlZBgBIAMoCRINCgVyZWFkeRgCIAMoCRIPCgdtYW5hZ2VkGAMgAygJEjIKBmdyYW50cxgEIAMoCzIiLm9yYml0cy52MS5SdW5uZXJUb29scy5HcmFudHNFbnRyeRILCgNtY3AYBSADKAkSFgoOcmVzdF9lbmRwb2ludHMYBiABKAUSFgoOaG9zdGVkX2RlZmF1bHQYByABKAgSFQoNaG9zdGVkX29wZW5haRgIIAEoCBIXCg9wZXJzb25hbF9hZ2VudHMYCSABKAgaRwoLR3JhbnRzRW50cnkSCwoDa2V5GAEgASgDEicKBXZhbHVlGAIgASgLMhgub3JiaXRzLnYxLkFnZW50QnVpbHRpbnM6AjgBImcKD0FnZW50VG9vbEFjY2VzcxIQCghyZXZpc2lvbhgBIAEoAxIqCghidWlsdGlucxgCIAEoCzIYLm9yYml0cy52MS5BZ2VudEJ1aWx0aW5zEhYKDmRpc2FibGVkX3Rvb2xzGAMgAygJIkQKDFJ1bm5lckludml0ZRImCgZydW5uZXIYASABKAsyFi5vcmJpdHMudjEuQWdlbnRSdW5uZXISDAoEY29kZRgCIAEoCSIuCgpQYWlyUnVubmVyEgwKBGNvZGUYASABKAkSEgoKcHVibGljX2tleRgCIAEoDCIhChBSdW5uZXJDcmVkZW50aWFsEg0KBXRva2VuGAEgASgJIkwKD1N5bmNBZ2VudFJ1bm5lchIQCghyZXZpc2lvbhgBIAEoAxInCgdjYXRhbG9nGAIgASgLMhYub3JiaXRzLnYxLlJ1bm5lclRvb2xzIvEBCgtBZ2VudFJvc3RlchInCgdydW5uZXJzGAEgAygLMhYub3JiaXRzLnYxLkFnZW50UnVubmVyEikKBmFnZW50cxgCIAMoCzIZLm9yYml0cy52MS5Xb3Jrc3BhY2VBZ2VudBIQCghkaXNhYmxlZBgDIAEoCBIQCghyZXZpc2lvbhgEIAEoAxIRCgl1bmNoYW5nZWQYBSABKAgSNgoPcGVyc29uYWxfZ3JhbnRzGAYgAygLMh0ub3JiaXRzLnYxLlBlcnNvbmFsQWdlbnRHcmFudBIfChd3b3Jrc3BhY2VfYWdlbnRfZW5hYmxlZBgHIAEoCCJ3Cg5Xb3Jrc3BhY2VBZ2VudBIdCgR1c2VyGAEgASgLMg8ub3JiaXRzLnYxLlVzZXISIgoEc3BlYxgCIAEoCzIULm9yYml0cy52MS5BZ2VudFNwZWMSEAoIcmV2aXNpb24YAyABKAMSEAoIb3duZXJfaWQYBCABKAMiawoSUGVyc29uYWxBZ2VudEdyYW50Eg4KBmhhbmRsZRgBIAEoCRIRCglydW5uZXJfaWQYAiABKAMSDQoFbW9kZWwYAyABKAkSEQoJbW9kZWxfdXJsGAQgASgJEhAKCG93bmVyX2lkGAUgASgDItEBCg1QZXJzb25hbEFnZW50EhAKCHJldmlzaW9uGAEgASgDEhQKDGRpc3BsYXlfbmFtZRgCIAEoCRIVCg1zeXN0ZW1fcHJvbXB0GAMgASgJEg4KBnBhdXNlZBgEIAEoCBIqCghzY2hlZHVsZRgFIAEoCzIYLm9yYml0cy52MS5BZ2VudFNjaGVkdWxlEhcKD2JhY2tncm91bmRfdGFzaxgGIAEoCRIdCgR1c2VyGAcgASgLMg8ub3JiaXRzLnYxLlVzZXISDQoFbW9kZWwYCCABKAkiPgoOV29ya3NwYWNlQnJpZWYSLAoGcmVjYXBzGAEgAygLMhwub3JiaXRzLnYxLkNvbnZlcnNhdGlvblJlY2FwImkKEUNvbnZlcnNhdGlvblJlY2FwEhcKD2NvbnZlcnNhdGlvbl9pZBgBIAEoAxIMCgRuYW1lGAIgASgJEi0KCmhpZ2hsaWdodHMYAyADKAsyGS5vcmJpdHMudjEuUmVjYXBIaWdobGlnaHQiWAoOUmVjYXBIaWdobGlnaHQSCwoDc2VxGAEgASgDEhcKD3RocmVhZF9yb290X3NlcRgCIAEoAxISCgpzb3VyY2Vfc2VxGAMgASgDEgwKBHRleHQYBCABKAkimwUKCUFnZW50U3BlYxIOCgZoYW5kbGUYASABKAkSFAoMZGlzcGxheV9uYW1lGAIgASgJEhEKCXJ1bm5lcl9pZBgDIAEoAxINCgVtb2RlbBgEIAEoCRIVCg1zeXN0ZW1fcHJvbXB0GAUgASgJEhQKDGFsbF9jaGFubmVscxgGIAEoCBITCgtjaGFubmVsX2lkcxgHIAMoAxIRCglhbGxvd19kbXMYCCABKAgSDQoFcGVlcnMYCSADKAkSMAoGc2tpbGxzGAogAygLMiAub3JiaXRzLnYxLkFnZW50U3BlYy5Ta2lsbHNFbnRyeRIRCgltb2RlbF91cmwYCyABKAkSEQoJbW9kZWxfa2V5GAwgASgMEg8KB21jcF91cmwYDSABKAkSDwoHbWNwX2tleRgOIAEoDBINCgV0b29scxgPIAMoCRIOCgZwYXVzZWQYECABKAgSGAoQcmVwbHlfaW5fY2hhbm5lbBgRIAEoCBIdChVwcm9hY3RpdmVfY2hhbm5lbF9pZHMYEiADKAMSIgoacHJvYWN0aXZlX2ludGVydmFsX21pbnV0ZXMYEyABKAUSKwoJc2NoZWR1bGVzGBQgAygLMhgub3JiaXRzLnYxLkFnZW50U2NoZWR1bGUSHgoWcmVwbHlfaW50ZXJ2YWxfc2Vjb25kcxgVIAEoBRIsCgpyZXN0X3Rvb2xzGBYgAygLMhgub3JiaXRzLnYxLkFnZW50UmVzdFRvb2wSKgoIYnVpbHRpbnMYFyABKAsyGC5vcmJpdHMudjEuQWdlbnRCdWlsdGlucxIWCg5kaXNhYmxlZF90b29scxgYIAMoCRotCgtTa2lsbHNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIiAKDUFnZW50QnVpbHRpbnMSDwoHZW5hYmxlZBgBIAMoCSJzCg1BZ2VudFJlc3RUb29sEgwKBG5hbWUYASABKAkSEwoLZGVzY3JpcHRpb24YAiABKAkSCwoDdXJsGAMgASgJEg0KBXF1ZXJ5GAQgAygJEgsKA2tleRgFIAEoDBIWCg5hcGlfa2V5X2hlYWRlchgGIAEoCCLHAQoNQWdlbnRTY2hlZHVsZRISCgpjaGFubmVsX2lkGAEgASgDEhEKCWRtX2hhbmRsZRgCIAEoCRISCgpkbV91c2VyX2lkGAMgASgDEhAKCHN0YXJ0X2F0GAQgASgDEhYKDnJlcGVhdF9taW51dGVzGAUgASgFEg4KBnByb21wdBgGIAEoCRIOCgZwYXVzZWQYByABKAgSHQoVYWZ0ZXJfc2lsZW5jZV9taW51dGVzGAggASgFEhIKCmJhY2tncm91bmQYCSABKAhCIAocbWUuc3RhcnR1cG1lLm9yYml0cy5wcm90by52MVABYgZwcm90bzM", [file_orbits_v1_timeline]);
 
 /**
  * Workspace admin only, under /v1/workspaces/{id}:
@@ -24,7 +24,14 @@ export const file_orbits_v1_agent: GenFile = /*@__PURE__*/
  *   PUT    /agents/{uid}/tools AgentToolAccess -> WorkspaceAgent (revision checked, permissions only)
  *   DELETE /agents/{uid}                 -> Ok
  *   POST   /agent-runners     NewRunner  -> RunnerInvite (single-use code, ten minutes)
- *   DELETE /agent-runners/{runner}       -> Ok (also pauses and unassigns its agents)
+ *   DELETE /agent-runners/{runner}       -> Ok (pauses custom agents, removes personal grants and agents)
+ *   POST   /personal-agent-grants PersonalAgentGrant -> Ok
+ *   DELETE /personal-agent-grants/{uid}  -> Ok (expel and revoke by owner ID)
+ * Workspace members under /v1/workspaces/{id}:
+ *   GET    /workspace-agent              -> WorkspaceBrief (when enabled by a server admin)
+ *   GET    /personal-agent               -> PersonalAgent (approved members only)
+ *   PUT    /personal-agent PersonalAgent -> PersonalAgent (create or revision-checked update)
+ *   DELETE /personal-agent               -> Ok (keep approval)
  * The runner pairs once and keeps its own key pair. Neither credential is an ordinary user/bot token.
  *   POST /v1/agent-runners/pair   PairRunner         -> RunnerCredential
  *   POST /v1/agent-runners/sync   SyncAgentRunner    -> AgentRoster (Bearer runner token, assigned agents only)
@@ -153,6 +160,13 @@ export type RunnerTools = Message<"orbits.v1.RunnerTools"> & {
    * @generated from field: bool hosted_openai = 8;
    */
   hostedOpenai: boolean;
+
+  /**
+   * supports owner-only, tool-free personal jobs
+   *
+   * @generated from field: bool personal_agents = 9;
+   */
+  personalAgents: boolean;
 };
 
 /**
@@ -300,6 +314,18 @@ export type AgentRoster = Message<"orbits.v1.AgentRoster"> & {
    * @generated from field: bool unchanged = 5;
    */
   unchanged: boolean;
+
+  /**
+   * admins only; personal prompts and tasks are not in their roster
+   *
+   * @generated from field: repeated orbits.v1.PersonalAgentGrant personal_grants = 6;
+   */
+  personalGrants: PersonalAgentGrant[];
+
+  /**
+   * @generated from field: bool workspace_agent_enabled = 7;
+   */
+  workspaceAgentEnabled: boolean;
 };
 
 /**
@@ -327,6 +353,13 @@ export type WorkspaceAgent = Message<"orbits.v1.WorkspaceAgent"> & {
    * @generated from field: int64 revision = 3;
    */
   revision: bigint;
+
+  /**
+   * personal: only this member can DM the agent
+   *
+   * @generated from field: int64 owner_id = 4;
+   */
+  ownerId: bigint;
 };
 
 /**
@@ -335,6 +368,197 @@ export type WorkspaceAgent = Message<"orbits.v1.WorkspaceAgent"> & {
  */
 export const WorkspaceAgentSchema: GenMessage<WorkspaceAgent> = /*@__PURE__*/
   messageDesc(file_orbits_v1_agent, 9);
+
+/**
+ * Workspace admin: POST /personal-agent-grants; DELETE /personal-agent-grants/{uid} expels and revokes.
+ *
+ * @generated from message orbits.v1.PersonalAgentGrant
+ */
+export type PersonalAgentGrant = Message<"orbits.v1.PersonalAgentGrant"> & {
+  /**
+   * the human member, resolved and pinned on grant
+   *
+   * @generated from field: string handle = 1;
+   */
+  handle: string;
+
+  /**
+   * @generated from field: int64 runner_id = 2;
+   */
+  runnerId: bigint;
+
+  /**
+   * @generated from field: string model = 3;
+   */
+  model: string;
+
+  /**
+   * optional runner-approved endpoint, never a token
+   *
+   * @generated from field: string model_url = 4;
+   */
+  modelUrl: string;
+
+  /**
+   * response
+   *
+   * @generated from field: int64 owner_id = 5;
+   */
+  ownerId: bigint;
+};
+
+/**
+ * Describes the message orbits.v1.PersonalAgentGrant.
+ * Use `create(PersonalAgentGrantSchema)` to create a new message.
+ */
+export const PersonalAgentGrantSchema: GenMessage<PersonalAgentGrant> = /*@__PURE__*/
+  messageDesc(file_orbits_v1_agent, 10);
+
+/**
+ * Approved member: GET, PUT (expected revision, zero to create), DELETE /personal-agent.
+ *
+ * @generated from message orbits.v1.PersonalAgent
+ */
+export type PersonalAgent = Message<"orbits.v1.PersonalAgent"> & {
+  /**
+   * @generated from field: int64 revision = 1;
+   */
+  revision: bigint;
+
+  /**
+   * @generated from field: string display_name = 2;
+   */
+  displayName: string;
+
+  /**
+   * @generated from field: string system_prompt = 3;
+   */
+  systemPrompt: string;
+
+  /**
+   * @generated from field: bool paused = 4;
+   */
+  paused: boolean;
+
+  /**
+   * only start_at, repeat_minutes and prompt; always delivered to the owner
+   *
+   * @generated from field: orbits.v1.AgentSchedule schedule = 5;
+   */
+  schedule?: AgentSchedule | undefined;
+
+  /**
+   * write-only: run once now, separately from the schedule
+   *
+   * @generated from field: string background_task = 6;
+   */
+  backgroundTask: string;
+
+  /**
+   * response; echo the agent ID on updates
+   *
+   * @generated from field: orbits.v1.User user = 7;
+   */
+  user?: User | undefined;
+
+  /**
+   * response
+   *
+   * @generated from field: string model = 8;
+   */
+  model: string;
+};
+
+/**
+ * Describes the message orbits.v1.PersonalAgent.
+ * Use `create(PersonalAgentSchema)` to create a new message.
+ */
+export const PersonalAgentSchema: GenMessage<PersonalAgent> = /*@__PURE__*/
+  messageDesc(file_orbits_v1_agent, 11);
+
+/**
+ * GET /workspace-agent: a server-generated, member-filtered brief. No runner or provider access.
+ *
+ * @generated from message orbits.v1.WorkspaceBrief
+ */
+export type WorkspaceBrief = Message<"orbits.v1.WorkspaceBrief"> & {
+  /**
+   * @generated from field: repeated orbits.v1.ConversationRecap recaps = 1;
+   */
+  recaps: ConversationRecap[];
+};
+
+/**
+ * Describes the message orbits.v1.WorkspaceBrief.
+ * Use `create(WorkspaceBriefSchema)` to create a new message.
+ */
+export const WorkspaceBriefSchema: GenMessage<WorkspaceBrief> = /*@__PURE__*/
+  messageDesc(file_orbits_v1_agent, 12);
+
+/**
+ * @generated from message orbits.v1.ConversationRecap
+ */
+export type ConversationRecap = Message<"orbits.v1.ConversationRecap"> & {
+  /**
+   * @generated from field: int64 conversation_id = 1;
+   */
+  conversationId: bigint;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * @generated from field: repeated orbits.v1.RecapHighlight highlights = 3;
+   */
+  highlights: RecapHighlight[];
+};
+
+/**
+ * Describes the message orbits.v1.ConversationRecap.
+ * Use `create(ConversationRecapSchema)` to create a new message.
+ */
+export const ConversationRecapSchema: GenMessage<ConversationRecap> = /*@__PURE__*/
+  messageDesc(file_orbits_v1_agent, 13);
+
+/**
+ * @generated from message orbits.v1.RecapHighlight
+ */
+export type RecapHighlight = Message<"orbits.v1.RecapHighlight"> & {
+  /**
+   * original message permalink
+   *
+   * @generated from field: int64 seq = 1;
+   */
+  seq: bigint;
+
+  /**
+   * @generated from field: int64 thread_root_seq = 2;
+   */
+  threadRootSeq: bigint;
+
+  /**
+   * latest edit or original message
+   *
+   * @generated from field: int64 source_seq = 3;
+   */
+  sourceSeq: bigint;
+
+  /**
+   * hydrated only when serving an authorized reader
+   *
+   * @generated from field: string text = 4;
+   */
+  text: string;
+};
+
+/**
+ * Describes the message orbits.v1.RecapHighlight.
+ * Use `create(RecapHighlightSchema)` to create a new message.
+ */
+export const RecapHighlightSchema: GenMessage<RecapHighlight> = /*@__PURE__*/
+  messageDesc(file_orbits_v1_agent, 14);
 
 /**
  * @generated from message orbits.v1.AgentSpec
@@ -490,7 +714,7 @@ export type AgentSpec = Message<"orbits.v1.AgentSpec"> & {
  * Use `create(AgentSpecSchema)` to create a new message.
  */
 export const AgentSpecSchema: GenMessage<AgentSpec> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_agent, 10);
+  messageDesc(file_orbits_v1_agent, 15);
 
 /**
  * @generated from message orbits.v1.AgentBuiltins
@@ -509,7 +733,7 @@ export type AgentBuiltins = Message<"orbits.v1.AgentBuiltins"> & {
  * Use `create(AgentBuiltinsSchema)` to create a new message.
  */
 export const AgentBuiltinsSchema: GenMessage<AgentBuiltins> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_agent, 11);
+  messageDesc(file_orbits_v1_agent, 16);
 
 /**
  * Read-only JSON GET. The runner must independently approve the endpoint and query names.
@@ -561,7 +785,7 @@ export type AgentRestTool = Message<"orbits.v1.AgentRestTool"> & {
  * Use `create(AgentRestToolSchema)` to create a new message.
  */
 export const AgentRestToolSchema: GenMessage<AgentRestTool> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_agent, 12);
+  messageDesc(file_orbits_v1_agent, 17);
 
 /**
  * Pick a channel or a workspace member. The server pins the handle to a user ID on save.
@@ -614,6 +838,13 @@ export type AgentSchedule = Message<"orbits.v1.AgentSchedule"> & {
    * @generated from field: int32 after_silence_minutes = 8;
    */
   afterSilenceMinutes: number;
+
+  /**
+   * server-created one-shot personal task only
+   *
+   * @generated from field: bool background = 9;
+   */
+  background: boolean;
 };
 
 /**
@@ -621,5 +852,5 @@ export type AgentSchedule = Message<"orbits.v1.AgentSchedule"> & {
  * Use `create(AgentScheduleSchema)` to create a new message.
  */
 export const AgentScheduleSchema: GenMessage<AgentSchedule> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_agent, 13);
+  messageDesc(file_orbits_v1_agent, 18);
 
