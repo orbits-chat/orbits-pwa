@@ -116,6 +116,8 @@
  "Direct messages": "다이렉트 메시지",
  "Agent chats": "에이전트 채팅",
  "Workspace agent": "워크스페이스 에이전트",
+ "AI summary": "AI 요약",
+ "Selected public channel excerpts are sent to an external AI provider. Check summaries against the original messages.": "공개 채널에서 선별한 메시지 일부를 외부 AI 제공자에게 전송합니다. 요약 내용은 원문과 비교해 확인하세요.",
  "My agent": "내 에이전트",
  "Highlights from your channels and group chats over the last 24 hours. Selected on this server, without DMs or encrypted messages.": "지난 24시간 동안 내가 참여한 채널과 그룹 채팅의 주요 대화입니다. 이 서버에서 직접 선정하며, 1:1 DM과 암호화 메시지는 제외합니다.",
  "No highlights yet. New discussions appear here automatically.": "아직 주요 대화가 없습니다. 새 대화가 생기면 자동으로 표시됩니다.",

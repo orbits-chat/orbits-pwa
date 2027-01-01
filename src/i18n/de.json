@@ -118,6 +118,8 @@
  "Workspace agent": "Arbeitsbereichsagent",
  "My agent": "Mein Agent",
  "Highlights from your channels and group chats over the last 24 hours. Selected on this server, without DMs or encrypted messages.": "Wichtiges aus deinen Kanälen und Gruppenchats der letzten 24 Stunden. Dieser Server trifft die Auswahl, ohne Direktnachrichten oder verschlüsselte Nachrichten.",
+ "AI summary": "KI-Zusammenfassung",
+ "Selected public channel excerpts are sent to an external AI provider. Check summaries against the original messages.": "Ausgewählte Auszüge aus öffentlichen Kanälen werden an einen externen KI-Anbieter gesendet. Vergleiche Zusammenfassungen mit den Originalnachrichten.",
  "No highlights yet. New discussions appear here automatically.": "Noch keine Höhepunkte. Neue Diskussionen erscheinen hier automatisch.",
  "Only you can chat with this agent. Your messages and tasks go to {model} through the workspace runner. No end-to-end encryption, channels or tools.": "Nur du kannst mit diesem Agenten chatten. Deine Nachrichten und Aufgaben gehen über den Runner des Arbeitsbereichs an {model}. Keine Ende-zu-Ende-Verschlüsselung und kein Zugriff auf Kanäle oder Werkzeuge.",
  "Instructions": "Anweisungen",

@@ -16,7 +16,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file orbits/v1/admin.proto.
  */
 export const file_orbits_v1_admin: GenFile = /*@__PURE__*/
-  fileDesc("ChVvcmJpdHMvdjEvYWRtaW4ucHJvdG8SCW9yYml0cy52MSK6AQoJQWRtaW5Vc2VyEh0KBHVzZXIYASABKAsyDy5vcmJpdHMudjEuVXNlchINCgVlbWFpbBgCIAEoCRIWCg5lbWFpbF92ZXJpZmllZBgDIAEoCBIOCgZzY29wZXMYBCADKAkSEgoKY3JlYXRlZF9hdBgFIAEoAxIUCgxzdXNwZW5kZWRfYXQYBiABKAMSFwoPd29ya3NwYWNlX2NvdW50GAcgASgNEhQKDGxhc3Rfc2Vlbl9hdBgIIAEoAyJICgpBZG1pblVzZXJzEiMKBXVzZXJzGAEgAygLMhQub3JiaXRzLnYxLkFkbWluVXNlchIVCg1uZXh0X2FmdGVyX2lkGAIgASgDIpkBCgxTZXJ2ZXJQb2xpY3kSFQoNcHVibGljX3NlcnZlchgBIAEoCBIcCg9hZ2VudHNfZGlzYWJsZWQYAiABKAhIAIgBARIkChd3b3Jrc3BhY2VfYWdlbnRfZW5hYmxlZBgDIAEoCEgBiAEBQhIKEF9hZ2VudHNfZGlzYWJsZWRCGgoYX3dvcmtzcGFjZV9hZ2VudF9lbmFibGVkIiIKDVNldFN1c3BlbnNpb24SEQoJc3VzcGVuZGVkGAEgASgIIqcBCg5BZG1pbldvcmtzcGFjZRIKCgJpZBgBIAEoAxIMCgRuYW1lGAIgASgJEhQKDG1lbWJlcl9jb3VudBgDIAEoDRIaChJjb252ZXJzYXRpb25fY291bnQYBCABKA0SEgoKY3JlYXRlZF9ieRgFIAEoAxISCgpjcmVhdGVkX2F0GAYgASgDEg4KBmxpc3RlZBgHIAEoCBIRCglvcGVuX2pvaW4YCCABKAgiVwoPQWRtaW5Xb3Jrc3BhY2VzEi0KCndvcmtzcGFjZXMYASADKAsyGS5vcmJpdHMudjEuQWRtaW5Xb3Jrc3BhY2USFQoNbmV4dF9hZnRlcl9pZBgCIAEoAyLQAQoLU2VydmVyU3RhdHMSDQoFdXNlcnMYASABKA0SDAoEYm90cxgCIAEoDRIRCglzdXNwZW5kZWQYAyABKA0SEgoKd29ya3NwYWNlcxgEIAEoDRIVCg1jb252ZXJzYXRpb25zGAUgASgNEg4KBmV2ZW50cxgGIAEoBBITCgtjb25uZWN0aW9ucxgHIAEoDRIUCgx1cGxvYWRfYnl0ZXMYCCABKAQSGgoScHVzaF9yZWdpc3RyYXRpb25zGAkgASgNEg8KB3ZlcnNpb24YCiABKAkiIQoNRGVsZXRlQWNjb3VudBIQCghwYXNzd29yZBgBIAEoCSJ5CghBZG1pbkFwcBIbCgNhcHAYASABKAsyDi5vcmJpdHMudjEuQXBwEh4KBW93bmVyGAIgASgLMg8ub3JiaXRzLnYxLlVzZXISGgoSaW5zdGFsbGF0aW9uX2NvdW50GAMgASgNEhQKDHN1c3BlbmRlZF9hdBgEIAEoAyJFCglBZG1pbkFwcHMSIQoEYXBwcxgBIAMoCzITLm9yYml0cy52MS5BZG1pbkFwcBIVCg1uZXh0X2FmdGVyX2lkGAIgASgDQiAKHG1lLnN0YXJ0dXBtZS5vcmJpdHMucHJvdG8udjFQAWIGcHJvdG8z", [file_orbits_v1_app, file_orbits_v1_timeline]);
+  fileDesc("ChVvcmJpdHMvdjEvYWRtaW4ucHJvdG8SCW9yYml0cy52MSK6AQoJQWRtaW5Vc2VyEh0KBHVzZXIYASABKAsyDy5vcmJpdHMudjEuVXNlchINCgVlbWFpbBgCIAEoCRIWCg5lbWFpbF92ZXJpZmllZBgDIAEoCBIOCgZzY29wZXMYBCADKAkSEgoKY3JlYXRlZF9hdBgFIAEoAxIUCgxzdXNwZW5kZWRfYXQYBiABKAMSFwoPd29ya3NwYWNlX2NvdW50GAcgASgNEhQKDGxhc3Rfc2Vlbl9hdBgIIAEoAyJICgpBZG1pblVzZXJzEiMKBXVzZXJzGAEgAygLMhQub3JiaXRzLnYxLkFkbWluVXNlchIVCg1uZXh0X2FmdGVyX2lkGAIgASgDIpkBCgxTZXJ2ZXJQb2xpY3kSFQoNcHVibGljX3NlcnZlchgBIAEoCBIcCg9hZ2VudHNfZGlzYWJsZWQYAiABKAhIAIgBARIkChd3b3Jrc3BhY2VfYWdlbnRfZW5hYmxlZBgDIAEoCEgBiAEBQhIKEF9hZ2VudHNfZGlzYWJsZWRCGgoYX3dvcmtzcGFjZV9hZ2VudF9lbmFibGVkIt4BCglTZXJ2ZXJMbG0SEAoIcmV2aXNpb24YASABKAMSEAoIYmFzZV91cmwYAiABKAkSDQoFbW9kZWwYAyABKAkSDwoHZW5hYmxlZBgEIAEoCBISCgprZXlfc3RvcmVkGAUgASgIEhgKEGVuY3J5cHRpb25fcmVhZHkYBiABKAgSFgoOa2V5X3VucmVhZGFibGUYByABKAgSFwoPbGFzdF9hdHRlbXB0X2F0GAggASgDEhsKDmxhc3Rfc3VjY2VlZGVkGAkgASgISACIAQFCEQoPX2xhc3Rfc3VjY2VlZGVkInYKDFNldFNlcnZlckxsbRIQCghyZXZpc2lvbhgBIAEoAxIQCghiYXNlX3VybBgCIAEoCRINCgVtb2RlbBgDIAEoCRIPCgdlbmFibGVkGAQgASgIEg8KB2FwaV9rZXkYBSABKAkSEQoJY2xlYXJfa2V5GAYgASgIIiIKDVNldFN1c3BlbnNpb24SEQoJc3VzcGVuZGVkGAEgASgIIqcBCg5BZG1pbldvcmtzcGFjZRIKCgJpZBgBIAEoAxIMCgRuYW1lGAIgASgJEhQKDG1lbWJlcl9jb3VudBgDIAEoDRIaChJjb252ZXJzYXRpb25fY291bnQYBCABKA0SEgoKY3JlYXRlZF9ieRgFIAEoAxISCgpjcmVhdGVkX2F0GAYgASgDEg4KBmxpc3RlZBgHIAEoCBIRCglvcGVuX2pvaW4YCCABKAgiVwoPQWRtaW5Xb3Jrc3BhY2VzEi0KCndvcmtzcGFjZXMYASADKAsyGS5vcmJpdHMudjEuQWRtaW5Xb3Jrc3BhY2USFQoNbmV4dF9hZnRlcl9pZBgCIAEoAyLQAQoLU2VydmVyU3RhdHMSDQoFdXNlcnMYASABKA0SDAoEYm90cxgCIAEoDRIRCglzdXNwZW5kZWQYAyABKA0SEgoKd29ya3NwYWNlcxgEIAEoDRIVCg1jb252ZXJzYXRpb25zGAUgASgNEg4KBmV2ZW50cxgGIAEoBBITCgtjb25uZWN0aW9ucxgHIAEoDRIUCgx1cGxvYWRfYnl0ZXMYCCABKAQSGgoScHVzaF9yZWdpc3RyYXRpb25zGAkgASgNEg8KB3ZlcnNpb24YCiABKAkiIQoNRGVsZXRlQWNjb3VudBIQCghwYXNzd29yZBgBIAEoCSJ5CghBZG1pbkFwcBIbCgNhcHAYASABKAsyDi5vcmJpdHMudjEuQXBwEh4KBW93bmVyGAIgASgLMg8ub3JiaXRzLnYxLlVzZXISGgoSaW5zdGFsbGF0aW9uX2NvdW50GAMgASgNEhQKDHN1c3BlbmRlZF9hdBgEIAEoAyJFCglBZG1pbkFwcHMSIQoEYXBwcxgBIAMoCzITLm9yYml0cy52MS5BZG1pbkFwcBIVCg1uZXh0X2FmdGVyX2lkGAIgASgDQiAKHG1lLnN0YXJ0dXBtZS5vcmJpdHMucHJvdG8udjFQAWIGcHJvdG8z", [file_orbits_v1_app, file_orbits_v1_timeline]);
 
 /**
  * @generated from message orbits.v1.AdminUser
@@ -134,6 +134,112 @@ export const ServerPolicySchema: GenMessage<ServerPolicy> = /*@__PURE__*/
   messageDesc(file_orbits_v1_admin, 2);
 
 /**
+ * GET /v1/admin/llm and PUT /v1/admin/llm (SetServerLlm) -> ServerLlm. Server admins only.
+ * No credential, ciphertext or provider response is returned.
+ *
+ * @generated from message orbits.v1.ServerLlm
+ */
+export type ServerLlm = Message<"orbits.v1.ServerLlm"> & {
+  /**
+   * @generated from field: int64 revision = 1;
+   */
+  revision: bigint;
+
+  /**
+   * @generated from field: string base_url = 2;
+   */
+  baseUrl: string;
+
+  /**
+   * @generated from field: string model = 3;
+   */
+  model: string;
+
+  /**
+   * external summaries; the workspace agent must also be enabled
+   *
+   * @generated from field: bool enabled = 4;
+   */
+  enabled: boolean;
+
+  /**
+   * @generated from field: bool key_stored = 5;
+   */
+  keyStored: boolean;
+
+  /**
+   * @generated from field: bool encryption_ready = 6;
+   */
+  encryptionReady: boolean;
+
+  /**
+   * @generated from field: bool key_unreadable = 7;
+   */
+  keyUnreadable: boolean;
+
+  /**
+   * @generated from field: int64 last_attempt_at = 8;
+   */
+  lastAttemptAt: bigint;
+
+  /**
+   * @generated from field: optional bool last_succeeded = 9;
+   */
+  lastSucceeded?: boolean | undefined;
+};
+
+/**
+ * Describes the message orbits.v1.ServerLlm.
+ * Use `create(ServerLlmSchema)` to create a new message.
+ */
+export const ServerLlmSchema: GenMessage<ServerLlm> = /*@__PURE__*/
+  messageDesc(file_orbits_v1_admin, 3);
+
+/**
+ * @generated from message orbits.v1.SetServerLlm
+ */
+export type SetServerLlm = Message<"orbits.v1.SetServerLlm"> & {
+  /**
+   * @generated from field: int64 revision = 1;
+   */
+  revision: bigint;
+
+  /**
+   * @generated from field: string base_url = 2;
+   */
+  baseUrl: string;
+
+  /**
+   * @generated from field: string model = 3;
+   */
+  model: string;
+
+  /**
+   * @generated from field: bool enabled = 4;
+   */
+  enabled: boolean;
+
+  /**
+   * write only, blank preserves the credential for the same base URL
+   *
+   * @generated from field: string api_key = 5;
+   */
+  apiKey: string;
+
+  /**
+   * @generated from field: bool clear_key = 6;
+   */
+  clearKey: boolean;
+};
+
+/**
+ * Describes the message orbits.v1.SetServerLlm.
+ * Use `create(SetServerLlmSchema)` to create a new message.
+ */
+export const SetServerLlmSchema: GenMessage<SetServerLlm> = /*@__PURE__*/
+  messageDesc(file_orbits_v1_admin, 4);
+
+/**
  * @generated from message orbits.v1.SetSuspension
  */
 export type SetSuspension = Message<"orbits.v1.SetSuspension"> & {
@@ -148,7 +254,7 @@ export type SetSuspension = Message<"orbits.v1.SetSuspension"> & {
  * Use `create(SetSuspensionSchema)` to create a new message.
  */
 export const SetSuspensionSchema: GenMessage<SetSuspension> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_admin, 3);
+  messageDesc(file_orbits_v1_admin, 5);
 
 /**
  * @generated from message orbits.v1.AdminWorkspace
@@ -204,7 +310,7 @@ export type AdminWorkspace = Message<"orbits.v1.AdminWorkspace"> & {
  * Use `create(AdminWorkspaceSchema)` to create a new message.
  */
 export const AdminWorkspaceSchema: GenMessage<AdminWorkspace> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_admin, 4);
+  messageDesc(file_orbits_v1_admin, 6);
 
 /**
  * @generated from message orbits.v1.AdminWorkspaces
@@ -226,7 +332,7 @@ export type AdminWorkspaces = Message<"orbits.v1.AdminWorkspaces"> & {
  * Use `create(AdminWorkspacesSchema)` to create a new message.
  */
 export const AdminWorkspacesSchema: GenMessage<AdminWorkspaces> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_admin, 5);
+  messageDesc(file_orbits_v1_admin, 7);
 
 /**
  * @generated from message orbits.v1.ServerStats
@@ -294,7 +400,7 @@ export type ServerStats = Message<"orbits.v1.ServerStats"> & {
  * Use `create(ServerStatsSchema)` to create a new message.
  */
 export const ServerStatsSchema: GenMessage<ServerStats> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_admin, 6);
+  messageDesc(file_orbits_v1_admin, 8);
 
 /**
  * DELETE /v1/me: your own account. Your messages stay in their conversations under "Deleted user"; everything else
@@ -314,7 +420,7 @@ export type DeleteAccount = Message<"orbits.v1.DeleteAccount"> & {
  * Use `create(DeleteAccountSchema)` to create a new message.
  */
 export const DeleteAccountSchema: GenMessage<DeleteAccount> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_admin, 7);
+  messageDesc(file_orbits_v1_admin, 9);
 
 /**
  * @generated from message orbits.v1.AdminApp
@@ -348,7 +454,7 @@ export type AdminApp = Message<"orbits.v1.AdminApp"> & {
  * Use `create(AdminAppSchema)` to create a new message.
  */
 export const AdminAppSchema: GenMessage<AdminApp> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_admin, 8);
+  messageDesc(file_orbits_v1_admin, 10);
 
 /**
  * @generated from message orbits.v1.AdminApps
@@ -372,5 +478,5 @@ export type AdminApps = Message<"orbits.v1.AdminApps"> & {
  * Use `create(AdminAppsSchema)` to create a new message.
  */
 export const AdminAppsSchema: GenMessage<AdminApps> = /*@__PURE__*/
-  messageDesc(file_orbits_v1_admin, 9);
+  messageDesc(file_orbits_v1_admin, 11);
 

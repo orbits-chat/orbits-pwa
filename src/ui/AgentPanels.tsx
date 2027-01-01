@@ -48,10 +48,12 @@ function Brief({ wsId, onClose }: Panel) {
   })
   return <WorkspaceDialog title={t('Workspace agent')} onClose={onClose}>
     <p className="small">{t('Highlights from your channels and group chats over the last 24 hours. Selected on this server, without DMs or encrypted messages.')}</p>
+    {brief?.externalSummaries && <p className="small">{t('Selected public channel excerpts are sent to an external AI provider. Check summaries against the original messages.')}</p>}
     {error ? <div className="err" role="alert">{error}</div> : !recaps ? <p>{t('Loading…')}</p>
       : !recaps.length ? <p>{t('No highlights yet. New discussions appear here automatically.')}</p>
       : recaps.map(r => <section key={String(r.conversationId)} className="agent-recap">
         <b>{r.name || t('Conversation')}</b>
+        {r.summary && <p className="agent-summary"><strong>{t('AI summary')}</strong> <bdi>{r.summary}</bdi></p>}
         {r.highlights.map(h => {
           const href = messageLink(String(r.conversationId), h.seq, h.threadRootSeq)
           return <a key={String(h.seq)} href={href} onClick={e => {

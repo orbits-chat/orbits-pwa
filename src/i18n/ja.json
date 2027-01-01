@@ -118,6 +118,8 @@
  "Workspace agent": "ワークスペースエージェント",
  "My agent": "マイエージェント",
  "Highlights from your channels and group chats over the last 24 hours. Selected on this server, without DMs or encrypted messages.": "参加中のチャンネルとグループチャットから過去24時間の重要な発言をこのサーバーで抽出します。DM と暗号化されたメッセージは除外します。",
+ "AI summary": "AI による要約",
+ "Selected public channel excerpts are sent to an external AI provider. Check summaries against the original messages.": "公開チャンネルから選んだ発言の抜粋を外部の AI プロバイダーに送信します。要約は元のメッセージと照らし合わせてください。",
  "No highlights yet. New discussions appear here automatically.": "重要な発言はまだありません。新しい会話がここに自動表示されます。",
  "Only you can chat with this agent. Your messages and tasks go to {model} through the workspace runner. No end-to-end encryption, channels or tools.": "会話できるのはあなただけです。メッセージとタスクはワークスペースのランナー経由で {model} に送信されます。エンドツーエンド暗号化は適用されず、チャンネルやツールにはアクセスできません。",
  "Instructions": "エージェントへの指示",
