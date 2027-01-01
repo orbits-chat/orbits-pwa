@@ -124,6 +124,7 @@ input, textarea { font: inherit; color: var(--tx); }
 
 .composer { margin: 0 18px 6px; background: var(--bg2); border: 1px solid var(--line); border-radius: 12px; }
 .composer:focus-within { border-color: var(--brand); }
+.assistant-scope { padding: 8px 12px 0; color: var(--tx2); font-size: 12px; line-height: 1.4; }
 .draft-field { position: relative; }
 .composer textarea, .draft-highlights { padding: 10px 12px; white-space: pre-wrap; overflow-wrap: break-word; }
 .draft-highlights { position: absolute; inset: 0; overflow: hidden; pointer-events: none; color: transparent; user-select: none; }

@@ -18,6 +18,7 @@ import { Conversation_Kind, ConversationSchema, MessageStyle, PlainSchema, type 
 import { buildMentions, messageLinkPath, parseMessageLink, randomU64, type Pick } from '../lib/text'
 import { platform, type OpenTarget } from '../platform'
 import { inQuietHours } from '../lib/notifications'
+import { workspaceAnswersSince } from '../lib/agentChats'
 import { LOCALES, locale, pickLocale, setLocale, t, type Locale } from '../i18n'
 import {
   BadgeCountSchema, NotificationLevel, NotificationSettingsSchema, PushRegistration_Channel, PushRegistrationSchema, UpdateNotificationSettingsSchema, VapidKeySchema,
@@ -75,7 +76,7 @@ export interface State {
   drafts: Map<string, { text: string; picks: Pick[] }> // Session memory only, including encrypted conversations.
   timelines: Map<string, Timeline>
   members: Map<string, Map<string, Member>> // workspace id -> user id -> member
-  agentChats?: { wsId: string; ids: bigint[]; personal: boolean; brief: boolean }
+  agentChats?: { wsId: string; ids: bigint[]; personal: boolean; brief: boolean; assistant: bigint; answersSince: bigint }
   presence: Map<string, PresenceStatus>
   typing: Map<string, Map<string, { exp: number; kind: Typing_Kind; thread: bigint }>> // conversation id -> user id
   streams: Map<string, Stream> // `${conv}:${stream}`: live agent replies (CG 14)
@@ -770,6 +771,7 @@ export async function sendMessage(convId: string, text: string, picks: Pick[] = 
   if (replyToSeq) set({ quoting: undefined })
   await enqueue({
     convId, kind: 'message', text, mentions: toMentions(text, picks), threadRootSeq: thread, replyToSeq,
+    workspaceAnswersSince: workspaceAnswersSince(state.convs.get(convId), state.agentChats)?.toString(),
     attachments: attachments.length ? attachments : undefined,
   })
 }
@@ -857,7 +859,8 @@ function plainOf(o: OutboxItem): MessageInitShape<typeof PlainSchema> {
     case 'delete': return { kind: { case: 'delete', value: { targetSeq: target } } }
     case 'reaction': return { kind: { case: 'reaction', value: { targetSeq: target, emoji: o.emoji, removed: o.removed } } }
     case 'action': return { kind: { case: 'action', value: { targetSeq: target, actionId: o.actionId, value: o.value } } }
-    default: return { kind: { case: 'message', value: { content: content(), threadRootSeq: BigInt(o.threadRootSeq ?? '0'), replyToSeq: BigInt(o.replyToSeq ?? '0') } } }
+    default: return { kind: { case: 'message', value: { content: content(), threadRootSeq: BigInt(o.threadRootSeq ?? '0'),
+      replyToSeq: BigInt(o.replyToSeq ?? '0'), workspaceAnswersSince: BigInt(o.workspaceAnswersSince ?? '0') } } }
   }
 }
 
@@ -1699,6 +1702,7 @@ export async function loadAgentChats(wsId: string) {
     ids.add(m.user.id)
   }
   set({ members: withEntry(state.members, wsId, known), agentChats: { wsId, ids: [...ids],
+    assistant: response?.workspaceAgentId ?? 0n, answersSince: response?.workspaceAnswersSince ?? 0n,
     personal: !!response?.personalAgentAllowed, brief: !!response?.workspaceAgentEnabled } })
 }
 
@@ -1726,6 +1730,7 @@ const memberFetches = new Set<string>()
 
 /** Name in workspace context (CG 7): profile name, then display name, then handle. Unknown users are fetched once. */
 export function nameOf(s: State, wsId: string | undefined, userId: bigint): string {
+  if (wsId && s.agentChats?.wsId === wsId && userId > 0n && userId === s.agentChats.assistant) return t('Workspace agent')
   const m = wsId ? s.members.get(wsId)?.get(key(userId)) : undefined
   if (m) return m.profile?.displayName || m.user?.displayName || m.user?.handle || `#${userId}`
   if (s.me?.id === userId) return s.me.displayName || s.me.handle

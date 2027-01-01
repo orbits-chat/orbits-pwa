@@ -16,7 +16,7 @@ export function AgentPanels({ wsId, personal, brief }: { wsId: string; personal:
   const onClose = () => setOpen(undefined)
   return <>
     {brief && <button className="ch" onClick={() => setOpen('brief')}>
-      <Icon name="quote" /><span className="nm">{t('Workspace agent')}</span><span className="tag">AGENT</span>
+      <Icon name="quote" /><span className="nm">{t('Workspace highlights')}</span>
     </button>}
     {personal && <button className="ch" onClick={() => setOpen('personal')}>
       <Icon name="settings" /><span className="nm">{t('My agent')}</span>
@@ -46,7 +46,7 @@ function Brief({ wsId, onClose }: Panel) {
     const c = convs.get(String(r.conversationId))
     return c && String(c.workspaceId) === wsId && !c.archived && !c.e2ee
   })
-  return <WorkspaceDialog title={t('Workspace agent')} onClose={onClose}>
+  return <WorkspaceDialog title={t('Workspace highlights')} onClose={onClose}>
     <p className="small">{t('Highlights from your channels and group chats over the last 24 hours. Selected on this server, without DMs or encrypted messages.')}</p>
     {brief?.externalSummaries && <p className="small">{t('Selected public channel excerpts are sent to an external AI provider. Check summaries against the original messages.')}</p>}
     {error ? <div className="err" role="alert">{error}</div> : !recaps ? <p>{t('Loading…')}</p>

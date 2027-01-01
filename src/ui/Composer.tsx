@@ -7,6 +7,7 @@ import { msg, t } from '../i18n'
 import { formatSize, prepareImage, sha256 } from '../lib/media'
 import { applyInlineFormat, findPicks, mentionQuery, type InlineFormat, type Pick } from '../lib/text'
 import { getState, nameOf, searchMembers, stopTyping, threadKey, typing, useStore } from '../store/client'
+import { workspaceAnswersSince } from '../lib/agentChats'
 import type { OutboxAttachment } from '../store/db'
 import { Avatar } from './common'
 import { Icon } from './Icon'
@@ -92,6 +93,7 @@ export function Composer(props: {
 }) {
   const { convId, wsId, onSubmit, onCancel } = props
   const drafts = useStore(s => s.drafts)
+  const answers = useStore(s => workspaceAnswersSince(s.convs.get(convId), s.agentChats))
   const draftKey = threadKey(convId, props.threadRoot ?? 0n)
   const initial = props.initial ?? drafts.get(draftKey)
   const [text, setValue] = useState(initial?.text ?? '')
@@ -251,6 +253,9 @@ export function Composer(props: {
     <form className={`composer${editing ? ' editing' : ''}${dragging ? ' dragging' : ''}`} onSubmit={e => { e.preventDefault(); submit() }}
       onDragOver={e => { if (!editing && e.dataTransfer.types.includes('Files')) { e.preventDefault(); setDragging(true) } }}
       onDragLeave={() => setDragging(false)} onDrop={onDrop}>
+      {!editing && answers !== undefined && <div className="assistant-scope">{answers > 0n
+        ? t('External AI receives your questions, selected public channel messages and member profiles.')
+        : t('Search your public channels and member profiles on this server.')}</div>}
       {uploads.length > 0 && (
         <div className="uploads">
           {uploads.map(u => (

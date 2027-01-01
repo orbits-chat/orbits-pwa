@@ -229,6 +229,12 @@ describe('message links and quotes (ORB-49)', () => {
     expect(parseMessageLink(origin + '/?c=12&seq=40&thread=34', origin)).toEqual({ convId: '12', seq: '40', thread: '34' })
     expect(parseMessageLink(origin + '/?seq=34&c=12', origin)).toEqual({ convId: '12', seq: '34', thread: undefined })
   })
+  it('opens canonical workspace sources only from official origins', () => {
+    const link = origin + '/?c=12&seq=40&thread=34'
+    expect(parseMessageLink(link, 'https://orbits-app.startupme.me')).toEqual({ convId: '12', seq: '40', thread: '34' })
+    expect(parseMessageLink(link, 'https://chat.example')).toBeNull()
+    expect(parseMessageLink(link, 'https://api.orbits-chat.team:8443')).toBeNull()
+  })
   it('ignores other servers, paths and malformed ids', () => {
     expect(parseMessageLink('https://evil.example/?c=12&seq=34', origin)).toBeNull()
     expect(parseMessageLink(origin + '/admin/?c=12&seq=34', origin)).toBeNull()

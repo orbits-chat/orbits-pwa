@@ -14,6 +14,7 @@ export interface OutboxItem {
   kind?: 'message' | 'edit' | 'delete' | 'reaction' | 'action' // missing: message (entries from before this field)
   threadRootSeq?: string
   replyToSeq?: string // the quoted message (ORB-49)
+  workspaceAnswersSince?: string
   targetSeq?: string
   emoji?: string
   removed?: boolean

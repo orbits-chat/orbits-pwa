@@ -1,6 +1,11 @@
 import type { Member } from '../gen/orbits/v1/auth_pb'
 import { Conversation_Kind, type Conversation } from '../gen/orbits/v1/timeline_pb'
 
+export function workspaceAnswersSince(conv?: Conversation, directory?: { wsId: string; assistant: bigint; answersSince: bigint }) {
+  if (conv?.kind === Conversation_Kind.DM && !conv.e2ee && directory?.wsId === String(conv.workspaceId) &&
+      directory.assistant > 0n && conv.memberIds.includes(directory.assistant)) return directory.answersSince
+}
+
 /** Keep history accessible even when an agent no longer accepts new chats. */
 export function splitAgentChats(dms: Conversation[], members: Map<string, Member> | undefined, available: bigint[]) {
   const agents: Conversation[] = [], direct: Conversation[] = []

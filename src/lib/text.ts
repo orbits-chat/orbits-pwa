@@ -204,11 +204,12 @@ export function messageLinkPath(l: MessageLink): string {
   return `/?c=${l.convId}&seq=${l.seq}${l.thread && l.thread !== l.seq ? `&thread=${l.thread}` : ''}`
 }
 
-/** The message a link points to when it belongs to this server (same origin, root path), else null. */
+/** The signed-in origin and its official web permalinks only. Self-hosted deployments remain isolated. */
 export function parseMessageLink(href: string, origin: string): MessageLink | null {
   let u: URL
   try { u = new URL(href) } catch { return null }
-  if (u.origin !== origin || u.pathname !== '/') return null
+  const officialWeb = u.origin === 'https://web.orbits-chat.team' && ['https://api.orbits-chat.team', 'https://orbits-app.startupme.me'].includes(origin)
+  if ((u.origin !== origin && !officialWeb) || u.pathname !== '/' || u.username || u.password) return null
   const id = /^[1-9]\d{0,18}$/
   const c = u.searchParams.get('c') ?? '', seq = u.searchParams.get('seq') ?? '', thread = u.searchParams.get('thread') ?? undefined
   if (!id.test(c) || !id.test(seq) || (thread !== undefined && !id.test(thread))) return null

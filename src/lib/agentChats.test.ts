@@ -2,7 +2,18 @@ import { create } from '@bufbuild/protobuf'
 import { expect, it } from 'vitest'
 import { MemberSchema } from '../gen/orbits/v1/auth_pb'
 import { Conversation_Kind, ConversationSchema } from '../gen/orbits/v1/timeline_pb'
-import { splitAgentChats } from './agentChats'
+import { splitAgentChats, workspaceAnswersSince } from './agentChats'
+
+it('only the workspace assistant DM can opt into the disclosed answer window', () => {
+  const directory = { wsId: '1', assistant: 9n, answersSince: 123n }
+  const dm = create(ConversationSchema, { workspaceId: 1n, kind: Conversation_Kind.DM, memberIds: [1n, 9n] })
+  expect(workspaceAnswersSince(dm, directory)).toBe(123n)
+  expect(workspaceAnswersSince(dm, { ...directory, answersSince: 0n })).toBe(0n)
+  expect(workspaceAnswersSince(dm, { ...directory, assistant: 7n })).toBeUndefined()
+  expect(workspaceAnswersSince(dm, { ...directory, wsId: '2' })).toBeUndefined()
+  expect(workspaceAnswersSince({ ...dm, e2ee: true }, directory)).toBeUndefined()
+  expect(workspaceAnswersSince({ ...dm, kind: Conversation_Kind.GROUP }, directory)).toBeUndefined()
+})
 
 it('keeps existing agent DMs once with unread state; apps, groups and encrypted DMs stay separate', () => {
   const members = new Map([2n, 3n, 4n, 5n].map(id => [String(id), create(MemberSchema, { user: { id, isBot: true, isAgent: id !== 3n } })]))
