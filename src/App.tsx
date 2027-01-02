@@ -5,7 +5,7 @@ import { useTheme } from './ui/common'
 import { DialogHost } from './ui/dialog'
 import { Login } from './ui/Login'
 import { Shell } from './ui/Shell'
-import { PwaUpdate } from './ui/PwaUpdate'
+import { PwaUpdate, PwaUpdateProvider } from './ui/PwaUpdate'
 
 export function App() {
   useTheme()
@@ -14,8 +14,7 @@ export function App() {
   const notice = useStore(s => s.notice)
   useEffect(() => { void boot() }, [])
   if (phase === 'boot') return <div className="center" />
-  return <>
-    <Fragment key={lang}>{phase === 'signed-out' ? <Login notice={notice} /> : <Shell />}<DialogHost /></Fragment>
-    <PwaUpdate />
-  </>
+  return <PwaUpdateProvider>
+    <Fragment key={lang}>{phase === 'signed-out' ? <><Login notice={notice} /><PwaUpdate floating /></> : <Shell />}<DialogHost /></Fragment>
+  </PwaUpdateProvider>
 }
