@@ -686,14 +686,22 @@ console.log('✓ agent: Stop cancels the stream; the partial answer is stored')
   await assistant.click()
   await answer.waitFor()
   assert.equal(await assistant.count(), 1)
-  // No provider runs here: add the two disclosure fields (5: answer window 77, 6: provider) to the real reply.
+  // No provider runs here: add the disclosure fields (5: window 77, 6: provider, 7: consent) and answer the consent call.
+  let consent = 0
   await B.page.route('**/agent-chats', async route => {
     const reply = await route.fetch()
-    await route.fulfill({ status: reply.status(), contentType: reply.headers()['content-type'], body: Buffer.concat([await reply.body(), Buffer.from([0x28, 77, 0x32, 6]), Buffer.from('OpenAI')]) })
+    await route.fulfill({ status: reply.status(), contentType: reply.headers()['content-type'],
+      body: Buffer.concat([await reply.body(), Buffer.from([0x28, 77, 0x32, 6]), Buffer.from('OpenAI'), Buffer.from([0x38, consent])]) })
+  })
+  await B.page.route('**/v1/me', async route => {
+    if (route.request().method() !== 'PUT') return route.continue()
+    consent = route.request().postDataBuffer().includes('OpenAI') ? 1 : 2
+    await route.continue()
   })
   await B.page.reload()
   await assistant.click()
   const scope = B.page.locator('.main .assistant-scope')
+  const assistantId = (await json('GET', `${base}/agent-chats`, token)).workspaceAgentId
   const sentWindow = async text => {
     await B.page.locator('.main .composer textarea').fill(text)
     await B.page.keyboard.press('Enter')
@@ -703,20 +711,26 @@ console.log('✓ agent: Stop cancels the stream; the partial answer is stored')
     const events = (await json('POST', '/v1/rpc', token, { getHistory: { conversationId: dm.id } })).events.events
     return events.find(e => e.plain?.message?.content?.text === text).plain.message.workspaceAnswersSince ?? '0'
   }
-  const assistantId = (await json('GET', `${base}/agent-chats`, token)).workspaceAgentId
   await scope.getByText('질문을 OpenAI에 보낼까요?').waitFor()
   await B.page.screenshot({ path: `${shots}/ai-consent.png` })
   assert.equal(await sentWindow('동의 전 질문'), '0')
   await scope.getByRole('button', { name: '동의하고 사용' }).click()
+  await scope.getByText('OpenAI에 전송합니다').waitFor()
   assert.equal(await sentWindow('동의한 질문'), '77')
-  await B.page.reload()
+  await B.page.locator('.side').getByRole('button', { name: '설정', exact: true }).click()
+  await B.page.getByRole('tab', { name: '계정' }).click()
+  const toggle = B.page.getByLabel('질문을 OpenAI에 전송')
+  assert.equal(await toggle.isChecked(), true)
+  await toggle.click()
+  await B.page.waitForFunction(() => [...document.querySelectorAll('.settings input[type=checkbox]')].some(i => i.closest('label').textContent.includes('OpenAI') && !i.checked))
+  await B.page.screenshot({ path: `${shots}/ai-consent-settings.png` })
   await assistant.click()
-  await scope.getByRole('button', { name: '전송 중지' }).click()
+  await scope.getByText('이 서버에서').waitFor()
+  assert.equal(await scope.getByRole('button').count(), 0) // asked once
   assert.equal(await sentWindow('중지한 질문'), '0')
-  await scope.getByRole('button', { name: 'OpenAI 사용' }).click()
-  await scope.getByText('질문을 OpenAI에 보낼까요?').waitFor()
   await B.page.unroute('**/agent-chats')
-  console.log('✓ Workspace agent: nothing is marked for the external provider before consent or after stopping')
+  await B.page.unroute('**/v1/me')
+  console.log('✓ Workspace agent: asks once, Settings turns it off, and nothing is marked for the provider without consent')
   await B.page.getByRole('button', { name: '워크스페이스 주요 대화' }).click()
   const link = B.page.getByRole('link', { name: decision })
   await link.waitFor({ timeout: 45000 })

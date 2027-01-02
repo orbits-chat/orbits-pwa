@@ -1,4 +1,4 @@
-import type { Member } from '../gen/orbits/v1/auth_pb'
+import { AnswersConsent, type Member } from '../gen/orbits/v1/auth_pb'
 import { Conversation_Kind, type Conversation } from '../gen/orbits/v1/timeline_pb'
 
 export function workspaceAnswersSince(conv?: Conversation, directory?: { wsId: string; assistant: bigint; answersSince: bigint }) {
@@ -6,10 +6,10 @@ export function workspaceAnswersSince(conv?: Conversation, directory?: { wsId: s
       directory.assistant > 0n && conv.memberIds.includes(directory.assistant)) return directory.answersSince
 }
 
-/** A choice belongs to one answer window: the window when agreed, minus the window when declined, anything else is unanswered. */
-export function externalAnswers(directory: { answersSince: bigint; choice: bigint }): 'none' | 'ask' | 'agreed' | 'declined' {
-  const { answersSince, choice } = directory
-  return answersSince <= 0n ? 'none' : choice === answersSince ? 'agreed' : choice === -answersSince ? 'declined' : 'ask'
+/** Servers that do not name the provider cannot ask for consent, so they answer by themselves. */
+export function externalAnswers(directory?: { answersSince: bigint; provider: string; consent: AnswersConsent }): 'none' | 'ask' | 'agreed' | 'declined' {
+  if (!directory || directory.answersSince <= 0n || !directory.provider) return 'none'
+  return directory.consent === AnswersConsent.AGREED ? 'agreed' : directory.consent === AnswersConsent.DECLINED ? 'declined' : 'ask'
 }
 
 /** Keep history accessible even when an agent no longer accepts new chats. */

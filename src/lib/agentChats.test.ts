@@ -1,6 +1,6 @@
 import { create } from '@bufbuild/protobuf'
 import { expect, it } from 'vitest'
-import { MemberSchema } from '../gen/orbits/v1/auth_pb'
+import { AnswersConsent, MemberSchema } from '../gen/orbits/v1/auth_pb'
 import { Conversation_Kind, ConversationSchema } from '../gen/orbits/v1/timeline_pb'
 import { externalAnswers, splitAgentChats, workspaceAnswersSince } from './agentChats'
 
@@ -15,13 +15,14 @@ it('only the workspace assistant DM can opt into the disclosed answer window', (
   expect(workspaceAnswersSince({ ...dm, kind: Conversation_Kind.GROUP }, directory)).toBeUndefined()
 })
 
-it('uses the external provider only after agreeing to the current answer window', () => {
-  expect(externalAnswers({ answersSince: 0n, choice: 0n })).toBe('none')
-  expect(externalAnswers({ answersSince: 123n, choice: 0n })).toBe('ask')
-  expect(externalAnswers({ answersSince: 123n, choice: 123n })).toBe('agreed')
-  expect(externalAnswers({ answersSince: 123n, choice: -123n })).toBe('declined')
-  expect(externalAnswers({ answersSince: 456n, choice: 123n })).toBe('ask')
-  expect(externalAnswers({ answersSince: 456n, choice: -123n })).toBe('ask')
+it('uses the external provider only after this person agreed to the named provider', () => {
+  const directory = { answersSince: 123n, provider: 'OpenAI', consent: AnswersConsent.UNASKED }
+  expect(externalAnswers(undefined)).toBe('none')
+  expect(externalAnswers(directory)).toBe('ask')
+  expect(externalAnswers({ ...directory, consent: AnswersConsent.AGREED })).toBe('agreed')
+  expect(externalAnswers({ ...directory, consent: AnswersConsent.DECLINED })).toBe('declined')
+  expect(externalAnswers({ ...directory, answersSince: 0n, consent: AnswersConsent.AGREED })).toBe('none')
+  expect(externalAnswers({ ...directory, provider: '', consent: AnswersConsent.AGREED })).toBe('none')
 })
 
 it('keeps existing agent DMs once with unread state; apps, groups and encrypted DMs stay separate', () => {
