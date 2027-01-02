@@ -122,6 +122,7 @@
  "Send questions to {provider}": "Fragen an {provider} senden",
  "Agree and use": "Zustimmen und verwenden",
  "Search this server only": "Nur diesen Server durchsuchen",
+ "When on, {provider} receives your questions, selected public channel messages and member profiles.": "Wenn aktiviert, erhält {provider} deine Fragen, ausgewählte Nachrichten aus öffentlichen Kanälen und Mitgliederprofile.",
  "{provider} receives your questions, selected public channel messages and member profiles.": "{provider} erhält deine Fragen, ausgewählte Nachrichten aus öffentlichen Kanälen und Mitgliederprofile.",
  "My agent": "Mein Agent",
  "Highlights from your channels and group chats over the last 24 hours. Selected on this server, without DMs or encrypted messages.": "Wichtiges aus deinen Kanälen und Gruppenchats der letzten 24 Stunden. Dieser Server trifft die Auswahl, ohne Direktnachrichten oder verschlüsselte Nachrichten.",

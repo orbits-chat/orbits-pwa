@@ -101,7 +101,7 @@ function ExternalAnswersSection() {
       setBusy(true)
       try { await chooseExternalAnswers(e.target.checked) } catch (error) { notice(errMsg(error)) } finally { setBusy(false) }
     }} /> {t('Send questions to {provider}', { provider: chats.provider })}</label>
-    <p className="muted">{t('{provider} receives your questions, selected public channel messages and member profiles.', { provider: chats.provider })}</p>
+    <p className="muted">{t('When on, {provider} receives your questions, selected public channel messages and member profiles.', { provider: chats.provider })}</p>
   </section>
 }
 
