@@ -344,6 +344,7 @@ function openPending() {
 
 async function onConnected() {
   set({ streams: new Map() }) // deltas sent while we were away are gone; finals come with Sync
+  flushOutbox(true) // what people typed goes first; encrypted messages need the current group state below
   try {
     await refreshAccount()
     await refreshBlocks().catch(() => {}) // an older server may not support personal blocks
@@ -872,8 +873,8 @@ function updateOutbox(id: string, patch: Partial<OutboxItem>) {
   set({ outbox: state.outbox.map(o => (o.id === id ? next : o)) })
 }
 
-function flushOutbox() {
-  state.outbox.filter(o => o.state === 'pending').forEach(o => void trySend(o))
+function flushOutbox(plainOnly = false) {
+  state.outbox.filter(o => o.state === 'pending' && !(plainOnly && state.convs.get(o.convId)?.e2ee !== false)).forEach(o => void trySend(o))
 }
 
 async function trySend(item: OutboxItem) {

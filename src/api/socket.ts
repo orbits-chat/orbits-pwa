@@ -9,6 +9,9 @@ export type ConnState = 'connecting' | 'online' | 'offline'
 interface Pending { resolve(f: ServerFrame): void; reject(e: unknown): void; timer: number }
 
 const TIMEOUT_MS = 15_000
+const OPEN_MS = 10_000 // from dialing to Ready
+const STALE_MS = 4_000 // a message or ping without any frame back for this long means the path is dead
+const STUCK_MS = 3_000 // on wake, a dial older than this starts over
 
 /**
  * One WebSocket per account (CG 4, 5): Auth first, a req_id map with timeouts, pushes to `onPush`,
@@ -22,6 +25,9 @@ export class Socket {
   private attempt = 0
   private retryTimer?: number
   private healthyTimer?: number
+  private openTimer?: number
+  private dialedAt = 0
+  private received = 0 // frames on this socket
   private closed = false
 
   constructor(
@@ -41,13 +47,17 @@ export class Socket {
     const ws = new WebSocket(platform.wsUrl())
     ws.binaryType = 'arraybuffer'
     this.ws = ws
+    this.dialedAt = performance.now()
+    // The browser may keep dialing a dead route for minutes.
+    this.openTimer = window.setTimeout(() => this.drop(ws), OPEN_MS)
     ws.onopen = () => {
       this.request({ case: 'auth', value: { token: this.token, protocolVersion: 1 } })
         .then(f => {
           if (f.body.case !== 'ready') throw new Error('expected Ready')
+          clearTimeout(this.openTimer)
           this.setState('online')
-          // backoff resets only after a healthy minute, so a flapping server is not hammered
-          this.healthyTimer = window.setTimeout(() => { this.attempt = 0 }, 60_000)
+          // backoff resets only after a healthy while, so a flapping server is not hammered
+          this.healthyTimer = window.setTimeout(() => { this.attempt = 0 }, 10_000)
           this.heartbeat(ws)
           this.handlers.onReady(f.body.value)
         })
@@ -55,6 +65,7 @@ export class Socket {
     }
     ws.onmessage = e => {
       if (!(e.data instanceof ArrayBuffer)) return
+      this.received++
       let f: ServerFrame
       try { f = fromBinary(ServerFrameSchema, new Uint8Array(e.data)) } catch { return }
       if (f.reqId === 0n) { this.handlers.onPush(f); return }
@@ -68,6 +79,7 @@ export class Socket {
     ws.onclose = e => {
       this.ws = undefined
       clearTimeout(this.healthyTimer)
+      clearTimeout(this.openTimer)
       this.failPending()
       if (e.code === 1008) {
         this.closed = true
@@ -87,24 +99,35 @@ export class Socket {
   private heartbeat(ws: WebSocket) {
     const timer = window.setInterval(() => {
       if (this.ws !== ws) return clearInterval(timer)
-      this.request({ case: 'ping', value: {} }, 10_000).catch(() => { if (this.ws === ws) this.drop(ws) })
+      this.probe(ws)
     }, 25_000)
+  }
+
+  private probe(ws: WebSocket) {
+    this.request({ case: 'ping', value: {} }, STALE_MS).catch(() => this.drop(ws))
   }
 
   /** Gives up on a silent connection without waiting for a close handshake that may never come. */
   private drop(ws: WebSocket) {
-    ws.onclose = ws.onmessage = null
+    if (this.ws !== ws) return
+    ws.onopen = ws.onclose = ws.onmessage = null
     ws.close()
     this.ws = undefined
     clearTimeout(this.healthyTimer)
+    clearTimeout(this.openTimer)
     this.failPending()
     this.setState('offline')
     this.scheduleReconnect()
   }
 
-  /** Reconnect at once (network back, app in foreground). */
+  /** Network back or app in foreground: connect at once, or check that the open connection survived. */
   wake() {
-    if (this.closed || this.ws) return
+    if (this.closed) return
+    if (this.ws) {
+      if (this.state === 'online') return this.probe(this.ws)
+      if (performance.now() - this.dialedAt < STUCK_MS) return
+      this.drop(this.ws)
+    }
     this.attempt = 0
     this.connect()
   }
@@ -113,6 +136,7 @@ export class Socket {
     this.closed = true
     clearTimeout(this.retryTimer)
     clearTimeout(this.healthyTimer)
+    clearTimeout(this.openTimer)
     this.ws?.close(1000)
     this.ws = undefined
     this.failPending()
@@ -132,6 +156,9 @@ export class Socket {
       }, timeoutMs)
       this.pending.set(reqId, { resolve, reject, timer })
       ws.send(toBinary(ClientFrameSchema, create(ClientFrameSchema, { reqId, op })))
+      // Resending after a reconnect is safe: the server knows each message by its client_msg_id.
+      const received = this.received
+      if (op.case === 'send') window.setTimeout(() => { if (this.pending.has(reqId) && this.received === received) this.drop(ws) }, STALE_MS)
     })
   }
 
@@ -157,7 +184,7 @@ export class Socket {
 
   private scheduleReconnect() {
     if (this.closed) return
-    const base = Math.min(30_000, 500 * 2 ** this.attempt++)
+    const base = Math.min(10_000, 500 * 2 ** this.attempt++)
     const delay = base * (0.7 + Math.random() * 0.6) // ±30 % jitter
     this.retryTimer = window.setTimeout(() => this.connect(), delay)
   }

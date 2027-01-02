@@ -161,7 +161,7 @@ function Sidebar({ wsId, convId, browsing }: { wsId?: string; convId?: string; b
           <button className="icon-btn" onClick={() => setInviting(true)} title={t('Invite people')} aria-label={t('Invite people')}><Icon name="invite" /></button>
         )}
         {inviting && wsId && <InviteDialog wsId={wsId} onClose={() => setInviting(false)} />}
-        {s.conn !== 'online' && <span className={`conn ${s.conn}`}>{s.conn === 'connecting' ? t('Connecting…') : t('Offline')}</span>}
+        {s.conn !== 'online' && <ConnectionStatus conn={s.conn} />}
         {(hasScope(s, wsId, 'workspace:admin') || s.serverScopes.includes('server:admin')) && (
           <button className="ghost" onClick={() => platform.openUrl(platform.appLink('/admin/'))} title={t('Admin console (new window)')}>{t('Admin')}</button>
         )}
@@ -253,6 +253,13 @@ function Sidebar({ wsId, convId, browsing }: { wsId?: string; convId?: string; b
       </div>
     </aside>
   )
+}
+
+/** Quiet for a moment: most reconnects finish before anyone needs to know. */
+function ConnectionStatus({ conn }: { conn: State['conn'] }) {
+  const [shown, show] = useState(false)
+  useEffect(() => { const timer = window.setTimeout(() => show(true), 2000); return () => clearTimeout(timer) }, [])
+  return shown && <span className={`conn ${conn}`}>{conn === 'connecting' ? t('Connecting…') : t('Offline')}</span>
 }
 
 /** ORB-54: right after joining a workspace, pick how loudly it notifies (saved as the workspace default). */
