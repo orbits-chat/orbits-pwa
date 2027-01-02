@@ -3,7 +3,8 @@ import { locale, msg, t } from '../i18n'
 import { BadgeMode, NotificationLevel } from '../gen/orbits/v1/notify_pb'
 import { AccountSection, DevicesSection, ProfileSection } from './Account'
 import { platform } from '../platform'
-import { disablePush, enablePush, hasScope, notice, setDesktopMuted, setUserBlock, updateNotificationSettings, useStore } from '../store/client'
+import { externalAnswers } from '../lib/agentChats'
+import { chooseExternalAnswers, disablePush, enablePush, hasScope, notice, setDesktopMuted, setUserBlock, updateNotificationSettings, useStore } from '../store/client'
 import { BackButton, ThemeButton } from './common'
 import { WorkspaceEditor } from './Workspaces'
 import { ReportHistory } from './Reports'
@@ -80,13 +81,28 @@ export function SettingsPanel({ wsId }: { wsId?: string }) {
           </section>}
           <ProfileSection wsId={wsId} />
         </> : <p className="muted">{t('Choose a workspace')}</p>)}
-        {tab === 'account' && <><AccountSection /><ReportHistory /><BlockedUsersSection /></>}
+        {tab === 'account' && <><AccountSection /><ExternalAnswersSection /><ReportHistory /><BlockedUsersSection /></>}
         {tab === 'devices' && <DevicesSection />}
         {tab === 'notifications' && <NotificationsSection />}
         {tab === 'version' && <VersionSection />}
       </div>
     </>
   )
+}
+
+/** Only where the workspace agent can use an external provider. */
+function ExternalAnswersSection() {
+  const chats = useStore(s => s.agentChats), state = externalAnswers(chats)
+  const [busy, setBusy] = useState(false)
+  if (!chats || state === 'none') return null
+  return <section>
+    <h3>{t('Workspace agent')}</h3>
+    <label className="check"><input type="checkbox" checked={state === 'agreed'} disabled={busy} onChange={async e => {
+      setBusy(true)
+      try { await chooseExternalAnswers(e.target.checked) } catch (error) { notice(errMsg(error)) } finally { setBusy(false) }
+    }} /> {t('Send questions to {provider}', { provider: chats.provider })}</label>
+    <p className="muted">{t('{provider} receives your questions, selected public channel messages and member profiles.', { provider: chats.provider })}</p>
+  </section>
 }
 
 function BlockedUsersSection() {

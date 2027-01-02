@@ -6,7 +6,7 @@ import { sealFile } from '../e2ee/files'
 import { msg, t } from '../i18n'
 import { formatSize, prepareImage, sha256 } from '../lib/media'
 import { applyInlineFormat, findPicks, mentionQuery, type InlineFormat, type Pick } from '../lib/text'
-import { chooseExternalAnswers, getState, nameOf, searchMembers, stopTyping, threadKey, typing, useStore } from '../store/client'
+import { chooseExternalAnswers, getState, nameOf, notice, searchMembers, stopTyping, threadKey, typing, useStore } from '../store/client'
 import { externalAnswers, workspaceAnswersSince } from '../lib/agentChats'
 import type { OutboxAttachment } from '../store/db'
 import { Avatar } from './common'
@@ -330,20 +330,21 @@ export function Composer(props: {
   )
 }
 
-/** Where answers come from, and the person's permission to use an external provider. */
+/** Where answers come from. Asks once per account before questions go to an external provider; Settings changes it later. */
 function AnswerScope() {
-  const chats = useStore(s => s.agentChats)
-  if (!chats) return null
-  const provider = chats.provider || t('External AI'), state = externalAnswers(chats)
-  const choose = (label: string, agree?: boolean) =>
-    <button type="button" className="link" onClick={() => chooseExternalAnswers(agree)}>{label}</button>
+  const chats = useStore(s => s.agentChats), state = externalAnswers(chats), provider = chats?.provider ?? ''
+  const [busy, setBusy] = useState(false)
+  const choose = (agree: boolean) => {
+    setBusy(true)
+    chooseExternalAnswers(agree).catch(e => notice(e instanceof Error ? e.message : String(e))).finally(() => setBusy(false))
+  }
   return <div className="assistant-scope">
-    {state === 'ask' ? t('Send your questions to {provider}? To write answers, it receives your current and earlier questions, selected public channel messages, and the names, handles and titles of members. Otherwise answers come only from a search on this server.', { provider })
+    {state === 'ask' ? t('Send your questions to {provider}? To write answers, it receives your current and earlier questions, selected public channel messages, and the names, handles and titles of members. Otherwise answers come only from a search on this server. You can change this in Settings.', { provider })
       : state === 'agreed' ? t('{provider} receives your questions, selected public channel messages and member profiles.', { provider })
       : t('Search your public channels and member profiles on this server.')}
-    {state !== 'none' && <span className="assistant-choice">
-      {state === 'ask' ? <>{choose(t('Agree and use'), true)}{choose(t('Search this server only'), false)}</>
-        : state === 'agreed' ? choose(t('Stop sending'), false) : choose(t('Use {provider}', { provider }))}
+    {state === 'ask' && <span className="assistant-choice">
+      <button type="button" className="link" disabled={busy} onClick={() => choose(true)}>{t('Agree and use')}</button>
+      <button type="button" className="link" disabled={busy} onClick={() => choose(false)}>{t('Search this server only')}</button>
     </span>}
   </div>
 }

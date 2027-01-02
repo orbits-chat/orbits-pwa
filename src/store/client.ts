@@ -6,7 +6,7 @@ import type { ConnState, Op } from '../api/socket'
 import {
   AuthResultSchema, BlockedUsersSchema, LoginRequestSchema, MeSchema, MemberSchema, MembersSchema, SignupRequestSchema,
   CreateInviteSchema, InviteSchema, InvitesSchema, UpdateWorkspaceSchema, WorkspaceDirectorySchema, WorkspaceSchema, WorkspacesSchema,
-  ChangePasswordSchema, DevicesSchema, SendFeedbackSchema, UpdateMeSchema, UpdateProfileSchema, type Device,
+  AnswersConsent, ChangePasswordSchema, DevicesSchema, SendFeedbackSchema, UpdateMeSchema, UpdateProfileSchema, type Device,
   type Invite, type InviteInfo, type Me, type Member, type Workspace,
 } from '../gen/orbits/v1/auth_pb'
 import { SearchResultsSchema, type SearchResults } from '../gen/orbits/v1/search_pb'
@@ -76,7 +76,7 @@ export interface State {
   drafts: Map<string, { text: string; picks: Pick[] }> // Session memory only, including encrypted conversations.
   timelines: Map<string, Timeline>
   members: Map<string, Map<string, Member>> // workspace id -> user id -> member
-  agentChats?: { wsId: string; ids: bigint[]; personal: boolean; brief: boolean; assistant: bigint; answersSince: bigint; provider: string; choice: bigint }
+  agentChats?: { wsId: string; ids: bigint[]; personal: boolean; brief: boolean; assistant: bigint; answersSince: bigint; provider: string; consent: AnswersConsent }
   presence: Map<string, PresenceStatus>
   typing: Map<string, Map<string, { exp: number; kind: Typing_Kind; thread: bigint }>> // conversation id -> user id
   streams: Map<string, Stream> // `${conv}:${stream}`: live agent replies (CG 14)
@@ -1688,21 +1688,18 @@ export function selectWorkspace(id: string) {
   restoreView(id)
 }
 
-const answersKey = (wsId: string) => `externalAnswers:${state.me?.id}:${wsId}`
-
-/** Nothing goes to the external provider unless this person agreed to this answer window. */
+/** Nothing goes to the external provider unless this person agreed. The server checks it again. */
 function agreedAnswersSince(convId: string) {
   const since = workspaceAnswersSince(state.convs.get(convId), state.agentChats)
-  return since && state.agentChats && externalAnswers(state.agentChats) === 'agreed' ? since : undefined
+  return since && externalAnswers(state.agentChats) === 'agreed' ? since : undefined
 }
 
-/** undefined asks again. */
-export function chooseExternalAnswers(agree?: boolean) {
+/** One answer per account, for every workspace and device. */
+export async function chooseExternalAnswers(agree: boolean) {
   const chats = state.agentChats
   if (!chats) return
-  const choice = agree === undefined ? 0n : agree ? chats.answersSince : -chats.answersSince
-  platform.setItem(answersKey(chats.wsId), String(choice))
-  set({ agentChats: { ...chats, choice } })
+  await rest('PUT', '/v1/me', MeSchema, { schema: UpdateMeSchema, value: { externalAnswersProvider: agree ? chats.provider : '' } })
+  await loadAgentChats(chats.wsId)
 }
 
 let agentRequest = 0
@@ -1720,7 +1717,7 @@ export async function loadAgentChats(wsId: string) {
   }
   set({ members: withEntry(state.members, wsId, known), agentChats: { wsId, ids: [...ids],
     assistant: response?.workspaceAgentId ?? 0n, answersSince: response?.workspaceAnswersSince ?? 0n,
-    provider: response?.workspaceAnswersProvider ?? '', choice: BigInt(platform.getItem(answersKey(wsId)) ?? '0'),
+    provider: response?.workspaceAnswersProvider ?? '', consent: response?.workspaceAnswersConsent ?? AnswersConsent.UNASKED,
     personal: !!response?.personalAgentAllowed, brief: !!response?.workspaceAgentEnabled } })
 }
 
