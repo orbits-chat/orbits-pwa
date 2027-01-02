@@ -174,9 +174,12 @@ input, textarea { font: inherit; color: var(--tx); }
 .err { color: var(--busy); font-size: 13px; }
 .toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--bg3); border: 1px solid var(--line); padding: 8px 14px; border-radius: 8px; display: flex; gap: 10px; align-items: center; z-index: 10; max-width: 90vw; }
 .toast button { color: var(--tx3); }
-.pwa-update { top: max(16px, env(safe-area-inset-top)); bottom: auto; flex-wrap: wrap; width: max-content; }
-.pwa-update button { color: var(--tx); }
-.pwa-update-notes { white-space: pre-wrap; overflow-wrap: anywhere; max-width: min(60ch, 80vw); max-height: 35dvh; overflow: auto; margin: 6px 0 0; }
+.pwa-update { font-size: 13px; line-height: 1.45; }
+.pwa-update:not(.toast) { flex: none; margin: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--sel); }
+.pwa-update.toast { display: block; width: min(360px, calc(100% - 24px)); bottom: max(16px, env(safe-area-inset-bottom)); }
+.pwa-update-notes { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 30dvh; overflow: auto; margin: 4px 0 0; color: var(--tx2); }
+.pwa-update-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.pwa-update-actions .send { margin: 0; padding-inline: 10px; font-size: 12px; color: #fff; }
 .download-shelf { position: fixed; z-index: 10; inset-inline-end: 12px; bottom: min(74px, calc(var(--app-height) * .2)); width: min(320px, calc(100% - 24px)); max-height: calc(var(--app-height) * .38); overflow: auto; background: var(--bg1); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px #0004; }
 .download-status { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; }
 .download-status + .download-status { border-top: 1px solid var(--line); }

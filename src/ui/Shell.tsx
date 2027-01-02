@@ -1,4 +1,5 @@
 import { memo, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { PwaUpdate } from './PwaUpdate'
 import { NotificationLevel } from '../gen/orbits/v1/notify_pb'
 import { PresenceStatus, Typing_Kind } from '../gen/orbits/v1/frame_pb'
 import { Conversation_Kind, type Conversation, type User } from '../gen/orbits/v1/timeline_pb'
@@ -61,7 +62,7 @@ export function Shell() {
   return (
     <>
       <JoinPreset />
-      {workspaces.length === 0 ? <NoWorkspace /> : (
+      {workspaces.length === 0 ? <><NoWorkspace /><PwaUpdate floating /></> : (
         <div className={`app${conv ? '' : ' no-members'}${conv && thread ? ' with-thread' : ''}${conv || panel ? ' main-open' : ''}${membersOpen ? ' members-open' : ''}`}>
           <Rail />
           <Sidebar wsId={wsId} convId={convId} browsing={panel === 'browse'} />
@@ -240,6 +241,7 @@ function Sidebar({ wsId, convId, browsing }: { wsId?: string; convId?: string; b
           <button className="send" onClick={() => void enablePush(true)}>{t('Turn on notifications')}</button>
         </div>
       )}
+      <PwaUpdate />
       <ServerNotice more />
       <div className="me">
         <ProfileAvatar id={me.id} ws={wsId} name={nameOf(s, wsId, me.id)} presence={s.conn === 'online' ? PresenceStatus.ONLINE : PresenceStatus.OFFLINE} />

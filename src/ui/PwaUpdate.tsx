@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { version } from '../../package.json'
 import { t } from '../i18n'
 import { isNewerVersion, stableVersion } from '../lib/version'
@@ -15,7 +15,10 @@ async function webRelease(signal: AbortSignal) {
   return { version: announcement.version as string, notes: typeof announcement.notes === 'string' ? announcement.notes.slice(0, 500) : '' }
 }
 
-export function PwaUpdate() {
+const Update = createContext<{ version: string; notes: string; dismiss(): void } | null>(null)
+
+/** Checks from the app root, so switching language, workspace or account keeps the result and the dismissal. */
+export function PwaUpdateProvider({ children }: { children: ReactNode }) {
   const [latest, setLatest] = useState<{ version: string; notes: string } | null>(null)
   const [dismissed, dismiss] = useState('')
   useEffect(() => {
@@ -40,14 +43,22 @@ export function PwaUpdate() {
     const offOnline = platform.onOnline(check)
     return () => { window.clearInterval(interval); offActive(); offOnline(); pending?.abort() }
   }, [])
-  if (!latest || latest.version === dismissed) return null
-  return <div className="toast pwa-update">
+  return <Update value={latest && latest.version !== dismissed ? { ...latest, dismiss: () => dismiss(latest.version) } : null}>{children}</Update>
+}
+
+/** At the bottom of the sidebar; `floating` is for screens without one. */
+export function PwaUpdate({ floating }: { floating?: boolean }) {
+  const latest = useContext(Update)
+  if (!latest) return null
+  return <div className={floating ? 'toast pwa-update' : 'pwa-update'}>
     <div role="status">
       <span>{t('Version {version} is available.', { version: latest.version })}</span>
       {latest.notes && <p className="pwa-update-notes">{latest.notes}</p>}
     </div>
-    <button type="button" onClick={() => location.reload()}>{t('Reload to update')}</button>
-    <button type="button" onClick={() => dismiss(latest.version)}>{t('Later')}</button>
+    <div className="pwa-update-actions">
+      <button type="button" className="send" onClick={() => location.reload()}>{t('Reload to update')}</button>
+      <button type="button" className="ghost" onClick={latest.dismiss}>{t('Later')}</button>
+    </div>
   </div>
 }
 
