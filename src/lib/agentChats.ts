@@ -6,6 +6,12 @@ export function workspaceAnswersSince(conv?: Conversation, directory?: { wsId: s
       directory.assistant > 0n && conv.memberIds.includes(directory.assistant)) return directory.answersSince
 }
 
+/** A choice belongs to one answer window: the window when agreed, minus the window when declined, anything else is unanswered. */
+export function externalAnswers(directory: { answersSince: bigint; choice: bigint }): 'none' | 'ask' | 'agreed' | 'declined' {
+  const { answersSince, choice } = directory
+  return answersSince <= 0n ? 'none' : choice === answersSince ? 'agreed' : choice === -answersSince ? 'declined' : 'ask'
+}
+
 /** Keep history accessible even when an agent no longer accepts new chats. */
 export function splitAgentChats(dms: Conversation[], members: Map<string, Member> | undefined, available: bigint[]) {
   const agents: Conversation[] = [], direct: Conversation[] = []

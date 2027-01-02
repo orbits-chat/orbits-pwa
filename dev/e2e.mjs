@@ -621,6 +621,7 @@ console.log('✓ agent: Stop cancels the stream; the partial answer is stored')
   await json('POST', '/v1/agent-runners/sync', runner.token, { catalog: { personalAgents: true } })
   await json('POST', `${base}/personal-agent-grants`, aliceToken, { handle: bobHandle, runnerId: invite.runner.id, model: 'fixture' })
   await json('PUT', '/v1/admin/server-policy', aliceToken, { publicServer: true, workspaceAgentEnabled: true })
+  await json('PUT', base, aliceToken, { workspaceAgentEnabled: true }) // each workspace opts in
   const spec = { handle: `atlas${run}`, displayName: 'Atlas', model: 'fixture', runnerId: invite.runner.id }
   const atlas = await json('POST', `${base}/agents`, aliceToken, { ...spec, allowDms: true })
   const chat = B.page.locator('section[aria-label="에이전트 채팅"] .ch', { hasText: 'Atlas' })
@@ -685,6 +686,37 @@ console.log('✓ agent: Stop cancels the stream; the partial answer is stored')
   await assistant.click()
   await answer.waitFor()
   assert.equal(await assistant.count(), 1)
+  // No provider runs here: add the two disclosure fields (5: answer window 77, 6: provider) to the real reply.
+  await B.page.route('**/agent-chats', async route => {
+    const reply = await route.fetch()
+    await route.fulfill({ status: reply.status(), contentType: reply.headers()['content-type'], body: Buffer.concat([await reply.body(), Buffer.from([0x28, 77, 0x32, 6]), Buffer.from('OpenAI')]) })
+  })
+  await B.page.reload()
+  await assistant.click()
+  const scope = B.page.locator('.main .assistant-scope')
+  const sentWindow = async text => {
+    await B.page.locator('.main .composer textarea').fill(text)
+    await B.page.keyboard.press('Enter')
+    await B.page.locator('.msg[data-seq] .body', { hasText: text }).first().waitFor()
+    const dms = (await json('POST', '/v1/rpc', token, { listConversations: {} })).conversations.conversations
+    const dm = dms.find(c => c.kind === 'DM' && c.workspaceId === ws.id && c.memberIds.includes(assistantId))
+    const events = (await json('POST', '/v1/rpc', token, { getHistory: { conversationId: dm.id } })).events.events
+    return events.find(e => e.plain?.message?.content?.text === text).plain.message.workspaceAnswersSince ?? '0'
+  }
+  const assistantId = (await json('GET', `${base}/agent-chats`, token)).workspaceAgentId
+  await scope.getByText('질문을 OpenAI에 보낼까요?').waitFor()
+  await B.page.screenshot({ path: `${shots}/ai-consent.png` })
+  assert.equal(await sentWindow('동의 전 질문'), '0')
+  await scope.getByRole('button', { name: '동의하고 사용' }).click()
+  assert.equal(await sentWindow('동의한 질문'), '77')
+  await B.page.reload()
+  await assistant.click()
+  await scope.getByRole('button', { name: '전송 중지' }).click()
+  assert.equal(await sentWindow('중지한 질문'), '0')
+  await scope.getByRole('button', { name: 'OpenAI 사용' }).click()
+  await scope.getByText('질문을 OpenAI에 보낼까요?').waitFor()
+  await B.page.unroute('**/agent-chats')
+  console.log('✓ Workspace agent: nothing is marked for the external provider before consent or after stopping')
   await B.page.getByRole('button', { name: '워크스페이스 주요 대화' }).click()
   const link = B.page.getByRole('link', { name: decision })
   await link.waitFor({ timeout: 45000 })

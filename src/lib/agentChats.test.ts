@@ -2,7 +2,7 @@ import { create } from '@bufbuild/protobuf'
 import { expect, it } from 'vitest'
 import { MemberSchema } from '../gen/orbits/v1/auth_pb'
 import { Conversation_Kind, ConversationSchema } from '../gen/orbits/v1/timeline_pb'
-import { splitAgentChats, workspaceAnswersSince } from './agentChats'
+import { externalAnswers, splitAgentChats, workspaceAnswersSince } from './agentChats'
 
 it('only the workspace assistant DM can opt into the disclosed answer window', () => {
   const directory = { wsId: '1', assistant: 9n, answersSince: 123n }
@@ -13,6 +13,15 @@ it('only the workspace assistant DM can opt into the disclosed answer window', (
   expect(workspaceAnswersSince(dm, { ...directory, wsId: '2' })).toBeUndefined()
   expect(workspaceAnswersSince({ ...dm, e2ee: true }, directory)).toBeUndefined()
   expect(workspaceAnswersSince({ ...dm, kind: Conversation_Kind.GROUP }, directory)).toBeUndefined()
+})
+
+it('uses the external provider only after agreeing to the current answer window', () => {
+  expect(externalAnswers({ answersSince: 0n, choice: 0n })).toBe('none')
+  expect(externalAnswers({ answersSince: 123n, choice: 0n })).toBe('ask')
+  expect(externalAnswers({ answersSince: 123n, choice: 123n })).toBe('agreed')
+  expect(externalAnswers({ answersSince: 123n, choice: -123n })).toBe('declined')
+  expect(externalAnswers({ answersSince: 456n, choice: 123n })).toBe('ask')
+  expect(externalAnswers({ answersSince: 456n, choice: -123n })).toBe('ask')
 })
 
 it('keeps existing agent DMs once with unread state; apps, groups and encrypted DMs stay separate', () => {
