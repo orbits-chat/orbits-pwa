@@ -122,6 +122,7 @@
  "Send questions to {provider}": "질문을 {provider}에 전송",
  "Agree and use": "동의하고 사용",
  "Search this server only": "이 서버에서만 검색",
+ "When on, {provider} receives your questions, selected public channel messages and member profiles.": "켜면 질문과 공개 채널에서 고른 메시지, 구성원 프로필을 {provider}에 전송합니다.",
  "{provider} receives your questions, selected public channel messages and member profiles.": "질문과 공개 채널에서 고른 메시지, 구성원 프로필을 {provider}에 전송합니다.",
  "AI summary": "AI 요약",
  "Selected public channel excerpts are sent to an external AI provider. Check summaries against the original messages.": "공개 채널에서 선별한 메시지 일부를 외부 AI 제공자에게 전송합니다. 요약 내용은 원문과 비교해 확인하세요.",

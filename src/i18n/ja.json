@@ -122,6 +122,7 @@
  "Send questions to {provider}": "質問を{provider}に送信",
  "Agree and use": "同意して使う",
  "Search this server only": "このサーバー内だけで検索",
+ "When on, {provider} receives your questions, selected public channel messages and member profiles.": "オンにすると、質問、公開チャンネルから選んだメッセージ、メンバーのプロフィールを{provider}に送信します。",
  "{provider} receives your questions, selected public channel messages and member profiles.": "質問、公開チャンネルから選んだメッセージ、メンバーのプロフィールを{provider}に送信します。",
  "My agent": "マイエージェント",
  "Highlights from your channels and group chats over the last 24 hours. Selected on this server, without DMs or encrypted messages.": "参加中のチャンネルとグループチャットから過去24時間の重要な発言をこのサーバーで抽出します。DM と暗号化されたメッセージは除外します。",
