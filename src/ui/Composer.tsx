@@ -6,8 +6,8 @@ import { sealFile } from '../e2ee/files'
 import { msg, t } from '../i18n'
 import { formatSize, prepareImage, sha256 } from '../lib/media'
 import { applyInlineFormat, findPicks, mentionQuery, type InlineFormat, type Pick } from '../lib/text'
-import { getState, nameOf, searchMembers, stopTyping, threadKey, typing, useStore } from '../store/client'
-import { workspaceAnswersSince } from '../lib/agentChats'
+import { chooseExternalAnswers, getState, nameOf, searchMembers, stopTyping, threadKey, typing, useStore } from '../store/client'
+import { externalAnswers, workspaceAnswersSince } from '../lib/agentChats'
 import type { OutboxAttachment } from '../store/db'
 import { Avatar } from './common'
 import { Icon } from './Icon'
@@ -253,9 +253,7 @@ export function Composer(props: {
     <form className={`composer${editing ? ' editing' : ''}${dragging ? ' dragging' : ''}`} onSubmit={e => { e.preventDefault(); submit() }}
       onDragOver={e => { if (!editing && e.dataTransfer.types.includes('Files')) { e.preventDefault(); setDragging(true) } }}
       onDragLeave={() => setDragging(false)} onDrop={onDrop}>
-      {!editing && answers !== undefined && <div className="assistant-scope">{answers > 0n
-        ? t('External AI receives your questions, selected public channel messages and member profiles.')
-        : t('Search your public channels and member profiles on this server.')}</div>}
+      {!editing && answers !== undefined && <AnswerScope />}
       {uploads.length > 0 && (
         <div className="uploads">
           {uploads.map(u => (
@@ -330,4 +328,22 @@ export function Composer(props: {
       </div>
     </form>
   )
+}
+
+/** Where answers come from, and the person's permission to use an external provider. */
+function AnswerScope() {
+  const chats = useStore(s => s.agentChats)
+  if (!chats) return null
+  const provider = chats.provider || t('External AI'), state = externalAnswers(chats)
+  const choose = (label: string, agree?: boolean) =>
+    <button type="button" className="link" onClick={() => chooseExternalAnswers(agree)}>{label}</button>
+  return <div className="assistant-scope">
+    {state === 'ask' ? t('Send your questions to {provider}? To write answers, it receives your current and earlier questions, selected public channel messages, and the names, handles and titles of members. Otherwise answers come only from a search on this server.', { provider })
+      : state === 'agreed' ? t('{provider} receives your questions, selected public channel messages and member profiles.', { provider })
+      : t('Search your public channels and member profiles on this server.')}
+    {state !== 'none' && <span className="assistant-choice">
+      {state === 'ask' ? <>{choose(t('Agree and use'), true)}{choose(t('Search this server only'), false)}</>
+        : state === 'agreed' ? choose(t('Stop sending'), false) : choose(t('Use {provider}', { provider }))}
+    </span>}
+  </div>
 }
